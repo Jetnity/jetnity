@@ -298,10 +298,13 @@ export function reiseschritteAbleiten({
     }),
   ].filter(({ id }) => !inKonflikt.has(id))
   if (angefangen.length > 0) {
+    const gruppen = new Map<string, number>()
+    for (const { zeile } of angefangen) gruppen.set(zeile, (gruppen.get(zeile) ?? 0) + 1)
+    const zeilen = Array.from(gruppen, ([zeile, n]) => n > 1 ? `${n}× ${zeile}` : zeile)
     schritte.push({
       id: 'schritt:angaben', symbol: 'kalender', dringend: false, neben: null,
       titel: angefangen.length === 1 ? '1 Eintrag vervollständigen' : `${angefangen.length} Einträge vervollständigen`,
-      zeilen: zeilenKuerzen(angefangen.map(({ zeile }) => zeile), 'weiterer', 'weitere'),
+      zeilen: zeilenKuerzen(zeilen, 'weiterer', 'weitere'),
       haupt: { label: 'Eintrag ansehen', ziel: { art: 'oeffnen', aktion: { art: 'bereich', bereich: 'uebersicht', planZiel: { art: 'item', id: angefangen[0]!.id } } } },
     })
   }

@@ -156,10 +156,6 @@ export function suchbareLuecken(reise: Trip, offen: OffenInReise): { id: string;
   })
 }
 
-function anzahlText(anzahl: number, einzahl: string, mehrzahl: string): string {
-  return `${anzahl === 1 ? einzahl : `${anzahl} ${mehrzahl}`}`
-}
-
 const NOCH_NICHTS: Record<Suchkategorie, string> = {
   fluege: 'Noch kein Flug in deiner Reise.',
   unterkunft: 'Noch keine Unterkunft in deiner Reise.',
@@ -168,11 +164,8 @@ const NOCH_NICHTS: Record<Suchkategorie, string> = {
   mietwagen: 'Noch kein Mietwagen in deiner Reise.',
 }
 
-/**
- * Ein Satz unter dem Suchtitel: was in dieser Kategorie noch fehlt. Sagt die Reise dazu nichts Eindeutiges, steht
- * dort nur, dass noch nichts eingetragen ist, und nie, dass alles geplant sei.
- */
-export function offenSatz(reise: Trip, kategorie: Suchkategorie, offen: OffenInReise, eingetragen: number): string | null {
+/** Bestand ist keine Aussage über die Vollständigkeit der Reise. */
+function lueckenSatz(reise: Trip, kategorie: Suchkategorie, offen: OffenInReise): string | null {
   if (kategorie === 'fluege') {
     const hin = offen.strecken.some((kante) => kante.art === 'outbound')
     const rueck = offen.strecken.some((kante) => kante.art === 'return')
@@ -186,13 +179,19 @@ export function offenSatz(reise: Trip, kategorie: Suchkategorie, offen: OffenInR
       const etappe = reise.stages.find((kandidat) => kandidat.id === luecke.stageId)
       return etappe ? [gespeicherteEtappeAnzeigen(etappe)] : []
     }))]
-    return `${anzahlText(naechte, '1 Nacht ist', 'Nächte sind')} noch offen${orte.length ? `: ${orteAufzaehlen(orte, 4)}` : ''}.`
+    return `${naechte === 1 ? '1 Nacht ist' : naechte + ' Nächte sind'} noch offen${orte.length ? `: ${orteAufzaehlen(orte, 4)}` : ''}.`
   }
   if (kategorie === 'verbindungen') {
     const weiter = offen.strecken.filter((kante) => kante.art === 'connection').length
-    if (weiter > 0) return `${anzahlText(weiter, 'Eine Strecke', 'Strecken')} zwischen deinen Zielen ${weiter === 1 ? 'ist' : 'sind'} noch offen.`
+    if (weiter > 0) return `${weiter === 1 ? 'Eine Strecke' : weiter + ' Strecken'} zwischen deinen Zielen ${weiter === 1 ? 'ist' : 'sind'} noch offen.`
   }
-  return eingetragen === 0 ? NOCH_NICHTS[kategorie] : null
+  return null
+}
+
+export function offenSatz(reise: Trip, kategorie: Suchkategorie, offen: OffenInReise, eingetragen: number): string {
+  const bestand = !eingetragen ? NOCH_NICHTS[kategorie]
+    : eingetragen === 1 ? '1 Eintrag in deiner Reise.' : `${eingetragen} Einträge in deiner Reise.`
+  return [bestand, lueckenSatz(reise, kategorie, offen)].filter(Boolean).join(' ')
 }
 
 const EINTRAG_ART: Record<Suchkategorie, TripItemKind> = {

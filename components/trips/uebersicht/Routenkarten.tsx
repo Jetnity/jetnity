@@ -41,9 +41,9 @@ function aufenthaltText(halt: Halt): string {
 function rasterKlasse(anzahl: number): string {
   if (anzahl === 1) return 'grid'
   if (anzahl === 2) return 'grid gap-3 sm:grid-cols-2 sm:gap-4'
-  if (anzahl === 3) return 'grid gap-3 sm:grid-cols-3 sm:gap-4'
-  if (anzahl === 4) return 'grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4'
-  if (anzahl === 6) return 'grid gap-3 sm:grid-cols-3 sm:gap-4'
+  if (anzahl === 3) return 'grid gap-3 lg:grid-cols-3 sm:gap-4'
+  if (anzahl === 4) return 'grid gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-4'
+  if (anzahl === 6) return 'grid gap-3 lg:grid-cols-3 sm:gap-4'
   return 'grid gap-3 sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto sm:overscroll-x-contain sm:pb-2 sm:[&>li]:w-64 sm:[&>li]:shrink-0 sm:[&>li]:snap-start'
 }
 
@@ -83,7 +83,7 @@ export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
       ) : (
         <ol className={cn('mt-4 min-w-0', rasterKlasse(halte.length))} tabIndex={halte.length > 6 || halte.length === 5 ? 0 : undefined}>
           {halte.map((halt, index) => (
-            <Haltkarte key={halt.schluessel} halt={halt} nummer={index + 1} einzeln={halte.length === 1} ungeplant={ungeplant} onOeffnen={() => onRoute(halt.tage[0]?.id)} />
+            <Haltkarte key={halt.schluessel} halt={halt} nummer={index + 1} ungeplant={ungeplant} onOeffnen={() => onRoute(halt.tage[0]?.id)} />
           ))}
         </ol>
       )}
@@ -91,10 +91,9 @@ export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
   )
 }
 
-function Haltkarte({ halt, nummer, einzeln, ungeplant, onOeffnen }: {
+function Haltkarte({ halt, nummer, ungeplant, onOeffnen }: {
   halt: Halt
   nummer: number
-  einzeln: boolean
   ungeplant: readonly TripItem[]
   onOeffnen: () => void
 }) {
@@ -109,19 +108,12 @@ function Haltkarte({ halt, nummer, einzeln, ungeplant, onOeffnen }: {
       <button
         type="button"
         onClick={onOeffnen}
-        className={cn(
-          'group flex h-full w-full min-w-0 overflow-hidden rounded-card border border-input bg-card text-left hover:border-foreground',
-          einzeln ? 'flex-col sm:flex-row' : 'flex-row sm:flex-col',
-        )}
+        className="group flex h-full w-full min-w-0 items-center gap-3 rounded-card bg-card p-3 text-left hover:bg-muted"
       >
-        <span className={cn(
-          'relative block shrink-0 overflow-hidden bg-muted [&_img]:absolute [&_img]:inset-0 [&_img]:h-full [&_img]:w-full [&_img]:object-cover',
-          einzeln ? 'aspect-[16/9] w-full sm:aspect-auto sm:min-h-52 sm:w-1/2' : 'w-28 sm:aspect-[16/10] sm:w-full',
-        )}>
-          <Reisefoto ziel={etappe} breite={560} hoehe={350} />
-          <span aria-hidden="true" className="absolute left-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-card text-xs font-bold text-foreground shadow-card">{nummer}</span>
+        <span className="relative block h-[84px] w-[84px] shrink-0 overflow-hidden rounded-xl bg-muted [&_img]:h-full [&_img]:w-full [&_img]:object-cover">
+          <Reisefoto ziel={etappe} breite={84} hoehe={84} />
         </span>
-        <span className={cn('flex min-w-0 flex-1 flex-col justify-center gap-0.5 p-4', einzeln ? 'sm:p-7' : 'sm:justify-start')}>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <strong className="text-subtitle text-foreground [overflow-wrap:anywhere]">{name}</strong>
           {land && land !== name ? <span className="text-meta text-muted-foreground">{land}</span> : null}
           <span className="text-meta text-muted-foreground [overflow-wrap:anywhere]">{aufenthaltText(halt)}</span>

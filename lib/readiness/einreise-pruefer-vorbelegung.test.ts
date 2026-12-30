@@ -78,10 +78,10 @@ test('eingebetteter Prüfer: vorausgefüllt, Länder der Reise wählbar, fehlend
   const html = renderToStaticMarkup(React.createElement<PrueferProps>(EinreiseLaenderpruefer, { eingebettet: true, vorbelegung, onAngabenErgaenzen: () => {} }))
   assert.match(html, /aus deiner Reise vorausgefüllt/)
   assert.match(html, /data-einreise-reiseziele/)
-  assert.match(html, /aria-pressed="true"[^>]*>🇵🇹 Portugal</)
-  assert.match(html, /aria-pressed="false"[^>]*>🇲🇦 Marokko</)
-  assert.match(html, /data-einreise-vorbelegung-person="angegeben"/)
-  assert.match(html, /data-einreise-vorbelegung-person="offen"[^>]*><span[^>]*>Reisende 2:<\/span> noch nicht angegeben/)
+  assert.match(html, /aria-pressed="true"[^>]*>[\s\S]*?Portugal</)
+  assert.match(html, /aria-pressed="false"[^>]*>Marokko</)
+  assert.match(html, /Reisende 2 · Staatsangehörigkeit noch nicht angegeben/)
+  assert.doesNotMatch(html, /role="combobox"|<select/)
   assert.match(html, />Staatsangehörigkeit ergänzen</)
   assert.doesNotMatch(html, /role="alert"/)
 })
@@ -104,15 +104,15 @@ test('Pass-Zuordnung: wer welchen Pass trägt, Doppelpässe stehen bei beiden, o
   assert.deepEqual(reisendeJeLand(vorbelegung.personen), { CH: 'Reisende 1, Reisende 2 und Reisende 3', RS: 'Reisende 1' })
 })
 
-test('eingebetteter Prüfer: jeder Pass nennt seine Reisenden, der Feldname bleibt «Pass n»', () => {
+test('eingebetteter Prüfer: jeder Pass nennt seine Reisenden, ohne doppelte Zusammenfassung', () => {
   const vorbelegung = einreisePrueferVorbelegung({
     laender: ['PT'],
     slots: [slot(1, person('traveller:1', ['RS', 'CH'])), slot(2, person('traveller:2', ['CH']))],
   })
   const html = renderToStaticMarkup(React.createElement<PrueferProps>(EinreiseLaenderpruefer, { eingebettet: true, vorbelegung }))
-  assert.match(html, /Pass 1<\/span>[\s\S]*?Gehört zu: Reisende 1 und Reisende 2/)
-  assert.match(html, /Pass 2<\/span>[\s\S]*?Gehört zu: Reisende 1</)
-  assert.match(html, /Unter jedem Pass steht, wem er gehört/)
+  assert.match(html, /Schweiz<[^>]+><[^>]+> · Reisende 1, Reisende 2</)
+  assert.match(html, /Serbien<[^>]+><[^>]+> · Reisende 1</)
+  assert.doesNotMatch(html, /Pässe der Reisenden aus dieser Reise/)
 })
 
 test('öffentlicher Prüfer und freie Länderwahl: keine erfundene Zuordnung', () => {

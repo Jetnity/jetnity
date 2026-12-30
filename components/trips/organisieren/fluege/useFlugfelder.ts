@@ -5,6 +5,7 @@ import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
 import type { Flugart } from '@/lib/trips/organisieren/booking-flug'
 import { vorgeschlagenerFlughafen } from '@/lib/trips/organisieren/katalog'
 import type { Flugende, Flugstrecke } from '@/lib/trips/organisieren/offen'
+import { landDesFlugendes } from './landesflughaefen'
 import { useFlughafenVorschlag } from './useFlughafenVorschlag'
 
 /** Selbst gewählte Flughäfen je Ort der Reise. Bleiben beim Wechsel der Strecke erhalten. */
@@ -21,11 +22,12 @@ export function useFlughafenwahl(): Flughafenwahl {
 }
 
 function useFlugende(ende: Flugende, wahl: Flughafenwahl) {
-  const [wert, setzen, hinweis] = useFlughafenVorschlag(
-    wahl.lesen(ende) ?? vorgeschlagenerFlughafen(ende.placeId, ende.name, ende.etappe),
-    { placeId: ende.placeId, name: ende.anzeige },
+  const land = landDesFlugendes(ende)
+  const [wert, setzen, hinweis, optionen] = useFlughafenVorschlag(
+    wahl.lesen(ende) ?? (land ? null : vorgeschlagenerFlughafen(ende.placeId, ende.name, ende.etappe)),
+    { placeId: ende.placeId, name: ende.anzeige, land },
   )
-  return { wert, hinweis, setzen }
+  return { wert, hinweis, setzen, optionen }
 }
 
 /**
@@ -40,7 +42,7 @@ export function useFlugfelder(strecke: Flugstrecke, wahl: Flughafenwahl, geaende
   const [art, setArt] = useState<Flugart>(strecke.art)
   const [termine, setTermine] = useState({ hin: strecke.hin, rueck: strecke.rueck })
   const feld = (name: 'von' | 'nach' | 'rueckflugAb', label: string, ende: Flugende, stand: ReturnType<typeof useFlugende>) => ({
-    id: `${id}-${name}`, label, wert: stand.wert, hinweis: stand.hinweis,
+    id: `${id}-${name}`, label, wert: stand.wert, optionen: stand.optionen, hinweis: stand.hinweis,
     setzen: (wert: FlughafenAuswahl | null) => { stand.setzen(wert); wahl.merken(ende, wert); geaendert() },
   })
   return {

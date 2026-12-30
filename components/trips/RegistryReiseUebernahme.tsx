@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertCircle, Users } from 'lucide-react'
+import { AlertCircle, Plus, Users } from 'lucide-react'
 import { useLayoutEffect, useState, useTransition } from 'react'
 
 import type { Problem } from '@/lib/api/datenbank-lesen'
@@ -53,9 +53,9 @@ function EigeneUebernahme({
   }
 
   return (
-    <section aria-labelledby="registry-reise-uebernahme-titel" className="w-full min-w-0 max-w-full rounded-2xl border border-line-200 bg-surface-25 px-[12px] py-3">
+    <section aria-labelledby="registry-reise-uebernahme-titel" className="w-full min-w-0 max-w-full py-2">
       <h5 id="registry-reise-uebernahme-titel" className="text-sm font-semibold text-brand-800">
-        {REGISTRY_TRIP_COPY.titel}
+        {voll ? 'Gespeicherte Reisende' : REGISTRY_TRIP_COPY.titel}
       </h5>
       <p className="mt-1 text-xs leading-5 text-ink-800">{REGISTRY_TRIP_COPY.hinweis}</p>
 
@@ -118,7 +118,7 @@ function EigeneUebernahme({
           {travellers.map((traveller) => {
             const bestaetigt = bestaetigungId === traveller.id
             return (
-              <li key={traveller.id} className="grid w-full min-w-0 grid-cols-1 gap-2 rounded-xl border border-line-200 bg-white px-[12px] py-2">
+              <li key={traveller.id} className="grid w-full min-w-0 grid-cols-1 gap-2 border-t border-black/[0.06] py-3">
                 <p className="break-words text-sm font-semibold text-brand-800">
                   {registryTripAnzeigeName(traveller.label)}
                 </p>
@@ -157,42 +157,44 @@ function EigeneUebernahme({
                     </dd>
                   </div>
                 </dl>
-                <div className="grid w-full min-w-0 grid-cols-1 gap-2">
-                  {bestaetigt ? (
-                    <>
-                      <button
-                        type="button"
-                        className={hauptAktion}
-                        disabled={pending || voll}
-                        aria-label={`${REGISTRY_TRIP_COPY.bestaetigen}: ${registryTripAnzeigeName(traveller.label)}`}
-                        onClick={() => uebernehmen(traveller.id)}
-                      >
-                        {REGISTRY_TRIP_COPY.bestaetigen}
-                      </button>
+                {!voll && (
+                  <div className="grid w-full min-w-0 grid-cols-1 gap-2">
+                    {bestaetigt ? (
+                      <>
+                        <button
+                          type="button"
+                          className={hauptAktion}
+                          disabled={pending}
+                          aria-label={`${REGISTRY_TRIP_COPY.bestaetigen}: ${registryTripAnzeigeName(traveller.label)}`}
+                          onClick={() => uebernehmen(traveller.id)}
+                        >
+                          {REGISTRY_TRIP_COPY.bestaetigen}
+                        </button>
+                        <button
+                          type="button"
+                          className={nebenAktion}
+                          disabled={pending}
+                          onClick={() => setBestaetigungId(null)}
+                        >
+                          {REGISTRY_TRIP_COPY.abbrechen}
+                        </button>
+                      </>
+                    ) : (
                       <button
                         type="button"
                         className={nebenAktion}
                         disabled={pending}
-                        onClick={() => setBestaetigungId(null)}
+                        aria-label={`${REGISTRY_TRIP_COPY.aktion}: ${registryTripAnzeigeName(traveller.label)}`}
+                        onClick={() => {
+                          setStatus(null)
+                          setBestaetigungId(traveller.id)
+                        }}
                       >
-                        {REGISTRY_TRIP_COPY.abbrechen}
+                        {REGISTRY_TRIP_COPY.aktion}
                       </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className={nebenAktion}
-                      disabled={pending || voll}
-                      aria-label={`${REGISTRY_TRIP_COPY.aktion}: ${registryTripAnzeigeName(traveller.label)}`}
-                      onClick={() => {
-                        setStatus(null)
-                        setBestaetigungId(traveller.id)
-                      }}
-                    >
-                      {REGISTRY_TRIP_COPY.aktion}
-                    </button>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
               </li>
             )
           })}
@@ -220,9 +222,9 @@ function GesteuerteUebernahme({
   }, [onUebernehmen, steuerung])
   const ersteWarnung = travellers?.some((traveller) => steuerung.zustand(traveller.id).warnung) ?? false
   return (
-    <section aria-labelledby="registry-reise-uebernahme-titel" className="w-full min-w-0 max-w-full rounded-2xl border border-line-200 bg-surface-25 px-[12px] py-3">
+    <section aria-labelledby="registry-reise-uebernahme-titel" className="w-full min-w-0 max-w-full py-2">
       <h5 id="registry-reise-uebernahme-titel" className="text-sm font-semibold text-brand-800">
-        {REGISTRY_TRIP_COPY.titel}
+        {voll ? 'Gespeicherte Reisende' : REGISTRY_TRIP_COPY.titel}
       </h5>
       <p className="mt-1 text-xs leading-5 text-ink-800">{REGISTRY_TRIP_COPY.hinweis}</p>
       {ersteWarnung ? <p role="status" className="mt-3 text-sm text-ink-800">{REGISTRY_TRIP_COPY.erneut}</p> : null}
@@ -261,7 +263,7 @@ function GesteuerteUebernahme({
             const zustand = steuerung.zustand(traveller.id)
             const bestaetigt = zustand.phase === 'confirm'
             return (
-              <li key={traveller.id} className="grid w-full min-w-0 grid-cols-1 gap-2 rounded-xl border border-line-200 bg-white px-[12px] py-2">
+              <li key={traveller.id} className="grid w-full min-w-0 grid-cols-1 gap-2 border-t border-black/[0.06] py-3">
                 <p className="break-words text-sm font-semibold text-brand-800">{registryTripAnzeigeName(traveller.label)}</p>
                 <dl className="mt-1 grid gap-0.5 text-xs leading-5 text-ink-800">
                   <div className="min-w-0 break-words">
@@ -298,22 +300,24 @@ function GesteuerteUebernahme({
                     </dd>
                   </div>
                 </dl>
-                <div className="grid w-full min-w-0 grid-cols-1 gap-2">
-                  {bestaetigt ? (
-                    <>
-                      <button type="button" className={hauptAktion} disabled={steuerung.pending || voll} onClick={() => steuerung.bestaetigen(traveller.id)}>
-                        {REGISTRY_TRIP_COPY.bestaetigen}
+                {!voll && (
+                  <div className="grid w-full min-w-0 grid-cols-1 gap-2">
+                    {bestaetigt ? (
+                      <>
+                        <button type="button" className={hauptAktion} disabled={steuerung.pending} onClick={() => steuerung.bestaetigen(traveller.id)}>
+                          {REGISTRY_TRIP_COPY.bestaetigen}
+                        </button>
+                        <button type="button" className={nebenAktion} disabled={steuerung.pending} onClick={() => steuerung.abbrechen(traveller.id)}>
+                          {REGISTRY_TRIP_COPY.abbrechen}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className={nebenAktion} disabled={steuerung.pending} onClick={() => steuerung.anfordern(traveller.id)}>
+                        {REGISTRY_TRIP_COPY.aktion}
                       </button>
-                      <button type="button" className={nebenAktion} disabled={steuerung.pending} onClick={() => steuerung.abbrechen(traveller.id)}>
-                        {REGISTRY_TRIP_COPY.abbrechen}
-                      </button>
-                    </>
-                  ) : (
-                    <button type="button" className={nebenAktion} disabled={steuerung.pending || voll} onClick={() => steuerung.anfordern(traveller.id)}>
-                      {REGISTRY_TRIP_COPY.aktion}
-                    </button>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
               </li>
             )
           })}
@@ -331,6 +335,16 @@ export default function RegistryReiseUebernahme(props: {
   onUebernehmen: (paar: { tripId: string; registryTravellerId: string }) => Promise<string | null>
   steuerung?: TripTravellerIntakeSteuerung
 }) {
-  if (props.steuerung) return <GesteuerteUebernahme {...props} steuerung={props.steuerung} />
-  return <EigeneUebernahme {...props} />
+  const inhalt = props.steuerung
+    ? <GesteuerteUebernahme {...props} steuerung={props.steuerung} />
+    : <EigeneUebernahme {...props} />
+  if (!props.voll) return inhalt
+  return (
+    <details>
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+        <Plus size={16} aria-hidden="true" /> Person tauschen
+      </summary>
+      {inhalt}
+    </details>
+  )
 }

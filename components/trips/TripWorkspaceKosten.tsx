@@ -18,7 +18,7 @@ function nichtEnthalten(bild: Kostenbild): string | null {
     bild.ohnePreis.length > 0 ? `${anzahlText(bild.ohnePreis.length, 'Eintrag', 'Einträge')} ohne Preis` : null,
     unlesbar > 0 ? `${anzahlText(unlesbar, 'widersprüchlicher Betrag', 'widersprüchliche Beträge')}` : null,
   ].filter(Boolean)
-  return teile.length > 0 ? `Nicht enthalten: ${teile.join(' und ')}.` : null
+  return teile.length ? teile.join(' und ') : null
 }
 
 /**
@@ -81,12 +81,13 @@ export default function TripWorkspaceKosten({ bild, onItem, onBudget }: {
         </>
       )}
 
-      {bild.posten.length > 0 ? <Liste titel={anzahlText(bild.posten.length, 'Betrag ansehen', 'Beträge ansehen')} posten={bild.posten} onItem={onItem} /> : null}
-      {bild.ohnePreis.length > 0 ? <Liste titel={anzahlText(bild.ohnePreis.length, 'Eintrag ohne Preis', 'Einträge ohne Preis')} posten={bild.ohnePreis} onItem={onItem} /> : null}
-
-      <p className="mt-auto pt-5 text-meta text-muted-foreground" data-kosten-notiz="">
-        {luecke ? `${luecke} ` : ''}{leer ? 'Jetnity schätzt keine Preise.' : 'Erfasste Kosten aus gespeicherten Angaben. Preisstand unbekannt. Jede Währung für sich. Gespeicherte Preise, keine Live-Preise.'}
+      <p className="pt-3 text-meta text-muted-foreground" data-kosten-notiz="">
+        {leer ? 'Preise aus deinem Plan · keine Live-Preise' : 'Gespeicherte Beträge je Währung · Preisstand unbekannt · keine Live-Preise'}
+        {luecke && ' · ' + luecke}
+        {(luecke || leer) && ' · Jetnity schätzt keine Preise'}
       </p>
+      {bild.posten.length > 0 && <Liste titel={anzahlText(bild.posten.length, 'Betrag ansehen', 'Beträge ansehen')} posten={bild.posten} onItem={onItem} />}
+      {bild.ohnePreis.length > 0 && <Liste titel="Fehlende Preise ansehen" posten={bild.ohnePreis} onItem={onItem} />}
     </section>
   )
 }
@@ -154,11 +155,11 @@ function Liste({ titel, posten, onItem }: {
 }) {
   return (
     <details className="group mt-4 border-t border-border pt-2">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-meta font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
         {titel}
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
       </summary>
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-black/[0.06]">
         {posten.map((eintrag) => {
           const inhalt = (
             <>

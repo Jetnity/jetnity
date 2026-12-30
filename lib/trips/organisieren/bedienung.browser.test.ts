@@ -7,6 +7,7 @@ import type { Browser, Locator, Page } from 'playwright'
 
 import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SPEICHER, werkbankServer, type Motor } from '@/lib/trips/organisieren/browser-werkbank'
+import { leistenPruefen } from '@/lib/ui/reise-leisten.browser'
 import { kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 import { ANBIETER_RAHMEN, bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 
@@ -106,14 +107,20 @@ async function ruhig(page: Page) {
 
 /** Überlauf, Trefferflächen, Schriftgrössen und abgeschnittener Text in der Suche samt offenem Fenster. */
 async function messen(page: Page, key: Kategorie, kontext: string) {
-  const messung = await suchbereich(page, key).evaluate(root => {
+  const suche = suchbereich(page, key)
+  // Auch Flugart und geplante Strecken ausserhalb von .sl bis zu beiden Rändern durchscrollen.
+  await leistenPruefen(suche)
+  const messung = await suche.evaluate(root => {
     const fehler: string[] = []
     const kurz = (el: Element) => `${el.tagName.toLowerCase()} «${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 50)}»`
     for (const el of root.querySelectorAll<HTMLElement>('.sl, .sl *')) {
       if (el.closest('svg,option')) continue
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden') continue
-      if (r.left < -0.5 || r.right > innerWidth + 0.5) fehler.push(`ausserhalb: ${kurz(el)}`)
+      // Nur die zuvor einzeln geprüften Tasten dürfen initial ausserhalb des Fensters liegen.
+      const leiste = el.matches('.trip-chips > button, .trip-segments > button') ? el.parentElement : null
+      const scrollt = leiste && getComputedStyle(leiste).overflowX === 'auto' && leiste.scrollWidth > leiste.clientWidth
+      if (!scrollt && (r.left < -0.5 || r.right > innerWidth + 0.5)) fehler.push(`ausserhalb: ${kurz(el)}`)
       if (el.matches('button,select,input:not([type=hidden],[type=checkbox])') && (r.width < 43.99 || r.height < 43.99)) {
         // Ein Feld ohne eigenen Rahmen gehört zur Fläche seines `.org-field`.
         const flaeche = el.closest('.org-field,.org-station,.ov-place')?.getBoundingClientRect() ?? r
@@ -217,7 +224,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
             assert.equal(await suche.locator('button.org-go').isVisible(), true)
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
             const lage = await leiste.evaluate(el => {
-              const zeilen = new Set([...el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')].map(k => { const r = k.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }))
+              const zeilen = new Set([...el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')].map(k => { const r = k.getBoundingClientRect(); return Math.round(r.top / 12) }))
               const reiter = document.querySelector('[role="tab"][aria-selected="true"]')!.closest('[role="tablist"]')!
               const r = el.getBoundingClientRect(), kopf = document.querySelector('header')?.getBoundingClientRect().height ?? 0
               return { oben: r.top + scrollY, abstand: kopf + r.top - reiter.getBoundingClientRect().top, hoehe: r.height, zeilen: zeilen.size, zwei: el.hasAttribute('data-zweizeilig') }
@@ -228,6 +235,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
               assert.ok(breite === 320 || lage.oben + 60 <= hoehe, `${kontext}: Suche beginnt erst bei ${lage.oben}px`)
             }
             if (breite === 1280 && schrift === 100) {
+              assert.equal(lage.zwei, key !== 'verbindungen', `${kontext}: falscher Leistentyp`)
               assert.equal(lage.zeilen, lage.zwei ? 2 : 1, `${kontext}: ${lage.zeilen} Zeilen`)
               assert.ok(lage.hoehe <= (lage.zwei ? 150 : 76), `${kontext}: ${lage.hoehe}px hoch`)
             }
@@ -347,6 +355,9 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
           return ['adults', 'children', 'rooms'].map(k => q.get(k))
         }
         await ausloeser.click()
+        assert.deepEqual(await stand(fenster), ['2', '0', '1'])
+        await taste(fenster, 'Belegung zurücksetzen').click()
+        await ausloeser.click()
         assert.deepEqual(await stand(fenster), ['–', '–', '–'])
         await taste(fenster, 'Erwachsene hinzufügen').click()
         await taste(fenster, 'Zimmer hinzufügen').click()
@@ -360,7 +371,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         assert.deepEqual(await stand(fenster), ['1', '0', '1'])
         assert.equal(await hatFokus(taste(fenster, 'Kinder verringern')), true, 'Die Taste behält den Fokus')
         assert.equal(await taste(fenster, 'Kinder verringern').getAttribute('aria-disabled'), 'true')
-        assert.match(await ausloeser.innerText(), /1 Erwachsener, 0 Kinder · 1 Zimmer/)
+        assert.match(await ausloeser.innerText(), /1 Erwachsener, 1 Zimmer/)
         assert.deepEqual(await gesucht(), ['1', '0', '1'])
 
         await ausloeser.click()
@@ -387,7 +398,8 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         assert.deepEqual(grenzen, ['9', '8', '8', '1', '0', '1'])
         await page.keyboard.press('Escape')
         await fenster.waitFor({ state: 'hidden' })
-        await suche.getByRole('button', { name: 'Belegung zurücksetzen' }).click()
+        await ausloeser.click()
+        await taste(fenster, 'Belegung zurücksetzen').click()
         await ausloeser.click()
         assert.deepEqual(await stand(fenster), ['–', '–', '–'], 'Zurücksetzen macht die Belegung wieder offen')
         assert.ok(abgefangen.every(url => url.origin === 'https://www.stay22.com'), String(abgefangen))
@@ -401,9 +413,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         await reiter(page, 'unterkunft')
         const suche = suchbereich(page, 'unterkunft'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
         await ausloeser.click()
-        await taste(fenster, 'Erwachsene hinzufügen').click()
-        await taste(fenster, 'Zimmer hinzufügen').click()
-        await taste(fenster, 'Kinder auf 0 setzen').click()
+        await taste(fenster, 'Erwachsene verringern').click()
         assert.deepEqual(await stand(fenster), ['1', '0', '1'])
         await raschKlicken(fenster, 'Erwachsene hinzufügen', 2)
         await raschKlicken(fenster, 'Kinder hinzufügen', 2)

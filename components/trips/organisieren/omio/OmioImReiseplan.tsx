@@ -29,24 +29,20 @@ export default function OmioImReiseplan({ reise, offen, satz, kanteId }: { reise
   }, [versuch])
   const abschnitte = useMemo(() => {
     const offeneIds = new Set(offen.strecken.map((kante) => kante.id))
-    return reiseAbschnitte(reise).map((abschnitt) => ({ ...abschnitt, offen: offeneIds.has(abschnitt.kanteId) }))
+    return reiseAbschnitte(reise)
+      .sort((a, b) => (a.datum || '9999-12-31').localeCompare(b.datum || '9999-12-31')
+        || Number(b.kanteId.startsWith('outbound:')) - Number(a.kanteId.startsWith('outbound:')))
+      .map((abschnitt) => ({ ...abschnitt, offen: offeneIds.has(abschnitt.kanteId) }))
   }, [reise, offen])
   const gewaehlt = kanteId ? abschnitte.findIndex((s) => s.kanteId === kanteId) : abschnitte.findIndex((s) => s.offen)
   const abschnittFehlt = Boolean(kanteId && gewaehlt < 0)
   if (fehler) {
-    return <>
-      <p className="text-body text-foreground" role="status">
-        Omio-Katalog vorübergehend nicht verfügbar.{' '}
-        <button type="button" className="inline-flex min-h-11 items-center font-semibold underline decoration-border decoration-2 underline-offset-4" onClick={() => {
-          setFehler(false)
-          setVersuch((v) => v + 1)
-        }}>Erneut laden</button>
-      </p>
+    return (
       <StreckenOhneSuche reise={reise} abschnitte={abschnitte} satz={satz} kanteId={kanteId} erneut={() => {
         setFehler(false)
         setVersuch((v) => v + 1)
       }} />
-    </>
+    )
   }
   return (
     <OmioVergleich

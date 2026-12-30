@@ -23,7 +23,7 @@ function reiseMit(punkte: TripItem[], teil: Partial<Trip> = {}): Trip {
 }
 
 function html(reise: Trip) {
-  return renderToStaticMarkup(createElement(TripWorkspaceKosten, { bild: kostenbild(reise) }))
+  return renderToStaticMarkup(createElement(TripWorkspaceKosten, { bild: kostenbild(reise) })).replaceAll('&#x27;', "'")
 }
 
 test('unvollständige Preise stehen bei Summe und Budget, ohne unqualifiziertes freies Budget', () => {
@@ -32,8 +32,8 @@ test('unvollständige Preise stehen bei Summe und Budget, ohne unqualifiziertes 
     n12Punkt({ id: 's', kind: 'stay', title: 'Hotel' }),
   ], { budgetAmount: 1500 }))
   assert.match(text, /CHF 420\.50/)
-  assert.match(text, /Bisher [\s\S]*CHF 1\u2019079\.50[\s\S]* unter dem Budget/)
-  assert.match(text, /Nicht enthalten: 1 Eintrag ohne Preis\./)
+  assert.match(text, /Bisher [\s\S]*CHF 1'079\.50[\s\S]* unter dem Budget/)
+  assert.match(text, /1 Eintrag ohne Preis · Jetnity schätzt keine Preise/)
   assert.match(text, /keine Live-Preise/)
   assert.doesNotMatch(text, /Noch .* frei/)
   assert.doesNotMatch(text, /Geplant ca\./)
@@ -47,7 +47,7 @@ test('gültige Null, fehlender Preis und ungültiger Preis bleiben verschieden',
     n12Punkt({ id: 'm', kind: 'note', title: 'Notiz ohne Preis' }),
   ]))
   assert.match(text, /CHF 0\.00/)
-  assert.match(text, /Nicht enthalten: 1 Eintrag ohne Preis und 1 widersprüchlicher Betrag\./)
+  assert.match(text, /1 Eintrag ohne Preis und 1 widersprüchlicher Betrag · Jetnity schätzt keine Preise/)
   assert.doesNotMatch(text, /Notiz ohne Preis/)
   const bild = kostenbild(reiseMit([
     n12Punkt({ id: 'n', kind: 'activity', title: 'Nulltour', priceAmount: 0, priceCurrency: 'CHF' }),
@@ -66,7 +66,7 @@ test('leere Reise, fehlende Preise und nur ungültige Angaben bleiben unterschei
   assert.match(leer, /Preise aus deinem Plan werden hier zusammengezählt/)
   assert.match(leer, /data-kosten-lage="leer"/)
   assert.match(fehlend, /In deinem Plan steht noch kein Preis/)
-  assert.match(fehlend, /Nicht enthalten: 1 Eintrag ohne Preis\./)
+  assert.match(fehlend, /1 Eintrag ohne Preis · Jetnity schätzt keine Preise/)
   assert.match(fehlend, /data-kosten-lage="fehlend"/)
   assert.match(ungueltig, /unvollständig oder widersprüchlich/)
   assert.match(ungueltig, /data-kosten-lage="ungueltig"/)

@@ -129,10 +129,13 @@ export default function KontoArbeitsbereich({
     router.replace('/reisen')
   }
 
+  const chDeReise = reise.stages.length > 0 && reise.stages.every(etappe => etappe.countryCode === 'DE')
+    && reise.regulatoryContext?.declaration.originCountryCode !== 'other'
+    && reise.party?.some(person => person.citizenships.some(eintrag => eintrag.countryCode === 'CH'))
   const pilotControls = officialPilotAvailable
     ? <OfficialTruthPilotForm key={`${reise.id}:${reise.revision}`} trip={reise} status={pilot.status} busy={pilot.busy} error={pilot.error}
         onChange={invalidate} onSave={declaration => { accepted.invalidate(); return pilot.save(declaration) }} onCheck={truth.checkPilot} />
-    : <p className="rounded-2xl border border-line-200 bg-surface-25 p-4 text-sm leading-6 text-ink-900">Die CH–DE-Prüfung ist derzeit nicht verfügbar.</p>
+    : chDeReise ? <p className="text-meta text-muted-foreground">Die CH–DE-Prüfung ist derzeit nicht verfügbar.</p> : null
 
   const uebernehmeReise = (graph?: Trip) => {
     if (graph && graph.id === reise.id && graph.revision > reise.revision) {

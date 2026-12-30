@@ -121,7 +121,7 @@ describe('Preparation premium experience 5', () => {
       [
         'Einreise & Visum',
         'Reisende & Dokumente',
-        'Tickets & Buchungsbestätigungen',
+        'Tickets & Belege',
         'Eigene Vorbereitung',
       ],
     )
@@ -155,7 +155,7 @@ describe('Preparation premium experience 5', () => {
     assert.equal(ui.includes('citizenshipClientRefFuer'), false)
     assert.equal(ui.includes('dokumentAblaufGegenReise'), true)
     assert.equal(ui.includes('DOKUMENT_LEBENSZYKLUS_COPY.reiseHinweis'), true)
-    assert.equal(ui.includes('Was diese Reise offiziell und persönlich braucht'), true)
+    assert.equal(ui.includes('Hinweise zur Prüfung'), true)
     assert.equal(ui.includes('Einreise & Reisevorbereitung'), false)
     assert.equal(ui.includes('[&_.grid]:grid-cols-1'), true)
     assert.equal(ui.includes('px-3'), true)

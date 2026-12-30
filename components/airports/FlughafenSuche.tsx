@@ -11,6 +11,7 @@ import { FLUGHAFEN_MELDUNG } from '@/lib/airports/auswahl'
 import type { FlughafenOption } from '@/lib/airports/suche'
 import { flughafenSuchbegriff } from '@/lib/airports/suchbegriffe'
 import { ariaBeschrieben } from '@/lib/formular/feldfehler'
+import { flughafenMitCode } from '@/components/trips/organisieren/fluege/landesflughaefen'
 import { iataLesen } from '@/lib/route/referenz'
 import { sucheAnfrageDarfSchreiben, sucheAnfrageStarten } from '@/lib/suche/anfrage'
 import { sucheLage, sucheListeSichtbar } from '@/lib/suche/lage'
@@ -33,6 +34,7 @@ export default function FlughafenSuche({
   ungueltig = false,
   describedBy,
   inputRef,
+  kompakt = false,
 }: {
   value: FlughafenAuswahl | null
   onChange: (wert: FlughafenAuswahl | null, text: string) => void
@@ -42,6 +44,7 @@ export default function FlughafenSuche({
   disabled?: boolean
   ungueltig?: boolean
   describedBy?: string
+  kompakt?: boolean
   inputRef?: React.Ref<HTMLInputElement>
 }) {
   const [text, setText] = React.useState(value?.name ?? '')
@@ -176,7 +179,9 @@ export default function FlughafenSuche({
   const waehlen = (option: FlughafenOption) => {
     const iata = iataLesen(option.value)
     if (!iata) return
-    const name = option.label
+    const ort = option.description === 'Stadt' ? option.label.split(',')[0]
+      : option.description?.includes(',') ? option.description.split(',')[0] : null
+    const name = kompakt ? flughafenMitCode(ort || option.label, iata) : option.label
     onChange({ iata, name }, name)
     setText(name)
     setOffen(false)

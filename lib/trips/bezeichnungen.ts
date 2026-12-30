@@ -52,14 +52,14 @@ export const ART_BEZEICHNUNG: Record<TripItemKind, string> = {
 }
 
 /**
- * Ein Betrag, wie Reisende ihn lesen: `CHF 1’110.40`.
+ * Ein Betrag, wie Reisende ihn lesen: `CHF 1'110.40`.
  *
  * Bewusst ohne `Intl.NumberFormat`. Der Gruppentrenner von `de-CH` kommt aus
  * ICU, und Node und Browser bringen jeweils ihre eigene Fassung mit: Node 22
  * schreibt U+2019, ältere ICU-Fassungen schreiben U+0027. Derselbe Betrag sieht
  * dann auf dem Server anders aus als im Browser. Ein Trenner, den Jetnity
  * selbst setzt, ist in beiden Laufzeiten derselbe. Die Dezimaltrennung ist der
- * Punkt, die Gruppierung U+2019, immer mit zwei Nachkommastellen (Hundertstel).
+ * Punkt, die Gruppierung U+0027, immer mit zwei Nachkommastellen (Hundertstel).
  *
  * Die Währung erscheint als ISO-Code und nicht als Symbol, weil auch die
  * Symbolwahl aus ICU kommt.
@@ -77,7 +77,7 @@ export function betragLesbar(wert: number, waehrung: string): string {
   const absolut = Math.abs(rappen)
   const franken = Math.trunc(absolut / 100)
   const rest = absolut % 100
-  const gruppiert = String(franken).replace(/\B(?=(\d{3})+$)/g, '\u2019')
+  const gruppiert = String(franken).replace(/\B(?=(\d{3})+$)/g, '\u0027')
   return `${waehrung} ${negativ ? '-' : ''}${gruppiert}.${String(rest).padStart(2, '0')}`
 }
 

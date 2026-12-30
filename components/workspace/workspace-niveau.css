@@ -66,6 +66,10 @@
 
 /* Untere Navigation: Spalten nach Länge der Beschriftung, ab 375 px mit 12 px. Darunter bleiben 11 px,
    weil «Organisieren» und «Vorbereitung» sonst nicht in die Spalte passen. */
+.workspace-bottom-nav:not([data-flow="true"]) .workspace-nav-link {
+  white-space: nowrap;
+  padding-inline: 0;
+}
 @media (min-width: 375px) {
   .workspace-bottom-nav:not([data-flow="true"]) {
     grid-template-columns: minmax(0, 9fr) minmax(0, 9fr) minmax(0, 12fr) minmax(0, 12fr) minmax(0, 8fr);
@@ -74,3 +78,39 @@
     font-size: 0.75rem;
   }
 }
+
+/* Aktive Reise. Die helle Fläche bleibt auch zwischen den Karten sichtbar. */
+.workspace-shell:not([data-workspace-theme="dark"]):has([data-unified-workspace]) {
+  --white-mint-canvas: #f8f8f4;
+  --white-mint-edge: rgb(0 0 0 / .06);
+}
+[data-unified-workspace] { font-variant-numeric: tabular-nums; }
+:where([data-unified-workspace]) :where(button, summary, [role="button"]) { min-height: 44px; }
+[data-unified-workspace] :is(button, summary, [role="button"]) {
+  overflow-wrap: normal;
+  hyphens: none;
+}
+[data-unified-workspace] :is(h2, h3, h4):not(.sr-only) {
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  letter-spacing: -.015em;
+  font-weight: 600;
+}
+.workspace-content .reisekopf h1,
+[data-unified-workspace] h2.trip-page-title {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  font-weight: 600;
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+/* Die aktive Wahl zeichnet das 14-px-Symbol selbst. */
+.trip-chips .jet-wahl[aria-pressed="true"]::before { content: none; }
+.trip-chips .jet-wahl[aria-pressed="false"] {
+  --wahl-grund: rgb(var(--muted));
+  --wahl-text: rgb(var(--foreground));
+}
+.trip-chips .jet-wahl[aria-pressed="false"]:hover { --wahl-grund: rgb(var(--foreground) / .1); }
+[data-workspace-theme="dark"] .trip-segments { background: var(--white-mint-selected); }
+.trip-segments button[aria-pressed="true"] { box-shadow: 0 1px 4px rgb(0 0 0 / .1); }

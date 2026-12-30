@@ -134,7 +134,7 @@ test('Zustandsvarianten färben nur mit semantischen Tokens, nie mit Paletten-Ut
 test('Die Auswahlfelder von Meine Reisen, Einreise, Karte und 12Go nutzen die zentrale Klasse', () => {
   for (const datei of [
     'components/trips/MyTripsCollection.tsx',
-    'components/readiness/EinreiseLaenderpruefer.tsx',
+    'components/trips/TripControls.tsx',
     'components/trips/reisekarte/ParisKartenSuche.tsx',
     'components/trips/TwelveGoTimetable.tsx',
   ]) {

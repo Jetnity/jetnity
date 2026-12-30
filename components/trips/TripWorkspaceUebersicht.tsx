@@ -27,7 +27,9 @@ export function ReiseAendernKnopf({
   aenderungOffen,
   onAenderung,
   aenderungKnopfRef,
+  kompakt,
 }: {
+  kompakt?: boolean
   aenderungOffen: boolean
   onAenderung: () => void
   aenderungKnopfRef: RefObject<HTMLButtonElement | null>
@@ -44,7 +46,7 @@ export function ReiseAendernKnopf({
         className="reise-aendern-knopf min-h-11"
       >
         <PenLine aria-hidden="true" />
-        <span>{aenderungOffen ? 'Änderung schliessen' : 'Reise ändern'}</span>
+        <span className={kompakt ? 'sr-only' : undefined}>{aenderungOffen ? 'Änderung schliessen' : 'Reise ändern'}</span>
       </button>
       <span id={AENDERUNG_BESCHREIBUNG_ID} className="sr-only">
         Grunddaten, Zeitraum und Etappen direkt oder in eigenen Worten anpassen.

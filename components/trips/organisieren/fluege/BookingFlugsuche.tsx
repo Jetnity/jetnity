@@ -11,7 +11,7 @@ import type { Trip } from '@/types/trips'
 import Suchkalender from '../auswahl/Suchkalender'
 import Suchleiste from '../suchleiste/Suchleiste'
 import Fluggaeste from './Fluggaeste'
-import { AndererRueckort, Flughafenhinweise, Flugorte } from './Flugfelder'
+import { Flughafenhinweise, Flugorte } from './Flugfelder'
 import { useFlugfelder, type Flughafenwahl } from './useFlugfelder'
 
 export type BookingAngaben = { erwachsene: number; kabine: FlugKabine; direkt: boolean }
@@ -59,7 +59,7 @@ export default function BookingFlugsuche({ reise, strecke, wahl, angaben, setAng
       <Suchleiste
         zweizeilig
         anzahlOrte={felder.art === 'gabel' ? 3 : 2}
-        tausch={{ label: 'Abflug und Ziel tauschen', onClick: felder.tauschen }}
+        tausch={felder.art === 'gabel' ? undefined : { label: 'Abflug und Ziel tauschen', onClick: felder.tauschen }}
         orte={<Flugorte felder={felder} />}
       >
         <Suchkalender start={felder.hin} ende={felder.rueck} startLabel={felder.art === 'einfach' ? 'Flugdatum' : 'Hinflug'} endeLabel="Rückflug"
@@ -72,11 +72,10 @@ export default function BookingFlugsuche({ reise, strecke, wahl, angaben, setAng
             { wert: 'business', text: 'Business' }, { wert: 'first', text: 'First Class' },
           ]} />
         <button className="org-go" type="submit" aria-label="Auf Booking.com suchen, neuer Tab">
-          Auf Booking.com suchen <ArrowUpRight aria-hidden="true" />
+          <span>Auf Booking<wbr />.com suchen</span> <ArrowUpRight aria-hidden="true" />
         </button>
       </Suchleiste>
       <div className="org-sub">
-        <AndererRueckort felder={felder} />
         <label className="org-check">
           <input type="checkbox" checked={angaben.direkt} onChange={(e) => setAngaben({ ...angaben, direkt: e.target.checked })} /> Nur Direktflüge
         </label>

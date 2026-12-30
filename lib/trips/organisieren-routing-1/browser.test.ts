@@ -285,7 +285,7 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
     einstieg.setDefaultTimeout(20_000)
     await einstieg.goto(`${origin}/?ansicht=organisieren&kategorie=unterkunft&etappe=stage-hkt`, { waitUntil: 'domcontentloaded' })
     await einstieg.locator('[data-organisieren-suche="unterkunft"] .sl').waitFor({ state: 'visible' })
-    assert.equal(await einstieg.locator('.stay22-search select[name="ort"]').inputValue(), 'stage-hkt')
+    assert.equal(await einstieg.locator('.stay22-search .trip-chips [aria-pressed="true"]').getAttribute('value'), 'stage-hkt')
     await einstieg.close()
   })
 

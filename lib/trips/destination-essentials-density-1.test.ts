@@ -88,7 +88,7 @@ describe('Einreise & Reiseziele: nichts Bestätigtes', () => {
     const text = html([])
     assert.match(text, /Sobald ein Ziel mit Land feststeht, findest du hier die Einreise dazu\./)
     assert.doesNotMatch(text, /<ul|<details|data-einreise-ohne-land/)
-    assert.match(text, />Einreise prüfen<\/button>/)
+    assert.match(text, />Alle Einreiseinfos öffnen /)
     assert.match(text, /href="https:\/\/www\.eda\.admin\.ch\/reisehinweise"/)
     assert.doesNotMatch(text, VERBOTENE_ALLCLEAR)
   })

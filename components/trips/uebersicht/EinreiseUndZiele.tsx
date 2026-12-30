@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUpRight, Check, ChevronRight, TriangleAlert } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, ChevronRight, TriangleAlert } from 'lucide-react'
 
 import type { EinreiseUebersichtZeile } from '@/lib/readiness/einreise-kundenanzeige'
 import type { DestinationEssentialsAbleitung } from '@/lib/trips/destination-essentials'
@@ -48,10 +48,10 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
                 ? 'Gemäss den bestätigten Angaben für deine Reisenden. Prüfe sie vor der Abreise nochmals.'
                 : 'Für einen Teil deiner Ziele liegt eine bestätigte Einreiseangabe vor.'}
           </p>
-          <ul className="mt-4 grid min-w-0 gap-2">
+          <ul className="mt-4 min-w-0 divide-y divide-black/[0.06]">
             {laender.map((land) => (
                 <li key={land.code} data-destination-country={land.code}>
-                  <button type="button" onClick={onVorbereitung} className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control bg-muted px-4 py-2.5 text-left hover:bg-secondary">
+                  <button type="button" onClick={onVorbereitung} className="flex min-h-14 w-full min-w-0 items-center gap-3 py-2.5 text-left hover:bg-muted">
                     {land.flagge ? <span aria-hidden="true" className="text-xl leading-none">{land.flagge}</span> : null}
                     <span className="min-w-0 flex-1">
                       <strong className="block text-body font-semibold text-foreground [overflow-wrap:anywhere]">{land.name}</strong>
@@ -108,8 +108,8 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
       ) : null}
 
       <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-5">
-        <button type="button" onClick={onEinreise} className="inline-flex min-h-11 items-center rounded-full border border-input bg-card px-5 text-sm font-semibold text-foreground hover:bg-muted">
-          Einreise prüfen
+        <button type="button" onClick={onEinreise} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground hover:underline">
+          Alle Einreiseinfos öffnen <ArrowRight size={16} aria-hidden="true" />
         </button>
         <a href={REISEHINWEISE_EDA} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 max-w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 break-words">
           Reisehinweise des EDA<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only"> (öffnet in neuem Tab)</span>

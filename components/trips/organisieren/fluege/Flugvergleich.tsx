@@ -12,7 +12,7 @@ import type { Trip } from '@/types/trips'
 import Suchkalender from '../auswahl/Suchkalender'
 import Suchleiste from '../suchleiste/Suchleiste'
 import Fluggaeste, { type FluggaesteWert } from './Fluggaeste'
-import { AndererRueckort, Flughafenhinweise, Flugorte } from './Flugfelder'
+import { Flughafenhinweise, Flugorte } from './Flugfelder'
 import type { FlugSuchauftrag } from './Flugergebnisse'
 import { useFlugfelder, type Flughafenwahl } from './useFlugfelder'
 
@@ -79,9 +79,9 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
         })
       }}
     >
-      <Suchleiste
+      <Suchleiste zweizeilig={felder.art !== 'einfach'}
         anzahlOrte={felder.art === 'gabel' ? 3 : 2}
-        tausch={{ label: 'Abflug und Ziel tauschen', onClick: felder.tauschen }}
+        tausch={felder.art === 'gabel' ? undefined : { label: 'Abflug und Ziel tauschen', onClick: felder.tauschen }}
         orte={<Flugorte felder={felder} />}
       >
         <Suchkalender start={felder.hin} ende={felder.rueck} startLabel={felder.art === 'einfach' ? 'Flugdatum' : 'Hinflug'} endeLabel="Rückflug"
@@ -92,7 +92,6 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
           kabinen={KABINEN} />
         <button className="org-go" type="submit"><Search aria-hidden="true" /> {aktuelleUrl ? 'Aktualisieren' : 'Suchen'}</button>
       </Suchleiste>
-      {felder.andererRueckort !== null ? <div className="org-sub"><AndererRueckort felder={felder} /></div> : null}
       <Flughafenhinweise felder={felder} />
       <FlughafenKartenknopf reise={reise} iata={felder.nach?.iata} />
       {geaendert ? <p role="status" className="mt-4 text-body text-foreground">Du hast die Suche geändert. Mit «Aktualisieren» lädst du passende Angebote.</p> : null}

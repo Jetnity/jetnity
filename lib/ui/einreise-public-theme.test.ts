@@ -152,7 +152,7 @@ test('/einreise und jede andere öffentliche Seite folgen Hell und Dunkel, samt 
         andereSchrift: stil('#andere-karte').color,
         anderesFeld: stil('#andere-feld').backgroundColor,
         chip: { farbe: chip.color, grund: chip.backgroundColor },
-        ruhend: { farbe: ruhend.color, kante: ruhend.borderTopColor },
+        ruhend: { farbe: ruhend.color, grund: ruhend.backgroundColor, haken: Boolean(document.querySelector('[data-einreise-reiseziele] [aria-pressed="false"] svg')) },
         auskunft: stil('[data-throughput-productive]').backgroundColor,
         hinweisOffen: (document.querySelector('[data-throughput-optional]') as HTMLDetailsElement).open,
         ueberlauf: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -174,7 +174,8 @@ test('/einreise und jede andere öffentliche Seite folgen Hell und Dunkel, samt 
       assert.ok(kontrast(probe.chip.farbe, probe.chip.grund) >= 4.5, thema)
       assert.ok(kontrast(probe.chip.grund, probe.karte) >= 3, thema)
       assert.ok(kontrast(probe.ruhend.farbe, probe.karte) >= 4.5, thema)
-      assert.ok(kontrast(probe.ruhend.kante, probe.karte) >= 3, thema)
+      assert.ok(kontrast(probe.ruhend.farbe, probe.ruhend.grund) >= 4.5, thema)
+      assert.equal(probe.ruhend.haken, false, thema)
       assert.ok(probe.ueberlauf <= 0, thema)
     }
     const probe = await messen()

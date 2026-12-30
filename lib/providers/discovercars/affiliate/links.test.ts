@@ -22,8 +22,8 @@ describe('DiscoverCars Suche vor der bewussten Anzeige', () => {
   test('neben der Suche steht jederzeit der geschützte Partnerlink, mit Provisionshinweis', () => {
     const html = renderToStaticMarkup(createElement(DiscoverCarsMietwagen, { reise: beispielreise() }))
     assert.match(html, /href="https:\/\/www\.discovercars\.com\/\?a_aid=jetnity" target="_blank" rel="noopener noreferrer sponsored" referrerPolicy="no-referrer"/i)
-    assert.match(html, /Partnerangebote · Jetnity kann Provision erhalten\./)
-    assert.doesNotMatch(html, /Preise und Verfügbarkeit beim Anbieter\. Buchung erst mit Anbieterbestätigung\./)
+    assert.match(html, /Gebucht ist erst, was der Anbieter bestätigt\. Jetnity kann eine Provision erhalten\./)
+    assert.match(html, /Preise und Verfügbarkeit beim Anbieter\./)
     assert.doesNotMatch(html, /Preise und Verfügbarkeit kommen vom jeweiligen Anbieter/)
   })
 

@@ -343,9 +343,8 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       try {
         await page.goto(`${origin}/reisen/trip-u1c-referenz?ansicht=vorbereitung`)
         await page.locator('[data-workspace-modus="vorbereitung"]').waitFor()
-        if (width < 1024) await page.getByRole('button', { name: 'Menü', exact: true }).click()
-        const navigation = page.locator('[data-workspace-mode-nav="sidebar"]')
-        assert.deepEqual(await navigation.getByRole('button').allTextContents(), [
+        const navigation = page.locator(width < 1024 ? '[data-workspace-mode-nav="mobile"]' : '[data-workspace-mode-nav="sidebar"]')
+        assert.deepEqual(await navigation.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label'))), [
           'Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum',
         ])
         const einreise = navigation.getByRole('button', { name: 'Einreise & Visum' })
@@ -357,8 +356,14 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
         assert.equal(await page.locator('.workspace-shell').getAttribute('data-menu-open'), 'false')
         assert.equal(new URL(page.url()).pathname, '/reisen/trip-u1c-referenz')
         assert.equal(new URL(page.url()).searchParams.get('ansicht'), 'einreise')
-        await pruefer.getByRole('combobox', { name: 'Zielland', exact: true }).selectOption('AT')
-        await pruefer.getByRole('combobox', { name: 'Pass 1', exact: true }).selectOption('CH')
+        await pruefer.getByRole('button', { name: 'Anderes Land' }).click()
+        await page.getByRole('combobox', { name: 'Zielland suchen' }).fill('Österreich')
+        await page.getByRole('option', { name: /Österreich/ }).click()
+        assert.equal(await pruefer.getByRole('button', { name: 'Österreich', exact: true }).getAttribute('aria-pressed'), 'true')
+        await pruefer.getByRole('button', { name: 'Pass hinzufügen' }).click()
+        await page.getByRole('combobox', { name: 'Passland suchen' }).fill('Schweiz')
+        await page.getByRole('option', { name: /Schweiz/ }).click()
+        await pruefer.getByRole('button', { name: 'Pass Schweiz entfernen' }).waitFor()
         assert.equal(await pruefer.getByRole('button', { name: 'Einreise anzeigen', exact: true }).isEnabled(), true)
         if (process.env.JETNITY_WORKSPACE_EVIDENCE_DIR) {
           await page.screenshot({ path: join(process.env.JETNITY_WORKSPACE_EVIDENCE_DIR, `einreise-workspace-${width}.png`), fullPage: true })
@@ -370,14 +375,9 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
         await page.locator('[data-workspace-modus="vorbereitung"]').waitFor()
         await page.goForward()
         await pruefer.getByRole('heading', { name: 'Einreise und Visum prüfen' }).waitFor()
-        if (width < 1024) {
-          const mobile = page.locator('[data-workspace-mode-nav="mobile"]')
-          assert.equal(await mobile.getByRole('button', { name: 'Einreise & Visum' }).getAttribute('aria-current'), 'page')
-          assert.equal(await mobile.evaluate(el => el.scrollWidth <= el.clientWidth), true)
-          await mobile.getByRole('button', { name: 'Reiseplan', exact: true }).click()
-        } else {
-          await navigation.getByRole('button', { name: 'Reiseplan', exact: true }).click()
-        }
+        assert.equal(await einreise.getAttribute('aria-current'), 'page')
+        if (width < 1024) assert.equal(await navigation.evaluate(el => el.scrollWidth <= el.clientWidth), true)
+        await navigation.getByRole('button', { name: 'Reiseplan', exact: true }).click()
         await page.locator('[data-trip-atlas]').waitFor()
         assert.equal(await pruefer.count(), 0)
       } finally { await page.close() }

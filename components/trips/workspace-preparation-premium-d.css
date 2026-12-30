@@ -19,8 +19,8 @@
   max-width: 36ch;
   margin-top: .5rem;
   font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.3;
+  font-weight: 600;
+  line-height: 1.15;
   letter-spacing: -.025em;
   color: var(--wn-text);
   overflow-wrap: anywhere;
@@ -39,8 +39,8 @@
   border-radius: var(--wn-r-control);
   background: var(--wn-flaeche-ruhig);
   color: var(--wn-text);
-  font-size: .875rem;
-  line-height: 1.6;
+  font-size: .8125rem;
+  line-height: 1.45;
 }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-hinweis > svg {
   margin-top: .25rem;
@@ -60,15 +60,15 @@
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-nav-link {
   min-width: 44px;
   min-height: 44px;
-  padding: .75rem;
-  border: 1px solid var(--wn-feld-kante);
+  padding: .625rem;
+  border: 1px solid var(--wn-kante);
   border-radius: var(--wn-r-control);
   background: var(--wn-flaeche);
   color: var(--wn-text);
   font-size: .875rem;
   line-height: 1.5;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   transition: none;
 }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-nav-link:hover { background: var(--wn-flaeche-ruhig); }
@@ -89,9 +89,9 @@
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-heading-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: .375rem; }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-heading-title {
   color: var(--wn-text);
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -.015em;
   overflow-wrap: anywhere;
 }
@@ -151,22 +151,11 @@
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-personal-title { font-size: 1rem; line-height: 1.5; color: var(--wn-text); }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-point-main p + p,
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-personal-row > p:not(.wdp-personal-title, .wdp-feedback) {
-  font-size: .875rem;
-  line-height: 1.6;
+  font-size: .8125rem;
+  line-height: 1.45;
   color: var(--wn-text-ruhig);
 }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-stand-symbol { background: var(--wn-flaeche-ruhig); color: var(--wn-text); }
-.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-status-group {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: .375rem;
-  gap: .375rem;
-  border: 1px solid var(--wn-feld-kante);
-  border-radius: var(--wn-r-control);
-  background: var(--wn-flaeche-ruhig);
-}
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-traveller {
   gap: 1rem;
   padding: 0;
@@ -272,7 +261,7 @@
   overflow-wrap: anywhere;
   transition: none;
 }
-.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-control:not(.wdp-primary, .wdp-secondary, .wdp-filter, .wdp-choice, .bg-brand-800, .bg-primary) { color: var(--wn-text); }
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-control:not(.wdp-primary, .wdp-secondary, .wdp-filter, .bg-brand-800, .bg-primary) { color: var(--wn-text); }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-control:is(.wdp-primary, .bg-brand-800),
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-control[aria-pressed="true"] {
   border: 1px solid var(--wn-aktion);
@@ -282,14 +271,14 @@
   box-shadow: none;
 }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-secondary,
-.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] :is(.wdp-filter, .wdp-choice)[aria-pressed="false"] {
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-filter[aria-pressed="false"] {
   border: 1px solid var(--wn-feld-kante);
   border-radius: var(--wn-r-control);
   background: var(--wn-flaeche);
   color: var(--wn-text);
 }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-secondary:hover,
-.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] :is(.wdp-filter, .wdp-choice)[aria-pressed="false"]:hover { background: var(--wn-flaeche-ruhig); }
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-filter[aria-pressed="false"]:hover { background: var(--wn-flaeche-ruhig); }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-filters { gap: .5rem; }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-filter { flex: 0 1 auto; }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] :is(.wdp-empty, .wdp-feedback) { font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
@@ -323,7 +312,6 @@
 }
 @container vorbereitung-d (max-width: 36em) {
   .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] :is(.wdp-heading, .wdp-content, .wdp-other) { padding-inline: 12px; }
-  .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-status-group { grid-template-columns: minmax(0, 1fr); }
   .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-actions > .wdp-control { width: 100%; }
 }

@@ -21,7 +21,8 @@ function sucheSofortSichtbar(html: string, kategorie: Kategorie) {
   assert.doesNotMatch(panel, /hidden|inert/)
   assert.match(html, new RegExp('<div[^>]*data-organisieren-suche="' + kategorie + '"[^>]*>'))
   assert.equal(html.split('data-organisieren-suche="').length - 1, 1, 'genau eine Kategorie')
-  assert.doesNotMatch(html, /data-organisieren-bestand|Das hast du schon|org-bestand-sprung|Einträge in deiner Reise|Eintrag in deiner Reise/)
+  assert.doesNotMatch(html, /data-organisieren-bestand|Das hast du schon|org-bestand-sprung/)
+  if (kategorie !== 'verbindungen') assert.equal(html.split('data-organisieren-stand').length, 2)
 }
 
 const KATEGORIEN = [
@@ -173,7 +174,7 @@ test('an explicit stage preselects that search and loads its partner area; plain
   const unterkunft = renderToStaticMarkup(createElement(Organisieren, {
     reise, tab: 'unterkunft', etappeId: etappe, kategorieWaehlen: () => {}, onItem: () => {},
   }))
-  assert.match(unterkunft, new RegExp('<option value="' + etappe + '" selected="">'))
+  assert.match(unterkunft, new RegExp('<button value="' + etappe + '"[^>]*aria-pressed="true"'))
   const aktivitaeten = (etappeId?: string) => renderToStaticMarkup(createElement(Organisieren, {
     reise, tab: 'aktivitaeten', etappeId, kategorieWaehlen: () => {}, onItem: () => {},
     partnerAktivitaeten: createElement('div', { 'data-partner-probe': '' }),
@@ -188,8 +189,8 @@ test('each category says once where prices and bookings come from, and never bla
     const html = renderToStaticMarkup(createElement(Organisieren, { reise, tab: kategorie, kategorieWaehlen: () => {}, onItem: () => {} }))
     const erwartet = kategorie === 'verbindungen' ? 0 : 1
     assert.equal(html.split('data-externe-angebote').length - 1, erwartet, kategorie)
-    assert.equal(/Partnerangebote · Jetnity kann Provision erhalten\./.test(html), erwartet === 1, kategorie)
-    assert.doesNotMatch(html, /Preise und Verfügbarkeit beim Anbieter\. Buchung erst mit Anbieterbestätigung\./, kategorie)
+    assert.equal(/Gebucht ist erst, was der Anbieter bestätigt\. Jetnity kann eine Provision erhalten\./.test(html), erwartet === 1, kategorie)
+    assert.equal(/Preise und Verfügbarkeit beim Anbieter\./.test(html), erwartet === 1, kategorie)
     assert.doesNotMatch(html, /Bei einer Buchung kann Jetnity eine Provision erhalten/, kategorie)
     assert.doesNotMatch(html, /Herz/, kategorie)
   }

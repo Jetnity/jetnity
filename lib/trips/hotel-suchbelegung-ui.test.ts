@@ -24,7 +24,7 @@ function suche(reise: Trip, startId?: string): string {
   return renderToStaticMarkup(createElement(Hotelsuche, { reise, offen: offenInReise(reise, reise.ohneTag, '2027-02-01'), startId }))
 }
 
-test('die Hotelsuche zeigt eine Familie nicht als vier Erwachsene und trennt zwei Bangkok-Etappen', () => {
+test('die Hotelsuche schlägt die Reisegrösse vor und trennt zwei Bangkok-Etappen', () => {
   const basis = beispielreise()
   const erste = etappe({ id: 'bkk-1', position: 1, arrivalDate: '2027-03-01', departureDate: '2027-03-06' })
   const zweite = etappe({ id: 'bkk-2', position: 2 })
@@ -39,20 +39,28 @@ test('die Hotelsuche zeigt eine Familie nicht als vier Erwachsene und trennt zwe
     ohneTag: [],
     party: undefined,
   }, 'bkk-1')
-  assert.match(html, /Deine Reise ist für 4 Personen\./)
-  assert.match(html, /Belegung offen/)
-  assert.doesNotMatch(html, /4 Erwachsene/)
-  assert.match(html, /<option value="bkk-1" selected="">1\. Bangkok · /)
-  assert.match(html, /<option value="bkk-2">2\. Bangkok<\/option>/, 'ohne belegte Daten kein erfundener Zeitraum')
+  assert.match(html, /4 Erwachsene, 1 Zimmer/)
+  assert.match(html, /aria-pressed="true"[^>]*>.*?1\. Bangkok · /)
+  assert.match(html, /aria-pressed="false"[^>]*>2\. Bangkok<\/button>/, 'ohne belegte Daten kein erfundener Zeitraum')
   assert.doesNotMatch(html, /Erwachsene verringern/, 'das Gästefenster ist zu Beginn geschlossen')
   assert.doesNotMatch(html, /Alter der Kinder/, 'ohne gewählte Kinder keine Aussage zu ihrem Alter')
 })
 
-test('eine Person wird ebenfalls nicht als nachgewiesener Erwachsener angezeigt', () => {
+test('Editierbarer Suchvorschlag bis neun Personen, darüber offen. Die Reise bleibt unverändert.', () => {
   const basis = beispielreise()
   const nur = etappe({ id: 'solo', position: 1, name: 'Phuket', placeId: 'geonames:1151254' })
-  const html = suche({ ...basis, travellers: 1, stages: [nur], days: [], ohneTag: [], party: undefined })
-  assert.match(html, /Deine Reise ist für 1 Person\./)
-  assert.match(html, /Belegung offen/)
-  assert.doesNotMatch(html, /1 Erwachsener/)
+  for (const travellers of [1, 2, 4, 9, 10, 14]) {
+    const reise = { ...basis, travellers, stages: [nur], days: [], ohneTag: [], party: undefined }
+    const vorher = structuredClone(reise)
+    const html = suche(reise)
+    assert.deepEqual(reise, vorher)
+    assert.doesNotMatch(html, /Bitte ergänze An- und Abreise|Alter der Kinder/)
+    if (travellers <= 9) {
+      assert.match(html, /Gäste und Zimmer · Vorschlag/)
+      assert.ok(html.includes(travellers === 1 ? '1 Erwachsener, 1 Zimmer' : travellers + ' Erwachsene, 1 Zimmer'))
+    } else {
+      assert.match(html, /Belegung offen/)
+      assert.doesNotMatch(html, /Gäste und Zimmer · Vorschlag/)
+    }
+  }
 })

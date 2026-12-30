@@ -1694,6 +1694,7 @@ export default function TripWorkspace({
       reiseoptionen={reiseoptionen}
       aktion={(
         <ReiseAendernKnopf
+          kompakt={modus.ansicht !== 'uebersicht' && modus.ansicht !== 'plan'}
           aenderungOffen={aenderungOffen}
           onAenderung={() => aenderungOeffnen()}
           aenderungKnopfRef={aenderungKnopfRef}
@@ -1858,21 +1859,6 @@ export default function TripWorkspace({
               data-workspace-modus="einreise"
               data-workspace-premium-d="einreise"
               className="mt-4 min-w-0 outline-none"
-              onFocus={({ target }) => {
-                if (!(target instanceof HTMLInputElement) || target.getAttribute('role') !== 'searchbox') return
-                // WebKit scrollt beim Tabben zum Textcursor; der untere
-                // Feldrand kann dabei trotz sichtbarem Cursor abgeschnitten sein.
-                requestAnimationFrame(() => {
-                  if (document.activeElement !== target) return
-                  const box = target.getBoundingClientRect()
-                  const stil = getComputedStyle(target)
-                  const rand = parseFloat(stil.outlineWidth) + parseFloat(stil.outlineOffset)
-                  if (box.height + 2 * rand > window.innerHeight) return
-                  const oben = Math.floor(box.top - rand)
-                  const unten = Math.ceil(box.bottom + rand - window.innerHeight)
-                  if (oben < 0 || unten > 0) window.scrollBy({ top: oben < 0 ? oben : unten, behavior: 'instant' })
-                })
-              }}
             >
               <EinreiseLaenderpruefer
                 eingebettet

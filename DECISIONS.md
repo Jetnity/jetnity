@@ -7251,3 +7251,13 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Alternativen:** Die alte Zweispaltigkeit mit kürzeren Texten (die Spalten bleiben ungleich, die Wiederholung bleibt); Reiter innerhalb der Übersicht (versteckt den nächsten Schritt); eine dunkle Regelliste neben der hellen (lief schon einmal auseinander). Verworfen.
 
 **Begründung und Konsequenzen:** Fachwahrheit und Prüfregeln sind unverändert, nur ihre Darstellung ist zusammengefasst. Ehrlich bleibt es so: Es gibt keinen erfundenen Preis, keine Buchungsbestätigung und keine Behördenzusage; was nicht prüfbar ist, gilt nie als erledigt, sondern steht im Bericht. Hinweise stehen einmal pro Ansicht in einem Satz. Die Regel «Kopfzeile und Seitenleiste bleiben in beiden Themes weiss» (ADR-0244, ADR-0248) ist ersetzt. Der Prüfbericht, die Speicherverträge und die vorbereiteten, abgeschalteten Funktionen bleiben, wie sie waren. [Bericht](docs/JETNITY_AIRBNB_OVERHAUL_2026-12-25.md).
+
+## ADR-0282 – Ortswahl und Formulare der aktiven Reise (29.12.2026)
+
+**Entscheidung** Auf Übersicht und Reiseplan bleibt das Reisebild sichtbar. In den drei arbeitsintensiven Ansichten zeigt eine Zeile die Reise mit Bearbeitungsaktion. Der mobile Drawer verweist auf die persönlichen Bereiche. Die fünf Reisebereiche sind weiterhin über die untere Navigation erreichbar.
+
+**Kontext** Der PO möchte bei der Suche auf dem Telefon direkt mit den Reisedaten arbeiten. Identische Hinweise, mehrfach angebotene Ortsauswahlen und wiederholte rechtliche Hinweise erschwerten die Orientierung.
+
+**Umsetzung** Die Oberfläche verwendet gemeinsame Auswahlleisten. Eine Landangabe in der Flugsuche führt zu wählbaren Flughäfen. Der Belegungsvorschlag für die Unterkunft lässt sich ändern und zurücksetzen. Die Personenzahl allein ist kein Altersnachweis. Ein zusätzliches Zielland oder ein entfernter Pass gilt nur für den eingebetteten Prüfer. Die Auskunft startet weiterhin erst auf ausdrückliche Aktion. Für die Länderwahl steht das vorhandene Radix-Menü mit einer durchsuchbaren Liste bereit. Das separate Radix-Paket für Collapsible ist im Projekt nicht installiert. Die Hinweise nutzen deshalb das native Element `details` mit `summary`.
+
+**Folgen** Die Darstellung von Daten und Beträgen ändert keine gespeicherten Werte. Buchungen benötigen die Bestätigung des Anbieters. Hinweise zur Provision, zur behördlichen Verbindlichkeit und der EDA-Verweis bleiben erhalten. Die Änderung erteilt keine Anbieter-, CMP- oder Produktionsfreigabe.
