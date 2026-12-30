@@ -64,11 +64,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="de" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <script id="jetnity-cmp-bootstrap" dangerouslySetInnerHTML={{ __html: CMP_BOOTSTRAP }} />
         <script id="jetnity-workspace-theme" dangerouslySetInnerHTML={{ __html: WORKSPACE_THEME_BOOT }} />
         <meta name="impact-site-verification" {...{ value: '177c4d97-907d-430b-94d3-f56e271e2508' }} />
       </head>
       <body className="min-h-screen text-foreground antialiased">
-        <script id="jetnity-cmp-bootstrap" dangerouslySetInnerHTML={{ __html: CMP_BOOTSTRAP }} />
         <PrivacyBeeCmpBoundary />
         {children}
         <Toaster position="top-right" richColors closeButton expand />
