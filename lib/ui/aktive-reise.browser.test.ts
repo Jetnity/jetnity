@@ -196,7 +196,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
           await ziele.getByText('Peru', { exact: true }).click()
           assert.equal(await ziele.getByText('Peru', { exact: true }).getAttribute('aria-pressed'), 'true')
         }
-        if (key === 'unterkunft') assert.match(await suche.locator('.sl-ausloeser').innerText(), /Belegung offen/)
+        if (key === 'unterkunft') {
+          const belegung = await suche.locator('.sl-ausloeser').innerText()
+          assert.match(belegung, /Gäste und Zimmer · Vorschlag/)
+          assert.match(belegung, /2 Erwachsene, 1 Zimmer/)
+        }
         if (key === 'verbindungen') {
           const strecken = suche.getByRole('group', { name: 'Strecken deiner Reise' })
           await strecken.locator('button:enabled').first().waitFor()

@@ -41,7 +41,7 @@ const FELD = 'min-h-12 w-full min-w-0 rounded-control border border-input bg-car
 const TEXTKNOPF = 'inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground'
 
 /** Gilt für die ganze Suche: Wer für Panama zwei Erwachsene wählt, reist auch zu zweit weiter. */
-type Gruppe = HotelBelegungsfelder & { waehrung: string; filter: Stay22Filter }
+type Gruppe = HotelBelegungsfelder & { vorschlag: boolean; waehrung: string; filter: Stay22Filter }
 type Aufenthalt = {
   anreise: string; abreise: string
   umgebung: string; ortstext: string; karteMitPlan: boolean
@@ -68,12 +68,15 @@ export default function Hotelsuche({ reise, offen, satz, startId, startOrt }: {
   const luecke = luecken.find((kandidat) => kandidat.id === schluessel)
   const stage = luecke?.etappe ?? etappen.find((etappe) => etappe.id === schluessel)
   const [entwuerfe, setEntwuerfe] = useState<Record<string, Aufenthalt>>({})
+  const vorlage = { ...hotelSuchvorlage(reise, stage), ...(luecke && { anreise: luecke.anreise, abreise: luecke.abreise }) }
   const [gruppe, setGruppe] = useState<Gruppe>(() => ({
-    ...hotelBelegungZurueck(),
+    // Änderbarer Suchvorschlag, keine Altersangabe für die gespeicherte Reise.
+    ...(vorlage.reisende !== null && vorlage.reisende <= HOTEL_ERWACHSENE_MAX
+      ? { erwachsene: vorlage.reisende, kinder: 0, zimmer: 1, vorschlag: true }
+      : { ...hotelBelegungZurueck(), vorschlag: false }),
     waehrung: (STAY22_WAEHRUNGEN as readonly string[]).includes(reise.currency) ? reise.currency : 'CHF',
     filter: { ...STAY22_FILTER },
   }))
-  const vorlage = { ...hotelSuchvorlage(reise, stage), ...(luecke && { anreise: luecke.anreise, abreise: luecke.abreise }) }
   const aufenthalt: Aufenthalt = entwuerfe[schluessel] ?? {
     anreise: vorlage.anreise, abreise: vorlage.abreise,
     umgebung: schluessel === anfang && startOrt ? startOrt : 'etappe', ortstext: '', karteMitPlan: true, andererOrt: null, suchOrt: null,
@@ -137,7 +140,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
   const belegungAendern = (wert: Partial<HotelBelegungsfelder>) => {
     const next = hotelBelegungSetzen(belegung.current, wert)
     belegung.current = { ...belegung.current, ...next }
-    gruppeAendern(next)
+    gruppeAendern({ ...next, vorschlag: false })
   }
   const ortWaehlen = async (auswahl: OrtAuswahl | null) => {
     setAndererOrt(auswahl)
@@ -230,14 +233,21 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
           startName="anreise" endeName="abreise" fehler={fehlerfeld} fehlerId={`${id}-fehler`}
           min={heutigesDatum()} max={datumVerschieben(heutigesDatum(), 730)} minTage={1} maxTage={90} naechte
           setzen={(anreise, abreise) => ortAendern({ anreise, abreise })} />
-        <Suchpopover name="gaeste" label="Gäste und Zimmer" wert={hotelBelegungText(d)}
+        <Suchpopover name="gaeste" label={d.vorschlag ? 'Gäste und Zimmer · Vorschlag' : 'Gäste und Zimmer'} titel="Gäste und Zimmer" wert={hotelBelegungText(d)}
           offen={gaesteOffen} setOffen={setGaesteOffen} ungueltig={fehlerfeld === 'gaeste'}
           beschrieben={[belegungHinweis ? `${id}-belegung` : '', fehlerfeld === 'gaeste' ? `${id}-fehler` : ''].filter(Boolean).join(' ') || undefined}>
+          {d.vorschlag && <p className="text-meta text-muted-foreground">Suchvorschlag für die Personenzahl deiner Reise. Passe Gäste und Zimmer für diese Suche an.</p>}
           {/* Sind Zimmer zuerst gewählt, beginnt Plus bei deren Anzahl; sonst würde die Zimmerwahl gekürzt. */}
           <Zaehler label="Erwachsene" wert={d.erwachsene} min={d.erwachsene === null ? d.zimmer ?? 1 : 1} max={HOTEL_ERWACHSENE_MAX} setzen={erwachsene => belegungAendern({ erwachsene })} />
           <Zaehler label="Kinder" hinweis="Alter beim Anbieter angeben" wert={d.kinder} min={0} max={HOTEL_KINDER_MAX} setzen={kinder => belegungAendern({ kinder })} />
           <Zaehler label="Zimmer" hinweis="Mindestens 1 Erwachsener pro Zimmer" wert={d.zimmer} min={1}
             max={Math.min(d.erwachsene ?? HOTEL_ZIMMER_MAX, HOTEL_ZIMMER_MAX)} setzen={zimmer => belegungAendern({ zimmer })} />
+          {belegungAngefasst ? (
+            <button type="button" className={`${TEXTKNOPF} mt-2 justify-self-start text-meta`} onClick={() => {
+              setGaesteOffen(false)
+              gruppeAendern({ ...hotelBelegungZurueck(), vorschlag: false })
+            }}>Belegung zurücksetzen</button>
+          ) : null}
         </Suchpopover>
         <button type="submit" className="org-go" disabled={ortLaedt || umgebung.laedt}><Search aria-hidden="true" /> {gesucht ? 'Aktualisieren' : 'Suchen'}</button>
       </Suchleiste>
@@ -255,12 +265,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
       {eigenerZeitraum ? (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 text-body text-muted-foreground">Du suchst mit eigenen Daten. <button type="button" className={TEXTKNOPF} onClick={() => ortAendern({ anreise: vorlage.anreise, abreise: vorlage.abreise })}>Reisedaten übernehmen</button></p>
       ) : null}
-      {belegungHinweis || belegungAngefasst ? (
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 text-body text-muted-foreground">
-          {belegungHinweis ? <span id={`${id}-belegung`}>{belegungHinweis}</span> : null}
-          {belegungAngefasst ? <button type="button" className={TEXTKNOPF} onClick={() => { setGaesteOffen(false); gruppeAendern(hotelBelegungZurueck()) }}>Belegung zurücksetzen</button> : null}
-        </p>
-      ) : null}
+      {belegungHinweis ? <p id={`${id}-belegung`} className="mt-4 text-body text-muted-foreground">{belegungHinweis}</p> : null}
 
       <details className="stay22-mehr group mt-4 border-t border-border pt-2" open={mehrStart}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden">
