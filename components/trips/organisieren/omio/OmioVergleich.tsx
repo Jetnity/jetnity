@@ -151,7 +151,7 @@ export default function OmioVergleich({
   return <>
     <Suchabschnitt titel="Verbindung suchen" satz={abschnittFehlt ? 'Diese Strecke gibt es in deiner Reise nicht mehr. Wähle Start und Ziel neu.' : satz}>
       {strecken.length > 0 ? (
-        <Wahlreihe label="Strecken deiner Reise" className="ov-legs mb-3.5" umbrechen>
+        <Wahlreihe label="Strecken deiner Reise" className="ov-legs mb-1.5 gap-y-1.5 sm:mb-3.5 sm:gap-y-2" umbrechen>
           {strecken.map((s) => (
             <Wahlchip key={s.kanteId} gewaehlt={s === gewaehlt} disabled={laedt} onClick={() => auswahl(s)}>
               <span>{s.text}{strecken.some(art => s !== art && s.text === art.text) ? ' · ' + (datumSchweiz(s.datum) ?? 'Datum offen') : null}{s.offen ? null : <span className="font-normal text-muted-foreground"> · geplant</span>}</span>
