@@ -102,7 +102,7 @@ const SEITEN = [
     bildflaeche: true,
     erwartet: [],
   },
-  { name: 'reise', pfad: () => `/reisen/${REISE.id}`, geltung: 'arbeitsbereich', bereiche: { kopf: 'header', inhalt: '.workspace-content, main', nachweis: '.reisekopf [data-bildnachweis]' }, nachweisSymbol: '.reisekopf .bildnachweis-knopf', nachweisErforderlich: true, haengtAnReise: true },
+  { name: 'reise', pfad: () => `/reisen/${REISE.id}?ansicht=organisieren`, geltung: 'arbeitsbereich', bereiche: { kopf: 'header', inhalt: '.workspace-content, main', nachweis: '.reisekopf [data-bildnachweis]' }, nachweisSymbol: '.reisekopf .bildnachweis-knopf', nachweisErforderlich: true, haengtAnReise: true },
   { name: 'planen', pfad: () => '/planen', geltung: 'arbeitsbereich', bereiche: { kopf: 'header', inhalt: '.workspace-content, main', nachweis: null }, nachweisSymbol: null, nachweisErforderlich: false },
 ]
 const BREITEN = [

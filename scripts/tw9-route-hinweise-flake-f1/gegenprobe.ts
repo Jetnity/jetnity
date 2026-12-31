@@ -80,7 +80,7 @@ async function oeffnen(browser: Browser, html: string, optionen: { korrekturCanc
   })
   const page = await context.newPage()
   await page.goto(origin + ziel)
-  await page.getByRole('region', { name: 'Als Nächstes', exact: true }).waitFor()
+  await page.getByRole('region', { name: 'Noch zu erledigen', exact: true }).waitFor()
   await page.evaluate((n) => document.documentElement.style.setProperty('font-size', n + '%', 'important'), 100)
   return { context, page }
 }

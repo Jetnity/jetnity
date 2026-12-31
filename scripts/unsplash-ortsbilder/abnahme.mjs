@@ -920,7 +920,8 @@ async function main() {
         const anfragenVorher = netz.alle.length
         const postsVorher = netz.verwendet.length
         await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
-        await seite.goto(`${BASIS}/reisen/${szenario.reise.id}`, { waitUntil: 'domcontentloaded' })
+        // Der Fotokopf steht seit ADR-0285 nur noch in «Organisieren».
+        await seite.goto(`${BASIS}/reisen/${szenario.reise.id}?ansicht=organisieren`, { waitUntil: 'domcontentloaded' })
         await seite.waitForSelector('.reisekopf h1', { timeout: 30_000 })
         if (szenario.erwartet.art === 'unsplash') await seite.waitForSelector('.reisekopf-grund img[src^="https://images.unsplash.com/"]', { timeout: 20_000 }).catch(() => undefined)
         else await seite.waitForTimeout(2500)
@@ -1219,17 +1220,23 @@ async function main() {
         await seite.goto(`${BASIS}/reisen/${grazReise.id}?ansicht=plan`, { waitUntil: 'domcontentloaded' })
         await seite.waitForSelector('[data-et-stage-zeile]', { timeout: 30_000 })
         await seite.waitForTimeout(2000)
+        const liste = await seite.evaluate(etappenMessen, { nennung: SICHTBARE_NENNUNG.source })
+        urteil(`${marke}: jede Miniatur fiel aufs neutrale Motiv zurück (kein Bild, kein ⓘ, kein kaputtes Bild)`, liste.zeilen.length > 0 && liste.zeilen.every((z) => z.hatMiniatur && z.motive === 1 && !z.bild && z.knoepfe === 0), JSON.stringify(liste.zeilen.map((z) => ({ m: z.motive, b: Boolean(z.bild), k: z.knoepfe }))))
+        const knoepfe = await seite.locator('.bildnachweis-knopf').count()
+        urteil(`${marke}: im Reiseplan steht kein ⓘ, weil dort kein Foto steht`, knoepfe === 0, `${knoepfe}`)
+        const imPlan = netz.verwendet.slice(postsVorher).map((e) => e.foto)
+        urteil(`${marke}: im Reiseplan meldet der Browser kein nicht dargestelltes Foto`, imPlan.length === 0, JSON.stringify(imPlan))
+        if (thema === 'light') await seite.screenshot({ path: join(AUS, `${marke}.png`) })
+        // Der Fotokopf steht seit ADR-0285 nur noch in «Organisieren». Er muss sein Foto trotz der kaputten Miniatur behalten.
+        await seite.goto(`${BASIS}/reisen/${grazReise.id}?ansicht=organisieren`, { waitUntil: 'domcontentloaded' })
+        await seite.waitForSelector('.reisekopf h1', { timeout: 30_000 })
+        await seite.waitForTimeout(2000)
         await bilderWarten(seite, '.reisekopf')
         const kopf = await seite.evaluate(flaechenMessen, { selektor: '.reisekopf', bild: '.reisekopf-grund img', nennung: SICHTBARE_NENNUNG.source })
         const k = kopf.flaechen[0]
         urteil(`${marke}: der Reisekopf (1600 px) behält sein Foto und sein ⓘ`, Boolean(k?.bild?.geladen) && k.knoepfe === 1 && k.motive === 0 && new URL(k.bild.src).searchParams.get('w') === '1600', `Bild ${Boolean(k?.bild?.geladen)}, ⓘ ${k?.knoepfe}, Motive ${k?.motive}`)
-        const liste = await seite.evaluate(etappenMessen, { nennung: SICHTBARE_NENNUNG.source })
-        urteil(`${marke}: jede Miniatur fiel aufs neutrale Motiv zurück (kein Bild, kein ⓘ, kein kaputtes Bild)`, liste.zeilen.length > 0 && liste.zeilen.every((z) => z.hatMiniatur && z.motive === 1 && !z.bild && z.knoepfe === 0), JSON.stringify(liste.zeilen.map((z) => ({ m: z.motive, b: Boolean(z.bild), k: z.knoepfe }))))
-        const knoepfe = await seite.locator('.bildnachweis-knopf').count()
-        urteil(`${marke}: auf der Seite steht genau ein ⓘ: das des Reisekopfs`, knoepfe === 1, `${knoepfe}`)
         const gemeldet = netz.verwendet.slice(postsVorher).map((e) => e.foto)
         urteil(`${marke}: der Browser meldet das dargestellte Foto des Kopfes höchstens einmal und kein nicht dargestelltes`, gemeldet.length <= 1 && gemeldet.every((f) => f === 'GrazGut4'), JSON.stringify(gemeldet))
-        if (thema === 'light') await seite.screenshot({ path: join(AUS, `${marke}.png`) })
         await kontext.close()
       }
     }
@@ -1274,9 +1281,9 @@ async function main() {
     const graz = alsRoh(laden('graz'))
     const zermatt = alsRoh(laden('zermatt'))
     for (const ziel of [
-      { name: 'reisekopf', flaeche: FLAECHEN.reisekopf, reise: graz, pfad: () => `/reisen/${graz.id}`, warten: '.reisekopf h1', bild: '.reisekopf-grund img', themen: THEMEN },
+      { name: 'reisekopf', flaeche: FLAECHEN.reisekopf, reise: graz, pfad: () => `/reisen/${graz.id}?ansicht=organisieren`, warten: '.reisekopf h1', bild: '.reisekopf-grund img', themen: THEMEN },
       { name: 'hero', flaeche: FLAECHEN.hero, reise: null, pfad: () => '/', warten: '.hs-hero h1', bild: '.hs-hero-bild img', themen: ['light'] },
-      { name: 'reisekopf-motiv', flaeche: FLAECHEN.reisekopf, reise: zermatt, pfad: () => `/reisen/${zermatt.id}`, warten: '.reisekopf h1', bild: null, themen: THEMEN },
+      { name: 'reisekopf-motiv', flaeche: FLAECHEN.reisekopf, reise: zermatt, pfad: () => `/reisen/${zermatt.id}?ansicht=organisieren`, warten: '.reisekopf h1', bild: null, themen: THEMEN },
     ]) {
       for (const breite of [{ name: '320', width: 320, height: 640, telefon: true }, ...BREITEN]) {
         for (const thema of ziel.themen) {

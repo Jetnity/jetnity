@@ -94,7 +94,7 @@ const seite = `<!doctype html>
 
 const dateien = new Map([
   ['/karte.css', { typ: 'text/css', körper: readFileSync(join(aus, 'karte.css')) }],
-  ['/flaeche.css', { typ: 'text/css', körper: ['styles/white-mint.css', 'components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css'].map((datei) => readFileSync(join(repo, datei), 'utf8')).join('\n') }],
+  ['/flaeche.css', { typ: 'text/css', körper: ['styles/white-mint.css', 'components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css', 'components/workspace/reise-stil.css', 'components/workspace/reise-rahmen.css'].map((datei) => readFileSync(join(repo, datei), 'utf8')).join('\n') }],
   ['/bildnachweis.css', { typ: 'text/css', körper: readFileSync(join(repo, 'styles/bildnachweis.css')) }],
   ['/harness.js', { typ: 'text/javascript', körper: readFileSync(join(aus, 'harness.js')) }],
 ])

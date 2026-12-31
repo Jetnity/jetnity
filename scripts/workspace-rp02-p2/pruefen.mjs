@@ -92,7 +92,7 @@ const leiste = readFileSync(join(ROOT, 'components/trips/reiseplan/Tagesleiste.t
 const rp01 = readFileSync(join(ROOT, 'components/trips/reiseplan/InDeinerReise.tsx'), 'utf8')
 if (!plan.includes('tagesvorschauLesen(reise)')) fehler.push('TripWorkspacePlan liest das Tagesmodell nicht.')
 if (!plan.includes('<InDeinerReise reise={reise} ohneTag={ohneTag} onItem={onPunktOeffnen} />')) {
-  fehler.push('RP-01 «In deiner Reise» fehlt oder wurde verändert eingebunden.')
+  fehler.push('RP-01 «Reservierungen» fehlt oder wurde verändert eingebunden.')
 }
 if (!plan.includes('data-rp02-route-tage')) fehler.push('Die Route zeigt keine Tages-Schnellnavigation.')
 if (!leiste.includes('tagesvorschauLesen(reise)')) fehler.push('Tagesleiste liest das Tagesmodell nicht.')

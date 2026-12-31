@@ -290,9 +290,9 @@ async function phone(browserName, browserTyp, basis) {
   {
     const { context, seite, meldungen } = await kontext(browserTyp)
     await seite.goto(reiseUrl, { waitUntil: 'domcontentloaded' })
-    await seite.waitForSelector('.reisekopf h1', { timeout: 20_000 })
+    await seite.waitForSelector('.reise-titel h1', { timeout: 20_000 })
     await warten(seite)
-    const knopf = seite.locator('.reisekopf button', { hasText: 'Reise ändern' }).first()
+    const knopf = seite.locator('.reise-titel button', { hasText: 'Reise ändern' }).first()
     await pruefen(B, 'Reise ändern: beschriftete Aktion im Reisekopf, nicht in der Kopfzeile', 'im Kopf, nicht im Header', async () => {
       const imKopf = await knopf.count()
       const imHeader = await seite.locator('header button, header a', { hasText: 'Reise ändern' }).count()
@@ -351,7 +351,7 @@ async function phone(browserName, browserTyp, basis) {
       return { ok: daten.expanded === 'false' && daten.fokusAmKnopf, wert: JSON.stringify(daten) }
     })
     await pruefen(B, 'Speicherhinweis im Reisekopf der Konto-Reise: «Im Konto gespeichert»', 'sichtbarer Hinweis', async () => {
-      const text = await seite.locator('.reisekopf-speicher').first().innerText()
+      const text = await seite.locator('.reise-titel [data-reisekopf-speicher]').first().innerText()
       return { ok: /Im Konto gespeichert/.test(text), wert: text.trim() }
     })
     await pruefen(B, 'Begleiter: keine Konsolen- oder Hydrationsfehler', '0 Fehler', async () => ({ ok: echt(meldungen.fehler).length === 0 && meldungen.hydration.length === 0, wert: fehlerText(meldungen) }))
@@ -394,7 +394,7 @@ async function phone(browserName, browserTyp, basis) {
       await seite.waitForTimeout(500)
       const a = seite.url().replace(/^https?:\/\/[^/]+/, '')
       await seite.goBack({ waitUntil: 'domcontentloaded' })
-      await seite.waitForSelector('.reisekopf h1', { timeout: 20_000 })
+      await seite.waitForSelector('.reise-titel h1', { timeout: 20_000 })
       const b = seite.url().replace(/^https?:\/\/[^/]+/, '')
       await seite.goForward({ waitUntil: 'domcontentloaded' })
       await seite.waitForTimeout(700)
@@ -455,13 +455,13 @@ async function phone(browserName, browserTyp, basis) {
           const rahmen = element.getBoundingClientRect()
           const zu = element.closest('details:not([open])')
           if (zu && !element.closest('summary')) return false
-          if (rahmen.width <= 1 || element.closest('svg, .sr-only, [class*="overflow-x-auto"], [class*="overflow-hidden"]')) return false
+          if (rahmen.width <= 1 || element.closest('svg, .sr-only, .reise-titel-route, .reise-tage, [class*="overflow-x-auto"], [class*="overflow-hidden"]')) return false
           return rahmen.right > breite + 0.5 || rahmen.left < -0.5
         })
         return {
           seite: document.documentElement.scrollWidth - breite,
-          eigene: ueber.filter((element) => element.closest('header, .reisekopf')).length,
-          fremde: ueber.filter((element) => !element.closest('header, .reisekopf')).slice(0, 2).map((element) => `${element.tagName.toLowerCase()}.${String(element.className).trim().split(/\s+/).slice(0, 2).join('.')}`),
+          eigene: ueber.filter((element) => element.closest('header, .reise-titel')).length,
+          fremde: ueber.filter((element) => !element.closest('header, .reise-titel')).slice(0, 2).map((element) => `${element.tagName.toLowerCase()}.${String(element.className).trim().split(/\s+/).slice(0, 2).join('.')}`),
           ziele: ['header .kopf-menue', 'header .kopf-profil'].map((auswahl) => { const element = document.querySelector(auswahl); if (!element) return false; const rahmen = element.getBoundingClientRect(); return rahmen.right <= innerWidth + 1 && rahmen.left >= -1 }),
         }
       })
@@ -502,7 +502,7 @@ async function phone(browserName, browserTyp, basis) {
 async function tastatur(browserName, browserTyp, basis) {
   const { context, seite } = await kontext(browserTyp, { mitReise: true })
   await seite.goto(`${basis}/reisen/${REISE.id}`, { waitUntil: 'domcontentloaded' })
-  await seite.waitForSelector('.reisekopf h1', { timeout: 20_000 })
+  await seite.waitForSelector('.reise-titel h1', { timeout: 20_000 })
   await warten(seite)
   await pruefen(browserName, 'Tastaturlauf: 14 Schritte, Fokus sichtbar und nicht verdeckt', 'jeder Fokus sichtbar, nichts verdeckt', async () => {
     const befunde = []
@@ -529,9 +529,11 @@ async function tastatur(browserName, browserTyp, basis) {
 
 async function main() {
   mkdirSync(AUS, { recursive: true })
-  const browserListe = { chromium, webkit }
+  // Wie in der CI: ein vorhandenes Chrome über CHROME_PFAD. `--browser chromium` lässt WebKit ausdrücklich aus (NOT_RUN).
+  const nur = argument('browser', '')
+  const browserListe = nur ? { [nur]: { chromium, webkit }[nur] } : { chromium, webkit }
   for (const [name, typ] of Object.entries(browserListe)) {
-    const browser = await typ.launch()
+    const browser = await typ.launch(name === 'chromium' && process.env.CHROME_PFAD ? { executablePath: process.env.CHROME_PFAD } : undefined)
     const basis = name === 'webkit' ? BASIS_WEBKIT : BASIS
     const huelle = { launch: async () => browser, newContext: (...argumente) => browser.newContext(...argumente) }
     await phone(name, huelle, basis)

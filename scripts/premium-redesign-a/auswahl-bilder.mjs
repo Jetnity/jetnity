@@ -12,6 +12,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { ansichtOeffnen } from './ansicht.mjs'
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
@@ -32,21 +33,9 @@ const AUSSCHNITTE = [
   { id: 'meine-reisen-filter-1440', quelle: 'konto', pfad: '/reisen', warten: '[data-sammlung-archiv]', ziel: 'button[aria-pressed]', breite: 1440, hoehe: 900, mitReise: false },
   { id: 'konto-reise-kopf', quelle: 'konto', pfad: '/reisen/konto', warten: 'h1', ziel: '.reisekopf', breite: 390, hoehe: 844, mitReise: false },
   { id: 'einstellungen-darstellung', quelle: 'konto', pfad: '/account/settings', warten: 'h1', ziel: '[aria-pressed], [role="radiogroup"], [role="radio"]', breite: 390, hoehe: 844, mitReise: false },
-  { id: 'reiseplan-etappen', quelle: 'gast', pfad: `/reisen/${REISE.id}`, warten: 'h1', ziel: '.et-map-tools, [aria-pressed]', breite: 390, hoehe: 844, mitReise: true, tab: /^\s*Reiseplan/ },
-  { id: 'einreise-chips', quelle: 'gast', pfad: `/reisen/${REISE.id}`, warten: 'h1', ziel: '[aria-pressed]', breite: 390, hoehe: 844, mitReise: true, tab: /^\s*Einreise/ },
+  { id: 'reiseplan-etappen', quelle: 'gast', pfad: `/reisen/${REISE.id}`, warten: 'h1', ziel: '.et-map-tools, [aria-pressed]', breite: 390, hoehe: 844, mitReise: true, tab: 'plan' },
+  { id: 'einreise-chips', quelle: 'gast', pfad: `/reisen/${REISE.id}`, warten: 'h1', ziel: '[aria-pressed]', breite: 390, hoehe: 844, mitReise: true, tab: 'einreise' },
 ]
-
-async function tabOeffnen(seite, muster) {
-  const knoepfe = seite.locator('.workspace-bottom-nav button, [data-workspace-mode-nav="sidebar"] button, .workspace-sidebar button').filter({ hasText: muster })
-  await knoepfe.first().waitFor({ state: 'attached', timeout: 10_000 })
-  for (const kandidat of await knoepfe.all()) {
-    if (await kandidat.isVisible()) {
-      await kandidat.click()
-      await seite.waitForTimeout(900)
-      return
-    }
-  }
-}
 
 async function aufnehmen(browser, kopf, ausschnitt, thema) {
   const context = await browser.newContext({
@@ -72,7 +61,7 @@ async function aufnehmen(browser, kopf, ausschnitt, thema) {
   await seite.goto(`${QUELLEN[kopf][ausschnitt.quelle]}${ausschnitt.pfad}`, { waitUntil: 'domcontentloaded' })
   await seite.waitForSelector(ausschnitt.warten, { timeout: 20_000 })
   await seite.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined)
-  if (ausschnitt.tab) await tabOeffnen(seite, ausschnitt.tab)
+  if (ausschnitt.tab) await ansichtOeffnen(seite, ausschnitt.tab)
   await seite.waitForTimeout(1200)
   const ergebnis = {}
   const ziel = seite.locator(ausschnitt.ziel).filter({ visible: true }).first()
