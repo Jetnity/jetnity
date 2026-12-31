@@ -7282,7 +7282,7 @@ Der PO hat am 31.12. um 01:45 CET entschieden, dass nur «Organisieren» wieder 
 
 Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-Anfragen. Bis zum Endnachweis bieten wir im Vergleich nur Economy und Business an. Eine geänderte Bannerwahl entwertet offene fremde Dokumente. Eine neue Suche erfordert eine aktuelle, ausdrückliche PrivacyBee-Wahl und eine neue Nutzeraktion. Für Karte und Wetter gilt die Ausnahme aus ADR-0283. Die [Einzelheiten](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) halten die externe Kartensperre und die Auslieferungsreihenfolge fest.
 
-## ADR-0285 – Jetnity Pro mit getrennter Anzeige und lokaler Verarbeitung (30.12.2026)
+## ADR-0287 – Jetnity Pro mit getrennter Anzeige und lokaler Verarbeitung (30.12.2026)
 
 **Kontext** Der TL-Auftrag verlangt ein gemeinsam prüfbares Angebot bei unveränderten Sperren aus #1381, #1385, #1389 und #1390. Die privaten SQL-Pakete sind auf keinem Ziel installiert.
 
