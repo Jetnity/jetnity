@@ -79,10 +79,12 @@
   }
 }
 
-/* Aktive Reise. Die helle Fläche bleibt auch zwischen den Karten sichtbar. */
+/* Die aktive Reise übernimmt die Grundfläche der Startseite, auch in der Seitenleiste. */
 .workspace-shell:not([data-workspace-theme="dark"]):has([data-unified-workspace]) {
-  --white-mint-canvas: #f8f8f4;
   --white-mint-edge: rgb(0 0 0 / .06);
+}
+.workspace-shell:has([data-unified-workspace]) .workspace-sidebar {
+  background-color: var(--white-mint-canvas);
 }
 [data-unified-workspace] { font-variant-numeric: tabular-nums; }
 :where([data-unified-workspace]) :where(button, summary, [role="button"]) { min-height: 44px; }

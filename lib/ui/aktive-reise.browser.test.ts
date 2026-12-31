@@ -111,11 +111,24 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       localStorage.setItem('jetnity:workspace-theme:v1', 'light')
     }, { key: SPEICHER, trip: reise() })
     const nav = page.locator('[data-workspace-mode-nav="' + (mobil ? 'mobile' : 'sidebar') + '"]')
-    const wechsel = async (name: string) => nav.getByRole('button', { name, exact: true }).click()
+    const flaeche = (selector: string) => page.locator(selector).first().evaluate(el => getComputedStyle(el).backgroundColor)
+    const wieStartseite = async (farbe: string) => {
+      assert.equal(await flaeche('.workspace-shell'), farbe)
+      assert.equal(await flaeche('.workspace-sidebar'), farbe)
+    }
+    const wechsel = async (name: string) => {
+      await nav.getByRole('button', { name, exact: true }).click()
+      await wieStartseite(grund)
+    }
+    let grund: string
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     try {
+      await page.goto(server.origin + '/')
+      grund = await flaeche('main[data-white-mint="home"]')
+      assert.match(grund, /^rgb\(/)
       await page.goto(server.origin + '/reisen/trip-white-mint')
       await page.locator('[data-routenkarten]').waitFor()
+      await wieStartseite(grund)
       await layout(page, 'uebersicht')
       assert.equal(await page.locator('.reisekopf').isVisible(), true)
       const bilder = page.locator('[data-route-run] > button > span:first-child')
@@ -146,7 +159,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       }
 
       await wechsel('Organisieren')
-      await page.locator('.trip-bar').getByRole('button', { name: 'Reise ändern' }).waitFor()
+      await page.locator('.reisekopf').getByRole('button', { name: 'Reise ändern' }).waitFor()
       for (const [key, label] of [['fluege', 'Flüge'], ['unterkunft', 'Unterkunft'], ['aktivitaeten', 'Aktivitäten'], ['mietwagen', 'Mietwagen'], ['verbindungen', 'Verbindungen']]) {
         await page.getByRole('tab', { name: label, exact: true }).click()
         const suche = page.locator(`[data-organisieren-suche="${key}"]`)
@@ -161,10 +174,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
           const text = key === 'fluege' ? 'Rückflug ab einem anderen Ort' : 'Rückgabe an einem anderen Ort'
           const option = await suche.getByRole('checkbox', { name: text }).boundingBox()
           const feld = await los.boundingBox()
-          assert.ok(option && feld && option.y + option.height < feld.y)
+          assert.ok(option && feld && option.y >= feld.y + feld.height)
         }
         if (key === 'fluege') {
-          assert.equal(await suche.locator('.sl-tausch').count(), 0)
+          assert.equal(await suche.locator('.sl-tausch').count(), 1)
           await button('Panama City (PTY)').click()
           await button('Cusco (CUZ)').click()
           assert.equal(await suche.getByLabel('Nach', { exact: true }).inputValue(), 'Panama City (PTY)')
@@ -173,19 +186,24 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
           await button('Hin & Zurück').press('ArrowRight')
           assert.equal(await button('Hinflug').getAttribute('aria-pressed'), 'true')
         }
-        if (['unterkunft', 'aktivitaeten', 'mietwagen'].includes(key)) {
-          const ziele = suche.getByRole('group', { name: 'Reiseziel' })
+        if (key === 'unterkunft' || key === 'aktivitaeten') {
+          const ziel = suche.locator('.sl select').first()
+          await ziel.selectOption({ label: 'Peru' })
+          assert.equal(await ziel.locator('option:checked').innerText(), 'Peru')
+        }
+        if (key === 'mietwagen') {
+          const ziele = suche.getByRole('group', { name: 'Aufenthalt' })
           await ziele.getByText('Peru', { exact: true }).click()
           assert.equal(await ziele.getByText('Peru', { exact: true }).getAttribute('aria-pressed'), 'true')
         }
-        if (key === 'unterkunft') assert.match(await suche.locator('.sl-ausloeser').innerText(), /2 Erwachsene, 1 Zimmer/)
+        if (key === 'unterkunft') assert.match(await suche.locator('.sl-ausloeser').innerText(), /Belegung offen/)
         if (key === 'verbindungen') {
           const strecken = suche.getByRole('group', { name: 'Strecken deiner Reise' })
           await strecken.locator('button:enabled').first().waitFor()
           assert.deepEqual((await strecken.locator('button').allInnerTexts()).map(text => text.split(' · ')[0]),
             ['Zürich → Panama', 'Panama → Kolumbien', 'Kolumbien → Peru'])
           await strecken.locator('button').nth(1).click()
-          await suche.locator('.ov-datum').getByText('Das Datum kommt aus deinem Reiseplan.').waitFor()
+          await suche.getByText('Das Datum kommt aus deinem Reiseplan.').waitFor()
         }
       }
 

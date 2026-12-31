@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { BusFront, ChevronRight, Plane, Search, Ship, TrainFront } from 'lucide-react'
 import Merkherz from '@/components/saved-offers/Merkherz'
-import { DestinationChipBar } from '../../TripControls'
+import { Wahlchip, Wahlreihe } from '@/components/ui/wahlchip'
 import {
   ausEtappe,
   datumText,
@@ -21,6 +21,7 @@ import { manuelleOrte } from '@/lib/providers/omio/zielregionen'
 import { abschnittOrt, type ReiseAbschnitt } from '@/lib/providers/omio/reise'
 import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import type { Trip } from '@/types/trips'
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import Suchkalender from '../auswahl/Suchkalender'
 import SelbstEintragen from '../SelbstEintragen'
 import Suchabschnitt from '../Suchabschnitt'
@@ -30,7 +31,6 @@ import Fahrplan from './Fahrplan'
 import OmioSuche from './OmioSuche'
 import Ortswahl from './Ortswahl'
 import Streckenkarte from './Streckenkarte'
-import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import { useStreckenwerte } from './Streckenwerte'
 
 const icons = { train: TrainFront, bus: BusFront, flight: Plane, ferry: Ship }
@@ -146,21 +146,18 @@ export default function OmioVergleich({
     setMeldung('Verbindungen aktualisiert.')
   }
   const geaendert = !!treffer && (!von || !nach || von.id !== treffer.von.id || nach.id !== treffer.nach.id || datum !== treffer.datum || personen !== vergleichPersonen)
-  const passend = strecken.filter(s => s.von.id === von?.id && s.nach.id === nach?.id)
-  const gewaehlt = passend.find(s => s.datum === datum)
+  const gewaehlt = strecken.find((s) => s.von.id === von?.id && s.nach.id === nach?.id && s.datum === datum)
   const ende = (o: Ort | null) => (o ? { name: o.name, anzeige: ortName(o), placeId: o.placeId ?? null } : undefined)
   return <>
     <Suchabschnitt titel="Verbindung suchen" satz={abschnittFehlt ? 'Diese Strecke gibt es in deiner Reise nicht mehr. Wähle Start und Ziel neu.' : satz}>
       {strecken.length > 0 ? (
-        <div className="mb-3">
-          <DestinationChipBar label="Strecken deiner Reise" value={gewaehlt?.kanteId ?? ''} disabled={laedt}
-            options={strecken.map(s => {
-              const mehrfach = strecken.some(teil => teil.kanteId !== s.kanteId && teil.text === s.text)
-              const tag = mehrfach ? ' · ' + (datumSchweiz(s.datum) ?? 'Datum offen') : ''
-              return { id: s.kanteId, label: s.text + tag + (s.offen ? '' : ' · geplant') }
-            })}
-            onChange={id => auswahl(strecken.find(s => s.kanteId === id)!)} />
-        </div>
+        <Wahlreihe label="Strecken deiner Reise" className="ov-legs mb-3.5" umbrechen>
+          {strecken.map((s) => (
+            <Wahlchip key={s.kanteId} gewaehlt={s === gewaehlt} disabled={laedt} onClick={() => auswahl(s)}>
+              <span>{s.text}{strecken.some(art => s !== art && s.text === art.text) ? ' · ' + (datumSchweiz(s.datum) ?? 'Datum offen') : null}{s.offen ? null : <span className="font-normal text-muted-foreground"> · geplant</span>}</span>
+            </Wahlchip>
+          ))}
+        </Wahlreihe>
       ) : null}
       <form
         className="org-form ov-search"
@@ -204,22 +201,19 @@ export default function OmioVergleich({
               </>
             }
           >
-            <div className="ov-datum col-span-full min-w-0">
-              <Suchkalender start={datum} ende="" startLabel="Reisedatum" endeLabel=""
-                einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
-                setzen={wert => { setDatum(wert); bearbeiten() }} />
-              {gewaehlt?.ausTagesplan && gewaehlt.datum === datum ? <p className="mt-1 text-meta text-muted-foreground">Das Datum kommt aus deinem Reiseplan.</p> : null}
-            </div>
+            <Suchkalender start={datum} ende="" startLabel="Reisedatum" endeLabel=""
+              einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
+              setzen={wert => { setDatum(wert); bearbeiten() }} />
             <ReisendePopover wert={personen} offen={reisendeOffen} setOffen={setReisendeOffen}
               setzen={(wert) => { setPersonen(wert); bearbeiten() }} />
             <button className="org-go" type="submit"><Search aria-hidden="true" /> Suchen</button>
           </Suchleiste>
         </fieldset>
         {laedt ? <p className="mt-4 text-body text-muted-foreground" role="status">Ortskatalog wird geladen …</p> : null}
+        {gewaehlt?.ausTagesplan && gewaehlt.datum === datum ? <p className="mt-4 text-body text-muted-foreground">Das Datum kommt aus deinem Reiseplan.</p> : null}
         {fehler ? <p role="alert">{fehler}</p> : null}
       </form>
     </Suchabschnitt>
-    <SelbstEintragen kategorie="verbindungen" vorgabe={eintragVorgabe(reise, 'verbindungen', { datum, von: ende(von), nach: ende(nach) })} />
     {treffer ? (
       <section aria-labelledby={uid + '-titel'} className="ov min-w-0 [overflow-wrap:anywhere]">
         <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -310,6 +304,7 @@ export default function OmioVergleich({
         </div>
       </section>
     ) : null}
+    <SelbstEintragen kategorie="verbindungen" vorgabe={eintragVorgabe(reise, 'verbindungen', { datum, von: ende(von), nach: ende(nach) })} />
     <span className="sr-only" role="status">{meldung}</span>
   </>
 }

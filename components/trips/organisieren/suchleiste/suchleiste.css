@@ -39,7 +39,6 @@
   .sl .sl-rest {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sl .org-go { padding-inline: 8px; }
 }
 
 .sl .sl-tausch {
@@ -217,9 +216,6 @@ html:has(.sl-ausloeser:focus) {
   box-shadow: var(--org-schwebe);
   scroll-margin-block: calc(var(--jet-header-h, 5rem) + 12px) calc(var(--ux-u1a-nav-offset, 0px) + 12px);
 }
-@container suchleiste (max-width: 15rem) {
-  .sl-flaeche { inset-inline: -8px; padding-inline: 8px; }
-}
 .sl-flaeche:focus {
   outline: none;
 }
@@ -368,33 +364,4 @@ html:has(.sl-ausloeser:focus) {
   border: 1px solid var(--org-feld-kante);
   background: var(--org-white);
   color: var(--org-ink);
-}
-
-.sl-orte:has(> .flug-ort) { align-items: start; }
-.sl-orte:has(> .sl-tausch) > .flug-ort { padding: 0; }
-.sl-orte:has(> .sl-tausch) > .flug-ort > .org-field { padding-right: 52px; }
-/* Auch wenn unter «Von» Flughäfen stehen, bleibt die Tauschtaste am rechten Feldrand. */
-.sl .sl-orte:has(> .flug-ort) .sl-tausch { top: calc(var(--org-feld-h) / 2); }
-.sl .org-check { font-size: .875rem; }
-.ov-datum .reise-datum-trigger { width: 100%; }
-@container suchleiste (min-width: 38rem) {
-  .sl-orte:has(> .sl-tausch) > .flug-ort:first-child > .org-field { padding-right: 28px; }
-  .sl-orte:has(> .sl-tausch) > .flug-ort:nth-child(2) > .org-field { padding: 8px var(--org-feld-px) 8px 32px; }
-  .ov-datum { flex: 1 1 10rem; }
-  .sl-rest:has(.ov-datum) { align-items: start; }
-}
-
-/* Die zusätzliche Option unter dem Ort passt auf breiten Leisten mit zwei
-   Feldreihen in 150 px. Labels und Eingaben dürfen bei grosser Schrift wachsen. */
-@container suchleiste (min-width: 58rem) {
-  .sl[data-zweizeilig]:has(.sl-orte .org-check) {
-    --org-feld-h: 3rem;
-  }
-  .sl[data-zweizeilig]:has(.sl-orte .org-check) :is(.org-field, .org-station) {
-    padding-block: 3px;
-  }
-  .sl[data-zweizeilig]:has(.sl-orte .org-check) :is(.org-field, .org-station) input {
-    margin-block: -15px -5px;
-    padding-block: 15px 5px;
-  }
 }

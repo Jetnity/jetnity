@@ -216,6 +216,25 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     const timer = window.setTimeout(() => stop('Die Karte konnte nicht geladen werden. Bitte versuche es erneut.'), 30000)
     return () => window.clearTimeout(timer)
   }, [granted, bereit, stop])
+  // A blocker may replace the frame before it can answer. Never reconstruct
+  // its URL or treat a CMP category as a substitute for the map action.
+  useLayoutEffect(() => {
+    const element = frame.current
+    const container = element?.parentElement
+    if (!granted || !signal || !element || !container) return
+    const pruefen = () => {
+      if (signal.aborted) return
+      if (element.parentElement !== container || element.getAttribute('src') !== '/embed/trip-map'
+        || element.hasAttribute('srcdoc') || element.hidden || element.style.display === 'none') {
+        stop('Die Karte wurde blockiert. Du kannst ohne Karte weiterplanen.')
+      }
+    }
+    const beobachter = new MutationObserver(pruefen)
+    beobachter.observe(container, { childList: true })
+    beobachter.observe(element, { attributes: true, attributeFilter: ['src', 'srcdoc', 'hidden', 'style'] })
+    pruefen()
+    return () => beobachter.disconnect()
+  }, [granted, signal, stop])
   const gewaehlt = orte.find(o => o.id === ortId)
   const etappe = gewaehlt?.etappeId ?? (reise?.stages.length === 1 ? reise.stages[0].id : undefined)
   const ziel = gewaehlt && gewaehlt.art !== 'Etappe' && gewaehlt.art !== 'Abreise'
@@ -269,7 +288,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
             widerrufen()
           }}>Kartenzustimmung widerrufen</button>}
           <div className="rk-canvas">
-          {granted && <iframe title="Interaktive Google-Reisekarte" ref={frame} src="/embed/trip-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin" />}
+          {granted && <div><iframe title="Interaktive Google-Reisekarte" ref={frame} src="/embed/trip-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin" /></div>}
           {!granted && <div className="rk-consent"><MapIcon aria-hidden size={32} />
             {plan && abschnitte.length > 0 && <ul className="rk-vorschau" aria-label="Geplante Abschnitte">
               {abschnitte.filter(s => !aktiveKante || s.aktiv).map((s,i) => <li key={i}>{orte[s.von].name} → {orte[s.nach].name}</li>)}

@@ -264,7 +264,7 @@ describe('Hotel-Suchbelegung', () => {
     assert.equal(hotelBelegungText({ erwachsene: 2, kinder: null, zimmer: null }), 'Noch offen: Kinder, Zimmer')
     assert.deepEqual(hotelBelegungPruefen(offen), { ok: false, fehler: HOTEL_BELEGUNG_FEHLT }, 'offen ist nie eine Null')
     assert.deepEqual(hotelBelegungSetzen(hotelBelegungZurueck(), { erwachsene: 2 }), { erwachsene: 2, kinder: null, zimmer: null }, 'keine erfundenen Kinder oder Zimmer')
-    for (const [kinder, text] of [[0, '2 Erwachsene, 1 Zimmer'], [1, '2 Erwachsene, 1 Kind · 1 Zimmer'], [8, '2 Erwachsene, 8 Kinder · 1 Zimmer']] as const) {
+    for (const [kinder, text] of [[0, '2 Erwachsene, 0 Kinder · 1 Zimmer'], [1, '2 Erwachsene, 1 Kind · 1 Zimmer'], [8, '2 Erwachsene, 8 Kinder · 1 Zimmer']] as const) {
       const wert = hotelBelegungSetzen(offen, { kinder })
       assert.equal(hotelBelegungText(wert), text)
       const geprueft = hotelBelegungPruefen(wert)

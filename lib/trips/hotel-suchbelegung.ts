@@ -186,17 +186,13 @@ export function hotelGaesteText(reisende: number | null, belegung: HotelBelegung
   return `${erwachsen}, ${belegung.kinder === 1 ? '1 Kind' : `${belegung.kinder} Kinder`}`
 }
 
-/** Feldtext der Suchleiste. Was noch fehlt, wird genannt; die Kinderzahl steht bei null nur im Zähler. */
+/** Feldtext der Suchleiste. Was noch fehlt, wird genannt; eine gewählte 0 steht als 0 da. */
 export function hotelBelegungText(belegung: HotelBelegungsfelder): string {
   const offen = [
     belegung.erwachsene === null ? 'Erwachsene' : null, belegung.kinder === null ? 'Kinder' : null, belegung.zimmer === null ? 'Zimmer' : null,
   ].filter(name => name !== null)
   if (offen.length === 3) return 'Belegung offen'
-  if (offen.length > 0) return `Noch offen: ${offen.join(', ')}`
-  const erwachsene = belegung.erwachsene === 1 ? '1 Erwachsener' : `${belegung.erwachsene} Erwachsene`
-  return belegung.kinder === 0
-    ? `${erwachsene}, ${belegung.zimmer} Zimmer`
-    : `${hotelGaesteText(null, belegung)} · ${belegung.zimmer} Zimmer`
+  return offen.length > 0 ? `Noch offen: ${offen.join(', ')}` : `${hotelGaesteText(null, belegung)} · ${belegung.zimmer} Zimmer`
 }
 
 export function hotelBelegungPruefen(wert: HotelBelegungsfelder):

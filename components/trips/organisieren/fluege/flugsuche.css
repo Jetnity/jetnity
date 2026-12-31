@@ -1,3 +1,10 @@
+/* Zwei Daten und Reisende bleiben auf breiten Leisten in einer Zeile. */
+@container suchleiste (min-width: 67rem) {
+  [data-organisieren-suche="fluege"] .sl-rest:has(.reise-datum-trigger + .reise-datum-trigger) > .sl-popover {
+    flex-basis: 14.5rem;
+  }
+}
+
 /* Flugangebote im Seitenfluss unter der Suche. Höhe des Anbieterrahmens; alles andere steht in den Komponenten. */
 .flug-results {
   width: 100%;

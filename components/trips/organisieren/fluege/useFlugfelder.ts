@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
 import { vorgeschlagenerFlughafen } from '@/lib/trips/organisieren/katalog'
 import type { Flugende, Flugstrecke } from '@/lib/trips/organisieren/offen'
+import type { Formularstand } from './formularstand'
 import { landDesFlugendes } from './landesflughaefen'
 import { useFlughafenVorschlag } from './useFlughafenVorschlag'
 
@@ -19,11 +20,11 @@ export function useFlughafenwahl(): Flughafenwahl {
   }
 }
 
-function useFlugende(ende: Flugende, wahl: Flughafenwahl) {
+function useFlugende(ende: Flugende, wahl: Flughafenwahl, entwurf?: FlughafenAuswahl | null) {
   const land = landDesFlugendes(ende)
   const [wert, setzen, hinweis, optionen] = useFlughafenVorschlag(
-    wahl.lesen(ende) ?? (land ? null : vorgeschlagenerFlughafen(ende.placeId, ende.name, ende.etappe)),
-    { placeId: ende.placeId, name: ende.anzeige, land },
+    entwurf !== undefined ? entwurf : wahl.lesen(ende) ?? (land ? null : vorgeschlagenerFlughafen(ende.placeId, ende.name, ende.etappe)),
+    { placeId: entwurf === null ? null : ende.placeId, name: ende.anzeige, land },
   )
   return { wert, hinweis, setzen, optionen }
 }
@@ -32,13 +33,13 @@ function useFlugende(ende: Flugende, wahl: Flughafenwahl) {
  * Orte und Termine einer Flugstrecke, vorbelegt aus der Reise. Das Formular hängt mit `key` an der Strecke: Wer eine
  * andere wählt, beginnt mit deren Orten und Daten; Reisende und Klasse gehören der Suche und bleiben stehen.
  */
-export function useFlugfelder(strecke: Flugstrecke, wahl: Flughafenwahl, geaendert: () => void) {
+export function useFlugfelder(strecke: Flugstrecke, wahl: Flughafenwahl, geaendert: () => void, entwurf?: Formularstand | null) {
   const id = useId()
-  const von = useFlugende(strecke.von, wahl)
-  const nach = useFlugende(strecke.nach, wahl)
-  const rueckflugAb = useFlugende(strecke.rueckflugAb, wahl)
-  const [art, setArt] = useState<Flugstrecke['art']>(strecke.art)
-  const [termine, setTermine] = useState({ hin: strecke.hin, rueck: strecke.rueck })
+  const von = useFlugende(strecke.von, wahl, entwurf?.von)
+  const nach = useFlugende(strecke.nach, wahl, entwurf?.nach)
+  const rueckflugAb = useFlugende(strecke.rueckflugAb, wahl, entwurf?.rueckflugAb)
+  const [art, setArt] = useState<Flugstrecke['art']>(entwurf?.art ?? strecke.art)
+  const [termine, setTermine] = useState({ hin: entwurf?.hin ?? strecke.hin, rueck: entwurf?.rueck ?? strecke.rueck })
   const feld = (name: 'von' | 'nach' | 'rueckflugAb', label: string, ende: Flugende, stand: ReturnType<typeof useFlugende>) => ({
     id: `${id}-${name}`, label, wert: stand.wert, optionen: stand.optionen, hinweis: stand.hinweis,
     setzen: (wert: FlughafenAuswahl | null) => { stand.setzen(wert); wahl.merken(ende, wert); geaendert() },
