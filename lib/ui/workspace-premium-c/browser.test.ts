@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { leistenPruefen } from '@/lib/ui/reise-leisten.browser'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -188,7 +187,6 @@ async function schriftSnapshotVorNeuladen(page: Page) {
 }
 
 async function reflow(page: Page, kontext: string) {
-  await leistenPruefen(page.locator(ROOT))
   const messung = await page.locator(ROOT).evaluate(root => {
     const fehler: string[] = []
     const kurz = (el: Element) => `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 65)}`
@@ -202,10 +200,7 @@ async function reflow(page: Page, kontext: string) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       // Höchstens 2 px: visuell versteckt, nur für Screenreader.
       if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden') continue
-      // Die Leiste selbst muss in den Viewport passen. leistenPruefen misst die einzelnen Ziele nach dem Scrollen.
-      const leiste = el.parentElement?.closest('.trip-chips,.trip-segments')
-      const scrollt = leiste && getComputedStyle(leiste).overflowX === 'auto' && leiste.scrollWidth > leiste.clientWidth
-      if (!scrollt && (r.left < -.5 || r.right > innerWidth + .5)) fehler.push(`ausserhalb: ${kurz(el)}`)
+      if (r.left < -.5 || r.right > innerWidth + .5) fehler.push(`ausserhalb: ${kurz(el)}`)
       if (el.matches('button,summary,a[href],input:not([type=hidden]),select,textarea')) {
         // Die ganze zugeordnete Label-Fläche schaltet Checkboxen/Radios.
         const label = el instanceof HTMLInputElement && ['checkbox', 'radio'].includes(el.type) ? el.labels?.[0] : null
@@ -217,7 +212,7 @@ async function reflow(page: Page, kontext: string) {
         if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue
         const range = document.createRange(); range.selectNodeContents(child)
         for (const text of range.getClientRects()) {
-          if (!scrollt && (text.left < -.5 || text.right > innerWidth + .5)) fehler.push(`Text ausserhalb: ${kurz(el)}`)
+          if (text.left < -.5 || text.right > innerWidth + .5) fehler.push(`Text ausserhalb: ${kurz(el)}`)
           for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
             const ps = getComputedStyle(p), box = p.getBoundingClientRect()
             if (['hidden', 'clip'].includes(ps.overflowX) && (text.left < box.left - 1 || text.right > box.right + 1)) fehler.push(`Text abgeschnitten: ${kurz(el)}`)
@@ -304,20 +299,6 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
             const kontext = `${name}-${breite}-${thema}-${prozent}-${key}`
             assert.equal(await page.locator('[data-suchbereich][hidden]').evaluateAll(els => els.every(el => (el as HTMLElement).inert && getComputedStyle(el).display === 'none')), true)
             await reflow(page, `${kontext}-suche`)
-            if (breite === 1280 && prozent === 100) {
-              const masse = await page.locator('[data-organisieren-suche="' + key + '"] .sl').evaluate(el => {
-                const felder = el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')
-                const mitten = [...felder].map(feld => {
-                  const ziel = feld.querySelector(':scope > .org-field, :scope > .org-station') ?? feld
-                  const r = ziel.getBoundingClientRect()
-                  return Math.round((r.top + r.height / 2) / 12)
-                })
-                return { hoehe: el.getBoundingClientRect().height, zeilen: new Set(mitten).size }
-              })
-              const einzeilig = key === 'verbindungen'
-              assert.equal(masse.zeilen, einzeilig ? 1 : 2, kontext)
-              assert.ok(masse.hoehe <= (einzeilig ? 76 : 150), kontext + ' Gesamthöhe ' + masse.hoehe)
-            }
             await kontrastPruefen(page)
             const out = process.env.WORKSPACE_PREMIUM_C_EVIDENCE_DIR
             if (out && prozent === 100 && breite !== 320) {
@@ -383,7 +364,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         await page.locator('.stay22-search [name="waehrung"]').selectOption('EUR')
         await page.getByRole('tab', { name: 'Aktivitäten', exact: true }).click()
         await sucheSteht(page, 'aktivitaeten')
-        await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').selectOption('Natur')
+        await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').nth(1).selectOption('Natur')
         await page.getByRole('tab', { name: 'Mietwagen', exact: true }).click()
         await sucheSteht(page, 'mietwagen')
         await angabenFenster(page, 'mietwagen').click()
@@ -391,7 +372,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         await page.getByRole('tab', { name: 'Unterkunft', exact: true }).click()
         assert.equal(await page.locator('.stay22-search [name="waehrung"]').inputValue(), 'EUR')
         await page.getByRole('tab', { name: 'Aktivitäten', exact: true }).click()
-        assert.equal(await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').inputValue(), 'Natur')
+        assert.equal(await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').nth(1).inputValue(), 'Natur')
         await page.getByRole('tab', { name: 'Mietwagen', exact: true }).click()
         assert.equal(await angabenFenster(page, 'mietwagen').getAttribute('aria-expanded'), 'false', 'Ein Reiterwechsel schliesst das Fenster, nicht die Angaben')
         await angabenFenster(page, 'mietwagen').click()
@@ -425,6 +406,12 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         await page.keyboard.press('Enter')
         assert.doesNotMatch(await ausloeser.innerText(), /Vorschlag/)
         assert.match(await ausloeser.innerText(), /Belegung offen/)
+        assert.equal(await fenster.count(), 0)
+        const hinweis = form.getByText(/Deine Reise ist für 3 Personen\./)
+        assert.ok(await hinweis.isVisible())
+        const hinweisId = await hinweis.getAttribute('id')
+        assert.ok(hinweisId)
+        assert.equal(await ausloeser.getAttribute('aria-describedby'), hinweisId)
         await ausloeser.focus(); await page.keyboard.press('Space')
         await fenster.waitFor()
         assert.deepEqual(await fenster.locator('output').allInnerTexts(), ['–', '–', '–'], 'Offene Belegung ist keine Null')
@@ -487,7 +474,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
               || (wert.zeile !== null && Math.abs(parseFloat(stil.lineHeight) - wert.zeile) > .01)
               ? [`abweichende Schrift/Zeilenhöhe: ${wert.selector}`] : []
           }), werte), [], 'Alle vorbereiteten Schriftwerte entsprechen der Work-Verdopplung')
-          assert.equal(await form.locator('select[name="waehrung"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 32, 'Echte Feldschrift 32 px, keine Screenshot-Skalierung')
+          assert.equal(await form.locator('select[name="ort"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 32, 'Echte Feldschrift 32 px, keine Screenshot-Skalierung')
           await reflow(page, `${name}-${breite}-${thema}-work-schrift200`)
           // Erst das Zurücksetzen macht die Vorbelegung unvollständig.
           await form.getByRole('button', { name: 'Belegung zurücksetzen' }).click()

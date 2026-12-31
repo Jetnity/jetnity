@@ -2,6 +2,7 @@
 // The server snapshot is the untouched initial state. Browser reads update a
 // separate client snapshot. Unsubscribe of the last listener stops the bridge.
 
+import { consentApi } from './bootstrap'
 import { attachCmpBridge } from '@/lib/privacy/privacybee-cmp/bruecke'
 import {
   createController,
@@ -63,7 +64,7 @@ function publishObserved(): void {
     snapshot.phase === 'error' && snapshot.read.status === 'unusable' && snapshot.read.reason === 'missing_api'
       ? { ...snapshot, phase: 'missing' as const }
       : snapshot
-  const api = typeof window === 'undefined' ? undefined : window.PrivacyBee
+  const api = consentApi()
   publish(ingestApi(base, api))
 }
 
@@ -78,10 +79,16 @@ function armTimeout(): void {
 
 function ensureBridge(): void {
   if (bridgeStop || typeof document === 'undefined') return
-  const bridge = attachCmpBridge(document, () => window.PrivacyBee, () => {
+  const bridge = attachCmpBridge(document, consentApi, () => {
     publishObserved()
   })
-  bridgeStop = () => bridge.stop()
+  document.addEventListener('jetnity:cmp-invalidated', publishObserved)
+  document.addEventListener('jetnity:cmp-script', publishObserved)
+  bridgeStop = () => {
+    document.removeEventListener('jetnity:cmp-invalidated', publishObserved)
+    document.removeEventListener('jetnity:cmp-script', publishObserved)
+    bridge.stop()
+  }
   queueMicrotask(() => {
     if (bridgeStop) publishObserved()
   })

@@ -35,6 +35,7 @@ export default function FlughafenSuche({
   describedBy,
   inputRef,
   kompakt = false,
+  startText,
 }: {
   value: FlughafenAuswahl | null
   onChange: (wert: FlughafenAuswahl | null, text: string) => void
@@ -45,9 +46,10 @@ export default function FlughafenSuche({
   ungueltig?: boolean
   describedBy?: string
   kompakt?: boolean
+  startText?: string
   inputRef?: React.Ref<HTMLInputElement>
 }) {
-  const [text, setText] = React.useState(value?.name ?? '')
+  const [text, setText] = React.useState(value?.name ?? startText ?? '')
   const [treffer, setTreffer] = React.useState<FlughafenOption[]>([])
   const [offen, setOffen] = React.useState(false)
   const [laedt, setLaedt] = React.useState(false)

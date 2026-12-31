@@ -22,11 +22,18 @@ const representation = { sourceId, contentItemId: item.contentItemId, contentIte
   representationId: 'synthetic-json', representationVersion: 1, current: true, requestUrls: [fixtureUrl], expectedFinalUrl: fixtureUrl,
   expectedMediaType: 'application/json', identityProfileId: 'synthetic-accepted-trip-whole-json', identityProfileVersion: 1,
   expectedLocale: null, expectedSchema: 'synthetic-accepted-store-trip-v1' }
+
+// Pin one finite UTC window per process. The original, successor and later
+// reproof must use identical dates even when the test crosses midnight.
+const tripThrough = '2026-11-25'
+const validityEnd = new Date(Math.max(Date.parse(tripThrough), Date.now()) + 30 * 86_400_000)
+  .toISOString().slice(0, 10)
+
 export function fixtureBody(successor = false): string {
   return provenanceCanonical({ schema: 'synthetic-accepted-store-trip-v1', source: 'SYNTHETIC LOCAL TEST ONLY — NOT A LEGAL STATEMENT',
     destination: 'DE', citizenship: 'CH', document: 'ordinary_passport', purpose: 'tourism', route: ['CH', 'DE'],
     effect: successor ? 'required' : 'not_required', visaMode: successor ? 'electronic_visa' : 'visa_exempt',
-    validity: { from: '2026-11-01', until: '2026-12-31' } })!
+    validity: { from: '2026-11-01', until: validityEnd } })!
 }
 function parse(text: string) {
   if (text !== fixtureBody(false) && text !== fixtureBody(true)) return null
@@ -117,7 +124,7 @@ export function fixtureContract(): AcceptedStoreContract {
   assert(scope.ok)
   const contract:AcceptedStoreContract={ id: 'synthetic-accepted-trip-v1', digest: '0'.repeat(64), applicationScope: 'ch-ordinary-tourism-direct-de-v1',
     cellId: 'synthetic-ch-de-2026-11-20', cellVersion: 1, scope: scope.scope, implementationSources: implementationSources(),
-    travelDates: { from: '2026-11-20', through: '2026-11-25' },
+    travelDates: { from: '2026-11-20', through: tripThrough },
     source: { sourceId, url: fixtureUrl, binding: contentIdentityBinding(representation), coverage: { destinationCountryCodes: ['DE'],
       transitCountryCodes: [], requirementTypes: ['visa'], citizenship: { mode: 'exact', countryCodes: ['CH'] },
       residence: { mode: 'not_applicable' }, documents: { mode: 'exact', options: [{ documentType: 'passport', issuingCountryCode: 'CH' }] } } },

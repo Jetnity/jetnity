@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 31.12.2026 – Widerruf bei mehreren geöffneten Reisen
+
+Vor dem Banner richtet der [CMP-Start](lib/privacy/privacybee-cmp/bootstrap.ts) auf dem lizenzierten Ursprung eine gemeinsame Änderungsnummer ein. Sie sperrt veraltete Dokumente. Ausschliesslich die geprüfte PrivacyBee-API kann die zweckgebundene Freigabe bestätigen. Suchauftrag und Ausführung müssen dieselbe gültige Nummer sehen. Für Karte und Wetter gilt weiterhin die eigenständige, flüchtige Zustimmung. Die [Abnahme](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) trennt die lokalen Prüfungen von der offenen Kontofrage.
+
 > 30.12.2026 · Beide Dokumente des [Flug-Widgets](widgets/travelpayouts/README.md) prüfen vor dem Laden eines Anbieters den unmittelbaren Einbettungskontext zusätzlich zur CSP. Der aktuelle Einwilligungsentscheid und das Entfernen des Rahmens bleiben Aufgabe der App.
 
 ## 30.12.2026 – PrivacyBee und die optionalen Reiseanbieter

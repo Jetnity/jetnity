@@ -72,8 +72,8 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
   }
 
   async function bangkokIdeen(page: Page) {
-    const ziele = page.locator('[data-organisieren-suche="aktivitaeten"]').getByRole('group', { name: 'Reiseziel' })
-    await ziele.getByRole('button', { name: 'Bangkok', exact: true }).click()
+    const etappe = page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').first()
+    await etappe.selectOption({ label: 'Bangkok' })
   }
 
   async function verbindungenVergleichen(page: Page) {

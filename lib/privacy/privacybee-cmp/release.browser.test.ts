@@ -32,7 +32,7 @@ const status = '[data-flug-phase="datenschutz"]'
 const fixture = `(() => {
   const optional = ${JSON.stringify(CMP_OPTIONAL_CATEGORIES)};
   const panel = () => document.querySelector('#mock');
-  const set = choice => {
+  const set = (choice, restored = false) => {
     const values = { SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true };
     for (const key of optional) values[key] = choice === 'all' || (choice === 'partial' && key === 'ANALYTICS_STORAGE');
     window.PrivacyBee = {
@@ -41,10 +41,10 @@ const fixture = `(() => {
       getConsent: key => values[key]
     };
     if (choice === 'missing') delete window.PrivacyBee;
-    document.dispatchEvent(new CustomEvent('privacybee:consent-changed', { detail: { granted: true } }));
+    document.dispatchEvent(new CustomEvent('privacybee:consent-changed', { detail: { explicitConsent: !restored, consents: values } }));
   };
   window.mockChoice = set;
-  set('pending');
+  set('pending', true);
   const show = () => { panel().hidden = false };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
   else show();
@@ -628,6 +628,158 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
       checkpoint('no restart after script failure', expected)
     }, { providerRelease: true })
+  })
+
+  test('Widerspruch, unlesbarer Speicher und verlorene Signale geben keine Suche frei', async () => {
+    await scenario('widerspruch', async (page, checkpoint) => {
+      await page.evaluate(() => {
+        window.mockChoice('all')
+        const api = window.PrivacyBee as { getAllConsents(): Record<string, boolean> }
+        document.dispatchEvent(new CustomEvent('privacybee:consent-changed', {
+          detail: { explicitConsent: true, consents: { ...api.getAllConsents(), AD_STORAGE: false } },
+        }))
+      })
+      await page.locator('main button.org-go').click()
+      await page.locator(status).waitFor()
+      await page.evaluate(() => {
+        window.mockChoice('all')
+        document.dispatchEvent(new Event('privacybee:consent-changed'))
+      })
+      await page.locator('main button.org-go').click()
+      await page.locator(status).waitFor()
+      await page.evaluate(() => {
+        window.mockChoice('all')
+        const suchen = document.querySelector<HTMLButtonElement>('main button.org-go')!
+        suchen.click()
+        window.mockChoice('deny')
+        window.mockChoice('all')
+        // Synchronous check even if the storage event has yet to arrive.
+        localStorage.removeItem('jetnity:cmp:revision:1')
+        suchen.click()
+      })
+      await page.locator(status).waitFor()
+      await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw Error('blockiert') } }))
+      await page.reload()
+      await page.locator('main button.org-go').waitFor()
+      await page.evaluate(() => window.mockChoice('all'))
+      await page.locator('main button.org-go').click()
+      await page.locator(status).waitFor()
+      assert.equal(await page.locator('iframe').count(), 0)
+      checkpoint('Auch bei positiver API gesperrt', [])
+    }, { shipped: true })
+  })
+
+  test('Formulardaten bleiben bei CMP-Wechsel und Reload im selben Tab erhalten', async () => {
+    await scenario('formular', async (page, checkpoint) => {
+      page.setDefaultTimeout(5000)
+      const form = page.locator('main .org-form').first()
+      const daten = () => form.evaluate(el => ({
+        orte: Array.from(el.querySelectorAll<HTMLInputElement>('.org-air-input'), e => e.value),
+        termine: Array.from(el.querySelectorAll('.reise-datum-trigger'), e => e.getAttribute('aria-label')),
+        klasse: el.querySelector('.sl-ausloeser')?.textContent,
+      }))
+      await page.locator('#deny').click()
+      const vorher = await daten()
+      await form.getByRole('checkbox').uncheck()
+      await form.getByRole('button', { name: 'Abflug und Ziel tauschen' }).click()
+      await form.locator('.reise-datum-trigger').first().press('Enter')
+      const tage = page.locator('dialog [data-datum]:visible:enabled')
+      await tage.nth(3).click()
+      await tage.nth(7).click()
+      await page.locator('dialog .reise-uebernehmen').click()
+      await form.locator('.sl-ausloeser').press('Enter')
+      await page.getByRole('button', { name: 'Kinder hinzufügen' }).click()
+      await page.getByRole('button', { name: 'Business', exact: true }).press('Enter')
+      await page.locator('.sl-flaeche').getByRole('button', { name: 'Übernehmen' }).click()
+      const wahl = await daten()
+      assert.notDeepEqual(wahl.orte, vorher.orte)
+      assert.notDeepEqual(wahl.termine, vorher.termine)
+      assert.match(wahl.klasse ?? '', /Business/)
+      await form.locator('button.org-go').click()
+      await page.locator(surface).click()
+      await page.evaluate(() => window.mockChoice('all'))
+      assert.deepEqual(await daten(), wahl)
+      checkpoint('Zustimmung allein startet keine Suche', [])
+      await page.reload()
+      await form.locator('.sl-ausloeser').waitFor()
+      await page.waitForLoadState('networkidle')
+      const ergebnis = await daten()
+      console.info('Formular vor und nach Reload', { wahl, ergebnis })
+      assert.deepEqual(ergebnis, wahl)
+      assert.equal(await page.locator('[data-flug-ergebnisse]').count(), 0)
+      await page.evaluate(() => window.mockChoice('all'))
+      checkpoint('Kein gespeicherter Suchauftrag', [])
+      await form.evaluate(el => el.scrollIntoView({ block: 'center' }))
+      await shot(page, 'formular-nach-reload')
+      await form.locator('button.org-go').click()
+      await page.frameLocator('iframe.flug-frame').getByText('Testinhalt geladen').waitFor()
+      checkpoint('Erst nach erneutem Klick', [flights])
+    }, { shipped: true, width: 390, height: 844 })
+  })
+
+  test('Zwei Tabs sperren Aktualisieren, Navigation und verspätete Signale nach Widerruf', async () => {
+    await scenario('tab-widerruf', async (page, checkpoint) => {
+      const context = page.context()
+      const netz: string[] = []
+      await context.route(flights + '/**', route => {
+        const path = new URL(route.request().url()).pathname
+        netz.push(path)
+        if (path !== '/') return route.fulfill({ body: 'synthetisch' })
+        return route.fulfill({ contentType: 'text/html', body: '<img src="/tickets"><img src="/tracking"><p>Testflug</p>' })
+      })
+      await page.evaluate(() => window.mockChoice('all'))
+      await page.locator('main button.org-go').click()
+      await page.frameLocator('iframe.flug-frame').getByText('Testflug').waitFor()
+      await page.waitForLoadState('networkidle')
+      assert.deepEqual([...netz].sort(), ['/', '/tickets', '/tracking'])
+      const widerruf = await context.newPage()
+      await widerruf.goto(page.url())
+      await widerruf.bringToFront()
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      assert.equal(await page.locator('iframe.flug-frame').count(), 1)
+      await widerruf.locator('#deny').click()
+      // The old document still returns all true. Never copy grants between tabs.
+      const automatischEntfernt = await page.locator('iframe.flug-frame').waitFor({ state: 'detached', timeout: 2000 })
+        .then(() => true, () => false)
+      await page.bringToFront()
+      await page.evaluate(() => {
+        Reflect.deleteProperty(document, 'visibilityState')
+        window.cmpProbe.remount()
+        document.dispatchEvent(new Event('visibilitychange'))
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+        window.dispatchEvent(new Event('popstate'))
+        document.dispatchEvent(new Event('privacybee:ready'))
+        window.mockChoice('all')
+        document.querySelector<HTMLButtonElement>('main button.org-go')!.click()
+        document.querySelector<HTMLButtonElement>('[aria-label="Flugangebote erneut laden"]')!.click()
+      })
+      await page.locator('main button.org-go').click()
+      await page.waitForLoadState('networkidle')
+      const nachher = netz.slice(3)
+      console.info('Widerruf im zweiten Tab', { automatischEntfernt, nachher })
+      assert.deepEqual({ automatischEntfernt, nachher }, { automatischEntfernt: true, nachher: [] })
+      await page.locator(status).waitFor()
+      await page.reload()
+      await page.locator('main button.org-go').click()
+      await page.locator(status).waitFor()
+      await page.evaluate(() => window.mockChoice('all'))
+      assert.equal(await page.locator('iframe').count(), 0)
+      assert.equal(netz.length, 3)
+      await page.locator('main button.org-go').click()
+      await page.frameLocator('iframe.flug-frame').getByText('Testflug').waitFor()
+      await page.waitForLoadState('networkidle')
+      assert.deepEqual(netz.slice(3).sort(), ['/', '/tickets', '/tracking'])
+      checkpoint('Neue Zustimmung und neue Suche', [], { automatischEntfernt, nachher, netz })
+      await page.evaluate(() => window.dispatchEvent(new Event('freeze')))
+      await page.locator('iframe.flug-frame').waitFor({ state: 'detached' })
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+      await page.locator('main button.org-go').click()
+      await page.locator(status).waitFor()
+      assert.equal(netz.length, 6)
+    }, { shipped: true })
   })
 
   test('isolated flight grant requires fresh action, withdrawal retires every frame', async () => {

@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 31.12.2026 – Aktive Reise und Korrekturen nach der Live-Abnahme
+
+Nur «Organisieren» erhält auf Wunsch des PO wieder das Layout vor #1430. Die [lokale Korrektur](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) führt es mit den späteren Funktionen zusammen. Freigabe, koordinierte Auslieferung des Widget-Hosts sowie Live-Prüfung von Widerruf, Kabinen und Kartensperre stehen aus.
+
 > 30.12.2026 · Der [separate Widget-Host](widgets/travelpayouts/README.md) für #1435 ist lokal vorbereitet. Die TL-Abnahme, die Freigabe des Host-Pakets und der gemeinsame Live-Nachweis stehen aus.
 
 ## 30.12.2026 – Einheitliche Einwilligung und Flugvergleich

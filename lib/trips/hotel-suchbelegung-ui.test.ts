@@ -40,8 +40,8 @@ test('die Hotelsuche schlägt die Reisegrösse vor und trennt zwei Bangkok-Etapp
     party: undefined,
   }, 'bkk-1')
   assert.match(html, /4 Erwachsene, 1 Zimmer/)
-  assert.match(html, /aria-pressed="true"[^>]*>.*?1\. Bangkok · /)
-  assert.match(html, /aria-pressed="false"[^>]*>2\. Bangkok<\/button>/, 'ohne belegte Daten kein erfundener Zeitraum')
+  assert.match(html, /<option value="bkk-1" selected="">1\. Bangkok · /)
+  assert.match(html, /<option value="bkk-2">2\. Bangkok<\/option>/, 'ohne belegte Daten kein erfundener Zeitraum')
   assert.doesNotMatch(html, /Erwachsene verringern/, 'das Gästefenster ist zu Beginn geschlossen')
   assert.doesNotMatch(html, /Alter der Kinder/, 'ohne gewählte Kinder keine Aussage zu ihrem Alter')
 })
@@ -49,13 +49,13 @@ test('die Hotelsuche schlägt die Reisegrösse vor und trennt zwei Bangkok-Etapp
 test('Editierbarer Suchvorschlag bis neun Personen, darüber offen. Die Reise bleibt unverändert.', () => {
   const basis = beispielreise()
   const nur = etappe({ id: 'solo', position: 1, name: 'Phuket', placeId: 'geonames:1151254' })
-  for (const travellers of [1, 2, 4, 9, 10, 14]) {
+  for (const travellers of [0, 1, 1.5, 2, 4, 9, 10, 14]) {
     const reise = { ...basis, travellers, stages: [nur], days: [], ohneTag: [], party: undefined }
     const vorher = structuredClone(reise)
     const html = suche(reise)
     assert.deepEqual(reise, vorher)
     assert.doesNotMatch(html, /Bitte ergänze An- und Abreise|Alter der Kinder/)
-    if (travellers <= 9) {
+    if (Number.isInteger(travellers) && travellers >= 1 && travellers <= 9) {
       assert.match(html, /Gäste und Zimmer · Vorschlag/)
       assert.ok(html.includes(travellers === 1 ? '1 Erwachsener, 1 Zimmer' : travellers + ' Erwachsene, 1 Zimmer'))
     } else {
