@@ -669,6 +669,19 @@ Die Wahl gilt für alle Seiten ausserhalb der Administration: Startseite, Entdec
 - **Archivieren** meldet genau einen Satz über der Liste, mit dem Titel der Reise. Ohne Antwort des Servers zählt die neu gelesene Liste; ohne beides steht dort, dass es unklar ist.
 - **Gast.** Eine Reise, ein Knopf «Reise fortsetzen», darunter einmal der Hinweis, dass sie nur auf diesem Gerät liegt (`GeraeteHinweis`, derselbe wie in der Reise).
 
+### 6.33 Titelfläche und ruhige Karten in Übersicht und Reiseplan (31.12.2026, ADR-0285)
+
+Gilt nur für `?ansicht=uebersicht` und `?ansicht=plan` und ersetzt dort die Angaben zum Reisekopf aus 6.2. «Organisieren», Vorbereitung, Einreise und die Navigation folgen weiter den bisherigen Abschnitten.
+
+- **Grenze.** `TripWorkspace` setzt `data-reise-stil` nur in diesen beiden Ansichten. Jede Regel in `components/workspace/reise-stil.css` steht darunter. Eine Regel ohne diese Markierung gehört nicht in die Datei.
+- **Titelfläche** (`ReiseTitelflaeche`). Brand-800 bis an den Rand, darauf Abreiseort und Ziele als Punkte mit Lime-Ring. Nächte stehen nur bei gespeicherter An- und Abreise. Viele Ziele brechen um; die Route scrollt nie seitlich. Kein Foto.
+- **Titelkarte.** Ragt über die Titelfläche, Radius 28 px, Tiefenstufe 3, kein Rand. Inhalt: Name, Zeitraum, Reisende, Reisephase, Speicherstand, «Reise ändern» und auf der Übersicht «Reiseoptionen». Fehlt der Zeitraum, steht einmal «Zeitraum noch offen» und keine Phase.
+- **Lime** tragen nur Routenpunkte und Phase, bei unklarem Zeitraum ist die Phase neutral. Im Reiseplan zählt zusätzlich der bestehende aktive Kartenpin.
+- **Reiseplan kompakter.** Die Route steht in einer Zeile ohne Nächte, weil der Plan darunter sie nennt.
+- **Karten.** Weiss ohne Rand auf dem Grund der Startseite. Eine Karte auf der weissen Planfläche trägt `--wn-flaeche-ruhig` statt eines Randes. Eingabefelder, gestrichelte Leerzustände und der Rand einer Überschneidung bleiben.
+- **Überschriften.** Reisename 2 rem, ab 40 rem 2.75 rem (Reiseplan 1.625 und 1.875 rem), Gewicht 800. Abschnitte 1.5 rem, Gewicht 750.
+- **Farben.** Keine neuen. Hell und Dunkel folgen denselben Tokens, die Titelfläche ist in beiden Brand-800.
+
 ## 7. Responsive-Regeln
 
 Verbindlich für alle V2-Oberflächen. Referenzbreiten: **280, 320, 360, 375, 390, 430, 768, 1280 px**, dazu Landscape (844×390 und 667×375).

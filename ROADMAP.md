@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 31.12.2026 – Reiseplan-Neugestaltung, Schritte 0 und 1, lokal zur Abnahme
+
+Übersicht und Reiseplan zeigen die Route auf einer Titelfläche und ruhige Karten ohne Rand (ADR-0285, DESIGN_SYSTEM 6.33). «Organisieren», Vorbereitung, Einreise und Navigation sind unverändert. Offen sind die Abnahme durch den Technical Lead und ein Test auf echten Telefonen. Die Schritte ab 2 (gemeinsame Seite, Tagesfarben, neue Navigation) sowie RP-06 und RP-07 brauchen je eine eigene Freigabe. Keine Datenbankänderung, keine neuen Kosten.
+
 ## 31.12.2026 – Aktive Reise und Korrekturen nach der Live-Abnahme
 
 Nur «Organisieren» erhält auf Wunsch des PO wieder das Layout vor #1430. Die [lokale Korrektur](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) führt es mit den späteren Funktionen zusammen. Freigabe, koordinierte Auslieferung des Widget-Hosts sowie Live-Prüfung von Widerruf, Kabinen und Kartensperre stehen aus.

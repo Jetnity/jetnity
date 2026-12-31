@@ -7281,3 +7281,26 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 Der PO hat am 31.12. um 01:45 CET entschieden, dass nur «Organisieren» wieder das frühere Layout erhält. Übersicht, Reiseplan, Vorbereitung, Einreise und mobiles Menü behalten den Stand aus #1430. Die späteren Fach- und Schutzverträge aus #1432 und #1435 bleiben wirksam. Das betrifft auch die Fokusübergabe bei der Länderauswahl, die mobile Flughafenwahl und die vollständigen Anbieterhinweise.
 
 Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-Anfragen. Bis zum Endnachweis bieten wir im Vergleich nur Economy und Business an. Eine geänderte Bannerwahl entwertet offene fremde Dokumente. Eine neue Suche erfordert eine aktuelle, ausdrückliche PrivacyBee-Wahl und eine neue Nutzeraktion. Für Karte und Wetter gilt die Ausnahme aus ADR-0283. Die [Einzelheiten](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) halten die externe Kartensperre und die Auslieferungsreihenfolge fest.
+
+## ADR-0285 – Titelfläche mit Route und ruhige Karten in Übersicht und Reiseplan (31.12.2026)
+
+**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-01, Schritte 0 und 1, START-GO vom 31.12.2026, 17:16 CET.
+
+**Entscheidung** Diese ADR ersetzt aus ADR-0284 allein den Satz, dass Übersicht und Reiseplan den Stand aus #1430 behalten. Alles Übrige aus ADR-0284 gilt weiter, ebenso die ADR-0281 bis ADR-0283.
+
+| Punkt | Inhalt | Stand |
+|---|---|---|
+| E1 | Übersicht und Reiseplan dürfen vom Stand aus #1430 abweichen. «Organisieren» mit seinen fünf Tabs und dem Flugformular nicht. | jetzt umgesetzt |
+| E2 | Übersicht und Reiseplan werden eine Seite. `?ansicht=uebersicht` und `?ansicht=plan` funktionieren weiter. | spätere Freigabe nötig |
+| E3 | Vorbereitung und Einreise bleiben eigene Ansichten und in der Navigation erreichbar. | gilt unverändert; relevant ab der späteren Zusammenführung |
+| E4 | Karten ohne Rand und im Kopf die Route statt eines Fotos. | jetzt umgesetzt |
+| E4 | Drei Bereiche in der unteren Navigation. | spätere Freigabe nötig |
+| E5 | Der Grundstil gilt in Hell und Dunkel. | jetzt umgesetzt |
+| E5 | Dunkelwerte für Tagesfarben. | spätere Freigabe nötig |
+| E6 | Neutrale Pins für die ganze Reise, Tagesfarbe nur am Ziel des gewählten Tages. | spätere Freigabe nötig |
+
+**Kontext** Der PO möchte Übersicht und Reiseplan schrittweise nach dem Vorbild eines Prototyps gestalten, als eigenständige Jetnity-Gestaltung. Der erste Schritt nutzt nur vorhandene Reisedaten.
+
+**Alternativen** Den gemeinsamen Reisekopf für alle Ansichten umbauen (verändert «Organisieren»); den Code des Prototyps übernehmen (Beispieldaten, eigene Farben); das Foto im Kopf behalten (verdeckt die Route und braucht eine Bildabfrage). Verworfen.
+
+**Folgen** `ReiseTitelflaeche` zeigt Übersicht und Reiseplan, `Reisekopf` nur noch «Organisieren». Alle neuen Regeln stehen in `components/workspace/reise-stil.css` unter `data-reise-stil`; ein Test hält diese Grenze fest. Der Kopf der beiden Ansichten fragt kein Foto mehr ab. Adressen, Speicherwege und Bearbeitung sind unverändert, ebenso Datenbank, Anmeldung und Anbieter. RP-06 und RP-07 bleiben gesperrt.
