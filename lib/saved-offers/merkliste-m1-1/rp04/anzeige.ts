@@ -59,14 +59,16 @@ export function angaben(e: MerkEintrag) {
       ].filter(Boolean).join(' · '),
     }
   }
-  const personen = e.suchweg === 'booking'
-    ? [e.gaeste + (e.gaeste === 1 ? ' Person' : ' Personen'), e.direkt ? 'Direktflug' : '', 'Suche in ' + e.waehrung, 'Booking.com']
-    : [e.erwachsene + (e.erwachsene === 1 ? ' Erwachsener' : ' Erwachsene'), e.kinder + (e.kinder === 1 ? ' Kind' : ' Kinder'),
-      e.babys + (e.babys === 1 ? ' Baby' : ' Babys'), 'Travelpayouts']
   return {
     titel: e.von + (e.flugArt === 'retour' ? ' ↔ ' : ' → ') + e.nach + (e.rueckflugAb ? ' · zurück ab ' + e.rueckflugAb : ''),
     wann: zeitraum(termin(e.hin), termin(e.rueck)),
-    detail: [kabinen[e.kabine], ...personen].filter(Boolean).join(' · '),
+    detail: [
+      kabinen[e.kabine],
+      e.erwachsene + (e.erwachsene === 1 ? ' Erwachsener' : ' Erwachsene'),
+      e.kinder + (e.kinder === 1 ? ' Kind' : ' Kinder'),
+      e.babys + (e.babys === 1 ? ' Baby' : ' Babys'),
+      'Travelpayouts',
+    ].join(' · '),
   }
 }
 

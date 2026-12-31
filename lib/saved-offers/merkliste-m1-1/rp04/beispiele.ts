@@ -1,12 +1,12 @@
 // Nur für die lokale Vorschau. Identität und Prüfung bleiben vollständig bei M1A.
 import {
-  ausdruecklich, bookingFlugsucheZrhBkk, flugsucheZrhBkk, konkreteAktivitaet,
+  ausdruecklich, flugsucheEinfach, flugsucheZrhBkk, konkreteAktivitaet,
   konkreterMietwagen, konkretesHotel, omioRegister, omioZug, twelveGoBus, unterkunftssucheZuerich,
 } from '../fixture'
 import { listeAufnehmen, merkEintragPruefen, merklisteM1aZustand, type MerkEintrag } from '../vertrag'
 
 export function beispiele(eingaben: readonly unknown[] = [
-  bookingFlugsucheZrhBkk,
+  flugsucheEinfach,
   konkretesHotel,
   omioZug,
   unterkunftssucheZuerich,

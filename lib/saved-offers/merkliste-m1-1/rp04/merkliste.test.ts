@@ -6,8 +6,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
-  ausdruecklich, bookingFlugsucheZrhBkk, bookingSuchseiteAlsAngebot, flugsucheZrhBkk,
-  konkretesHotel, omioZug, twelveGoBus, unterkunftssucheZuerich,
+  ausdruecklich, flugsucheEinfach, flugsucheZrhBkk, konkretesHotel, omioZug,
+  staySuchseiteAlsAngebot, twelveGoBus, unterkunftssucheZuerich,
 } from '../fixture'
 import { kontoPersistenz, merkIdentitaet, merklisteM1aZustand } from '../vertrag'
 import { angaben, filtern, waehrungshinweis } from './anzeige'
@@ -17,7 +17,7 @@ import { Merkliste } from './Merkliste'
 test('M1A behält die einzige Identität, Dubletten ändern weder Reihenfolge noch Original', () => {
   const liste = beispiele([
     konkretesHotel, { ...konkretesHotel, titel: 'Zweiter Titel' }, omioZug, omioZug, twelveGoBus, twelveGoBus,
-    { ...omioZug, datum: '2027-05-21' }, flugsucheZrhBkk, bookingFlugsucheZrhBkk,
+    { ...omioZug, datum: '2027-05-21' }, flugsucheZrhBkk, flugsucheEinfach, flugsucheEinfach,
   ].map(ausdruecklich))
   assert.equal(liste.length, 6)
   assert.equal(angaben(liste[0].eintrag).titel, konkretesHotel.titel)
@@ -32,7 +32,8 @@ test('Kein stilles Merken, keine Umdeutung von Suchen, keine Preis- oder Buchung
   assert.equal(kontoPersistenz().geschrieben, false)
   for (const unzulaessig of [
     { eintrag: konkretesHotel }, { ...ausdruecklich(konkretesHotel), quelle: 'iframe' },
-    ausdruecklich(bookingSuchseiteAlsAngebot), ausdruecklich({ ...omioZug, vonId: '0' }),
+    ausdruecklich(staySuchseiteAlsAngebot), ausdruecklich({ ...omioZug, vonId: '0' }),
+    ausdruecklich({ ...flugsucheEinfach, suchweg: 'unbekannt' }),
     ausdruecklich({ ...twelveGoBus, datum: '2027-05-20' }),
     ...['price', 'verfuegbar', 'booking_status', 'email', 'access_token'].map(key => ausdruecklich({ ...konkretesHotel, [key]: true })),
   ]) assert.throws(() => beispiele([ausdruecklich(omioZug), unzulaessig]))
@@ -58,6 +59,19 @@ test('Familie, Kategorie und Suchwörter ergänzen sich, Suchwährungen bleiben 
   const a = beispiele([unterkunftssucheZuerich, { ...unterkunftssucheZuerich, waehrung: 'EUR' }].map(ausdruecklich))
   assert.equal(a.length, 2)
   assert.notEqual(a[0].identitaet, a[1].identitaet)
+})
+
+test('Beide Flugbeispiele sind getrennte Travelpayouts-Suchen mit passendem Reisezeitraum', () => {
+  const fluege = filtern(beispiele(), 'suche', 'flight', 'Travelpayouts')
+  assert.equal(fluege.length, 2)
+  const [einfach, retour] = fluege.map(m => angaben(m.eintrag))
+  assert.deepEqual(einfach, {
+    titel: 'ZRH → BKK', wann: '20.05.2027',
+    detail: 'Economy · 2 Erwachsene · 0 Kinder · 0 Babys · Travelpayouts',
+  })
+  assert.equal(retour.titel, 'ZRH ↔ BKK')
+  assert.equal(retour.wann, '20.05.2027 – 03.06.2027')
+  assert.equal(retour.detail, 'Premium Economy · 2 Erwachsene · 0 Kinder · 0 Babys · Travelpayouts')
 })
 
 test('Darstellung unterscheidet alle Kabinen und benennt den abweichenden Rückflughafen', () => {
