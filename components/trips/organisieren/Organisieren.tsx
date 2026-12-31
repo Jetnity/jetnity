@@ -38,7 +38,7 @@ const TABS = [
 
 /**
  * Organisieren. Jede Kategorie beginnt mit der Suche; der gespeicherte Bestand steht kompakt im Reiseplan.
- * Manuelle Einträge bleiben direkt bei der Suche.
+ * Danach folgen die Angebote und zuletzt der Weg, etwas selbst einzutragen.
  */
 export default function Organisieren({
   reise,
@@ -171,7 +171,7 @@ export default function Organisieren({
               <div id={uid + '-panel-' + t.key} role="tabpanel" aria-labelledby={uid + '-' + t.key}
                 hidden={tab !== t.key} inert={tab !== t.key} data-suchbereich={t.key}>
                 <div className="grid min-w-0 gap-6 pt-4 sm:gap-8 sm:pt-5">
-                  <div data-organisieren-suche={t.key} className="grid min-w-0 gap-3">
+                  <div data-organisieren-suche={t.key} className="grid min-w-0 gap-10 sm:gap-12">
                     {t.key === 'fluege' && <Flugsuche reise={reise} offen={offen} satz={satz} />}
                     {t.key === 'unterkunft' && (
                       <Hotelsuche

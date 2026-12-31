@@ -14,7 +14,7 @@ function readyBanner() {
 }
 
 export function installTestBanner(t: { after: (fn: () => void) => void }) {
-  const banner = readyBanner()
+  const banner = { ...readyBanner(), current: () => 1 }
   for (const [key, value] of Object.entries({ location: { hostname: CMP_LICENSE_HOST }, __jetnityCmp: banner })) {
     const old = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { value, configurable: true })
@@ -37,7 +37,7 @@ async function localResponse(route: Route, local: string) {
 export async function prepareTestBanner(page: Page, local: string) {
   await page.context().route(testOrigin + '/**', route => localResponse(route, local))
   await page.addInitScript(banner => {
-    if (window === window.top) Object.defineProperty(window, '__jetnityCmp', { value: Object.freeze(banner) })
+    if (window === window.top) Object.defineProperty(window, '__jetnityCmp', { value: Object.freeze({ ...banner, current() { return 1 } }) })
   }, readyBanner())
 }
 
@@ -53,10 +53,19 @@ export function runTestBootstrap(source: string, api: unknown) {
   Reflect.deleteProperty(globalThis, '__jetnityCmp')
   const location = { hostname: CMP_LICENSE_HOST }
   Object.assign(globalThis, { window: win, document: doc, location })
-  runInNewContext(source, { window: globalThis, document: doc, location, Event })
+  const storage = new Map<string, string>()
+  Object.assign(win, { localStorage: {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  } })
+  runInNewContext(source, { window: win, document: doc, location, Event })
+  Object.assign(globalThis, { __jetnityCmp: Reflect.get(win, '__jetnityCmp') })
   return {
     win, scripts,
     ready: () => doc.dispatchEvent(new Event('privacybee:ready')),
-    changed: () => doc.dispatchEvent(new Event('privacybee:consent-changed')),
+    changed: () => doc.dispatchEvent(new CustomEvent('privacybee:consent-changed', {
+      detail: { explicitConsent: true, consents: (win.PrivacyBee as { getAllConsents(): unknown }).getAllConsents() },
+    })),
   }
 }

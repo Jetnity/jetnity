@@ -10,7 +10,7 @@ const allowed = new Set([
   'destination_airports',
 ])
 const valid =
-  /^[A-Z]{3}\d{4}[A-Z]{3}(?:\d{4}|-[A-Z]{3}\d{4})?[wcf]?[1-9][0-9]{0,2}$/.test(
+  /^[A-Z]{3}\d{4}[A-Z]{3}(?:\d{4}|-[A-Z]{3}\d{4})?c?[1-9][0-9]{0,2}$/.test(
     search,
   ) &&
   query.size === allowed.size &&

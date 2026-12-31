@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { KABINEN_HINWEIS } from '@/lib/providers/travelpayouts/suche'
 import Suchpopover, { Auswahlreihe, personenText, Zaehler } from '../suchleiste/Suchpopover'
 
 export interface FluggaesteWert {
@@ -27,6 +28,7 @@ export default function Fluggaeste<K extends string>({ wert, setzen, kabine, set
   return (
     <Suchpopover label="Reisende und Klasse" wert={`${personenText(summe)}, ${klasse}`} offen={offen} setOffen={setOffen}>
       <Auswahlreihe label="Reiseklasse" wert={kabine} optionen={kabinen} setzen={setKabine} />
+      <p className="text-meta text-muted-foreground">{KABINEN_HINWEIS}</p>
       <Zaehler label="Erwachsene" hinweis={nurErwachsene ? undefined : 'Ab 12 Jahren'} wert={wert.erwachsene}
         min={Math.max(1, wert.babys)} max={wert.erwachsene + frei} setzen={erwachsene => setzen({ ...wert, erwachsene })} />
       {nurErwachsene ? null : <>
