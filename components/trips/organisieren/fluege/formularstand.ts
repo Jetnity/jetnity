@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
 import type { Flugstrecke } from '@/lib/trips/organisieren/offen'
 import type { VergleichAngaben } from './Flugvergleich'
@@ -49,15 +49,35 @@ export function formularLesen(reise: string, strecken: Flugstrecke[]): Formulars
   }
 }
 
-export function useFormularstand(id: string, strecke: string, felder: Flugfelder, angaben: VergleichAngaben) {
+export type FormularSicherung = RefObject<(() => boolean) | null>
+
+export function useFormularstand(id: string, strecke: Flugstrecke, felder: Flugfelder, angaben: VergleichAngaben, sicherung: FormularSicherung) {
   const form = useRef<HTMLFormElement>(null)
   const wechsel = useRef(0)
+  // Ein ausdrückliches Neuladen sichert den aktuellen Entwurf auch lange nach dem Widerruf.
+  useImperativeHandle(sicherung, () => () => {
+    if (!form.current) return false
+    const { von, nach, rueckflugAb, art, hin, rueck } = felder
+    const texte = Array.from(form.current.querySelectorAll<HTMLInputElement>('.org-air-input'), e => e.value)
+    const daten: Formularstand = { strecke: strecke.id, von, nach, rueckflugAb, art, hin, rueck, angaben, texte }
+    try {
+      const raw = JSON.stringify({ id, pfad: location.pathname, zeit: Date.now(), daten })
+      if (raw.length > 8192 || !gueltig(daten, [strecke])) return false
+      sessionStorage.setItem(key, raw)
+      return sessionStorage.getItem(key) === raw
+    } catch { return false }
+  }, [id, strecke, felder, angaben])
+
   useLayoutEffect(() => {
     try { sessionStorage.removeItem(key) } catch { /* Eingabe bleibt benutzbar. */ }
     const merken = () => { wechsel.current = Date.now() }
     const einstellungen = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest('[data-cmp-preferences]')) merken()
     }
+    const verlassen = (event: PageTransitionEvent) => {
+      if (!event.persisted && Date.now() - wechsel.current <= frist) sicherung.current?.()
+    }
+    window.addEventListener('pagehide', verlassen, true)
     document.addEventListener('privacybee:consent-changed', merken)
     document.addEventListener('jetnity:cmp-invalidated', merken)
     document.addEventListener('click', einstellungen, true)
@@ -65,20 +85,8 @@ export function useFormularstand(id: string, strecke: string, felder: Flugfelder
       document.removeEventListener('privacybee:consent-changed', merken)
       document.removeEventListener('jetnity:cmp-invalidated', merken)
       document.removeEventListener('click', einstellungen, true)
+      window.removeEventListener('pagehide', verlassen, true)
     }
-  }, [])
-  useLayoutEffect(() => {
-    function sichern(event: PageTransitionEvent) {
-      if (event.persisted || !form.current || Date.now() - wechsel.current > frist) return
-      const { von, nach, rueckflugAb, art, hin, rueck } = felder
-      const texte = Array.from(form.current.querySelectorAll<HTMLInputElement>('.org-air-input'), e => e.value)
-      const daten: Formularstand = { strecke, von, nach, rueckflugAb, art, hin, rueck, angaben, texte }
-      try {
-        sessionStorage.setItem(key, JSON.stringify({ id, pfad: location.pathname, zeit: Date.now(), daten }))
-      } catch { /* Kein Ausweichen auf Cookies oder dauerhafte Speicherung. */ }
-    }
-    window.addEventListener('pagehide', sichern, true)
-    return () => window.removeEventListener('pagehide', sichern, true)
-  }, [id, strecke, felder, angaben])
+  }, [sicherung])
   return form
 }

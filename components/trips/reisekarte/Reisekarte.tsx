@@ -11,6 +11,19 @@ import { istPosition, reiseKarteninhalt, type Position, type Reiseort } from '@/
 import type { Trip } from '@/types/trips'
 import Kartenwege from './Kartenwege'
 
+const KARTENFEHLER = {
+  blockiert: 'Die Karte wurde blockiert. Du kannst ohne Karte weiterplanen.',
+  laden: 'Google Maps ist gerade nicht verfügbar.',
+  zeit: 'Die Karte konnte nicht geladen werden. Bitte versuche es erneut.',
+}
+const KARTEN_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox'
+
+function istKartenrahmen(element: HTMLIFrameElement, adresse: string) {
+  return element.isConnected && element.getAttribute('src') === adresse
+    && element.getAttribute('sandbox') === KARTEN_SANDBOX && !element.hasAttribute('srcdoc')
+    && !element.hidden && element.style.display !== 'none' && element.style.visibility !== 'hidden'
+}
+
 type Suchziel = 'fluege' | 'unterkunft' | 'aktivitaeten'
 type Suchnavigation = (kategorie: Suchziel, etappeId: string) => void
 export const KartensucheKontext = createContext<Suchnavigation | undefined>(undefined)
@@ -74,7 +87,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     return () => observer.disconnect()
   }, [])
   const offen = useSyncExternalStore(beobachteDialog, () => dialog.current?.open === true, () => false)
-  const [fehler, setFehler] = useState('')
+  const [fehler, setFehler] = useState<keyof typeof KARTENFEHLER | null>(null)
   const [abgelaufen, setAbgelaufen] = useState(false)
   const [positionen, setPositionen] = useState<Record<string, Position>>({})
   const [platz, setPlatz] = useState<PlanPlatz | null>(null)
@@ -134,9 +147,11 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   const aktivierbar = Boolean(enabled && !abgelaufen && (pins.length || plan?.setzen))
   const bereich = aktiv && aktivierbar && reise ? JSON.stringify([reise.id, plan ? 'plan' : 'dialog']) : null
   const { signal, zustimmen, widerrufen } = useFunktionszustimmung(bereich)
-  const status = abgelaufen ? 'Das Vorschaufenster ist beendet.' : fehler
-  const granted = !!signal && !status
-  if (!signal && fehler) setFehler('')
+  const status = abgelaufen ? 'Das Vorschaufenster ist beendet.' : fehler && KARTENFEHLER[fehler]
+  const granted = !!signal && !signal.aborted && !status
+  // Die Domainerkennung prüft das rohe src-Attribut. Erst nach der eigenen Kartenwahl auflösen.
+  const kartenUrl = granted ? new URL('/embed/trip-map', window.location.origin).href : undefined
+  if (!signal && fehler) setFehler(null)
   if (!granted && bereit) setBereit(false)
   useLayoutEffect(() => {
     if (fokusAnfordern.current) aktion.current?.focus({ preventScroll: true })
@@ -150,18 +165,19 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     else setAuswahl(id)
   }, [plan, planKontext])
   const post = useCallback((type: string, fields: Record<string, unknown> = {}) => {
-    if (!signal || signal.aborted) return
-    frame.current?.contentWindow?.postMessage({ source: 'jetnity-trip-map-parent', type, ...fields }, '*')
-  }, [signal])
+    const element = frame.current
+    if (!signal || signal.aborted || !element || !kartenUrl || !istKartenrahmen(element, kartenUrl)) return
+    element.contentWindow?.postMessage({ source: 'jetnity-trip-map-parent', type, ...fields }, '*')
+  }, [signal, kartenUrl])
   const context = useCallback((a: Aufruf) => {
     setTag(a.ort ? '' : a.tag ?? '')
     setAuswahl(a.ort?.id ?? '')
     setAufruf(a)
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
-  const stop = useCallback((grund: string) => {
+  const stop = useCallback((grund: keyof typeof KARTENFEHLER) => {
     setBereit(false)
-    setFehler(grund)
+    setFehler(bisher => bisher === 'blockiert' ? bisher : grund)
   }, [])
   useEffect(() => {
     if (expiresAt === null) return
@@ -171,9 +187,10 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   useEffect(() => {
     const receive = (e: MessageEvent) => {
       if (!frame.current || !signal || signal.aborted || e.source !== frame.current.contentWindow || e.origin !== 'null' || e.data?.source !== 'jetnity-trip-map') return
+      if (!kartenUrl || !istKartenrahmen(frame.current, kartenUrl)) return
       switch (e.data.type) {
         case 'frame-ready': setBereit(false); post('init', { stops: pins, setzen: plan?.setzen === true }); break
-        case 'ready': setBereit(true); setFehler(''); break
+        case 'ready': setBereit(true); break
         case 'select': {
           const ort = Number.isInteger(e.data.index) ? orte[e.data.index] : undefined
           if (ort && plan?.setzen && ort.position) plan.onPosition(ort.position)
@@ -191,12 +208,13 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
         }
         case 'position': if (plan?.setzen && istPosition(e.data.position)) plan.onPosition(e.data.position); break
         case 'expired': setAbgelaufen(true); break
-        case 'error': case 'blocked': stop('Google Maps ist gerade nicht verfügbar.'); break
+        case 'blocked': stop('blockiert'); break
+        case 'error': stop('laden'); break
       }
     }
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
-  }, [signal, pins, orte, plan, post, stop, ortWaehlen])
+  }, [signal, kartenUrl, pins, orte, plan, post, stop, ortWaehlen])
   useEffect(() => {
     if (!bereit || !aktiv) return
     post('stops', { stops: pins })
@@ -213,7 +231,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   }, [aktiv, bereit, pins, orte, plan, abschnitte, ortId, mitAnreise, post])
   useEffect(() => {
     if (!granted || bereit) return
-    const timer = window.setTimeout(() => stop('Die Karte konnte nicht geladen werden. Bitte versuche es erneut.'), 30000)
+    const timer = window.setTimeout(() => stop('zeit'), 30000)
     return () => window.clearTimeout(timer)
   }, [granted, bereit, stop])
   // A blocker may replace the frame before it can answer. Never reconstruct
@@ -221,20 +239,22 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   useLayoutEffect(() => {
     const element = frame.current
     const container = element?.parentElement
-    if (!granted || !signal || !element || !container) return
-    const pruefen = () => {
+    if (!kartenUrl || !signal || !element || !container) return
+    const pruefen = (mutationen: MutationRecord[] = []) => {
       if (signal.aborted) return
-      if (element.parentElement !== container || element.getAttribute('src') !== '/embed/trip-map'
-        || element.hasAttribute('srcdoc') || element.hidden || element.style.display === 'none') {
-        stop('Die Karte wurde blockiert. Du kannst ohne Karte weiterplanen.')
+      // Eine zwischenzeitliche Umleitung bleibt auch nach Zurücksetzen im selben Task gesperrt.
+      if (element.parentElement !== container || !istKartenrahmen(element, kartenUrl)
+        || mutationen.some(m => m.attributeName === 'src' || m.attributeName === 'srcdoc'
+          || Array.from(m.removedNodes).includes(element))) {
+        stop('blockiert')
       }
     }
     const beobachter = new MutationObserver(pruefen)
     beobachter.observe(container, { childList: true })
-    beobachter.observe(element, { attributes: true, attributeFilter: ['src', 'srcdoc', 'hidden', 'style'] })
+    beobachter.observe(element, { attributeFilter: ['src', 'srcdoc', 'sandbox', 'hidden', 'style'] })
     pruefen()
     return () => beobachter.disconnect()
-  }, [granted, signal, stop])
+  }, [kartenUrl, signal, stop])
   const gewaehlt = orte.find(o => o.id === ortId)
   const etappe = gewaehlt?.etappeId ?? (reise?.stages.length === 1 ? reise.stages[0].id : undefined)
   const ziel = gewaehlt && gewaehlt.art !== 'Etappe' && gewaehlt.art !== 'Abreise'
@@ -289,7 +309,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
           }}>Kartenzustimmung widerrufen</button>}
           {/* Der Container wird samt einem eventuell fremd ersetzten Rahmen abgebaut. */}
           <div className="rk-canvas" key={granted ? 'karte' : 'hinweis'}>
-          {granted && <iframe title="Interaktive Google-Reisekarte" ref={frame} src="/embed/trip-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin" />}
+          {granted && <iframe title="Interaktive Google-Reisekarte" ref={frame} src={kartenUrl} sandbox={KARTEN_SANDBOX} referrerPolicy="strict-origin" />}
           {!granted && <div className="rk-consent"><MapIcon aria-hidden size={32} />
             {plan && abschnitte.length > 0 && <ul className="rk-vorschau" aria-label="Geplante Abschnitte">
               {abschnitte.filter(s => !aktiveKante || s.aktiv).map((s,i) => <li key={i}>{orte[s.von].name} → {orte[s.nach].name}</li>)}
@@ -304,7 +324,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
               zustimmen()
             }}>Karte laden</button>}
             {bereich && !signal && <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener noreferrer">Datenschutz bei Google</a>}
-            {status && signal && <button className="rk-primary" type="button" onClick={() => setFehler('')}>Erneut laden</button>}
+            {fehler && fehler !== 'blockiert' && signal && <button className="rk-primary" type="button" onClick={() => setFehler(null)}>Erneut laden</button>}
           </div>}
         </div>
         {granted && !bereit && <p role="status">Die Karte wird geladen …</p>}
