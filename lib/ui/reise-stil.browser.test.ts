@@ -242,3 +242,19 @@ test('200 % Schrift: Tag, Einträge und Verschiebe-Vorschau sind ganze Wörter b
     } finally { await page.close() }
   }
 })
+
+test('200 % Schrift: In der Übersicht steht der Text der Schritte unter dem Symbol und nutzt die ganze Karte', { timeout: 60_000 }, async () => {
+  for (const breite of [320, 390]) {
+    const { page } = await oeffnen(breite, { schrift: 32 })
+    try {
+      const schritte = await page.locator('.reise-schritt').evaluateAll((karten) => karten.map((karte) => {
+        const stil = getComputedStyle(karte)
+        const innen = karte.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight)
+        return { anteil: karte.querySelector('h3')!.parentElement!.getBoundingClientRect().width / innen, trennung: getComputedStyle(karte.querySelector('h3')!).hyphens }
+      }))
+      assert.ok(schritte.length > 0)
+      for (const { anteil, trennung } of schritte) assert.ok(anteil > 0.98 && trennung === 'auto', `${breite}: ${anteil} ${trennung}`)
+      assert.equal(await passt(page), true, `${breite}`)
+    } finally { await page.close() }
+  }
+})

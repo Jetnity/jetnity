@@ -48,9 +48,9 @@ Der Eintrag in `ROADMAP.md` fehlt bewusst: [#1440](https://github.com/Jetnity/je
 
 **Absicherung.** Neuer Test bei 320 und 390 px, 200 % Schrift, Übersicht und Reiseplan, mit normaler und breiterer Laufweite: nichts abgeschnitten, Menü per Tastatur öffnen, jeder Eintrag im Fokus sichtbar, Rückfrage beim Löschen, Escape und Fokus zurück auf dem Knopf.
 
-## Tagesansicht bei 200 % Schrift
+## Tagesansicht und Übersicht bei 200 % Schrift
 
-Beim Nachprüfen fiel auf: Titel und Notizen der Einträge liefen bei 320 und 390 px Buchstabe für Buchstabe nach unten, und bei 320 px war «Verschieben» abgeschnitten. Das war schon auf `788b0cb9` so. Uhrzeit, Symbol und «…» stehen dort jetzt über dem Text. Nur CSS im Reiseplan, `PlanEintrag.tsx` bleibt wie in `main`.
+Beim Nachprüfen fiel auf: Titel und Notizen der Einträge liefen bei 320 und 390 px Buchstabe für Buchstabe nach unten, und bei 320 px war «Verschieben» abgeschnitten. Das war schon auf `788b0cb9` so. Uhrzeit, Symbol und «…» stehen dort jetzt über dem Text. In der Übersicht brachen Wörter in Schrittkarten und Überschriften ohne Trennstrich; dort nutzt der Text jetzt die ganze Karte. Nur CSS, `PlanEintrag.tsx` bleibt wie in `main`. Zwei neue Tests sichern beides ab.
 
 ## Abgleich mit main
 

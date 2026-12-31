@@ -713,7 +713,7 @@ Ergänzt 6.33. Regeln für den Inhalt stehen in `components/workspace/reise-rahm
 
 **Route auf dem Handy.** Bis 640 px stehen die Ziele in einer Reihe zum Wischen, damit der Kopf niedrig bleibt. Ist die Titelfläche schmaler als 16 rem, also bei grosser Schrift, brechen sie um: Jeder Ort ist ohne Wischen ganz zu sehen.
 
-**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Zuerst geben Lücken und Innenabstände nach: Sie sind schmal an die Bildschirmbreite gebunden (`min(…rem, …vw)`) und wachsen nicht mit der Schrift. Das gilt auch für das geöffnete Menü «Reiseoptionen». Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite. Unter 13 rem Planbreite steht das Symbol der Zeitachse über dem Text statt daneben, damit ganze Wörter in die Zeile passen. In der Tagesansicht gilt dasselbe für Uhrzeit, Symbol und «…»-Knopf.
+**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Zuerst geben Lücken und Innenabstände nach: Sie sind schmal an die Bildschirmbreite gebunden (`min(…rem, …vw)`) und wachsen nicht mit der Schrift. Das gilt auch für das geöffnete Menü «Reiseoptionen». Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite. Unter 13 rem Planbreite steht das Symbol der Zeitachse über dem Text statt daneben, damit ganze Wörter in die Zeile passen. In der Tagesansicht gilt dasselbe für Uhrzeit, Symbol und «…»-Knopf. In der Übersicht steht das Symbol eines Schritts dann über seinem Text, und lange Wörter trennen sich mit Trennstrich.
 
 ## 7. Responsive-Regeln
 

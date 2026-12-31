@@ -142,6 +142,12 @@ html:has([data-reise-stil]) { scroll-padding-top: calc(var(--jet-header-h) + env
 .workspace-content [data-reise-stil] :is(.reise-schritt-wahl, .reise-schritt-wahl button) { min-width: 0; max-width: 100%; }
 .workspace-content [data-reise-stil] .reise-schritt-wahl button { height: auto; white-space: normal; overflow-wrap: anywhere; }
 @container reiseuebersicht (max-width: 16rem) { [data-reise-stil] .reise-schritt-wahl { grid-column: 1 / -1; } }
+@container reiseuebersicht (max-width: 13rem) {
+  [data-reise-stil] [data-workspace-overview] * { hyphens: auto; }
+  [data-reise-stil] .reise-bereich-knopf { gap: 8px; }
+  [data-reise-stil] .reise-schritt { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .workspace-content [data-reise-stil] .reise-schritt-wahl button { padding-inline: 14px; }
+}
 @container reiseuebersicht (min-width: 34rem) {
   [data-reise-stil] .reise-schritt { grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, auto); align-items: center; }
   [data-reise-stil] .reise-schritt-wahl { grid-column-start: 3; flex-direction: row-reverse; }
