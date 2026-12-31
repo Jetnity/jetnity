@@ -86,7 +86,15 @@ function vorbereiten(basis: Trip, tagId: string, folge: readonly string[], seed:
   const ziel = bedeutung(vorschau)
   let versucht = false
 
-  async function ausfuehren(zugriff: Reisezugriff): Promise<Ergebnis> {
+  let laufend: Promise<Ergebnis> | null = null
+  function ausfuehren(zugriff: Reisezugriff): Promise<Ergebnis> {
+    // Vor dem ersten asynchronen Hash binden. Zwei Klicks erhalten dasselbe
+    // bestätigte Resultat, auch wenn die Hashes in anderer Reihenfolge enden.
+    laufend ??= pruefenUndSchreiben(zugriff).finally(() => { laufend = null })
+    return laufend
+  }
+
+  async function pruefenUndSchreiben(zugriff: Reisezugriff): Promise<Ergebnis> {
     const [standHash, vorher, nachher] = await Promise.all([stand, ursprung, ziel].map(fingerprint))
     const wunsch = { tripId, tagId, ids: [...ids], basisRevision, seed, zurueck, standHash, vorher, nachher }
     const mutationId = await kennung(wunsch)

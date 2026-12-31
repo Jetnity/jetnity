@@ -115,7 +115,8 @@ test('Eine Bestätigung bei Doppelklick, unabhängiger Readback, nur eine bestä
   const ids = [...neu]
   const auftrag = ordnungsauftrag(basis, tag, ids)!
   ids.reverse()
-  const [ergebnis] = await Promise.all([auftrag.ausfuehren(port.zugriff), auftrag.ausfuehren(port.zugriff)])
+  const [ergebnis, zweiterKlick] = await Promise.all([auftrag.ausfuehren(port.zugriff), auftrag.ausfuehren(port.zugriff)])
+  assert.equal(zweiterKlick, ergebnis)
   assert.equal(port.anzahl(), 1)
   assert.ok(ergebnis.ok && ergebnis.ruecknahme)
   assert.deepEqual(anzeige(ergebnis.reise), neu)
