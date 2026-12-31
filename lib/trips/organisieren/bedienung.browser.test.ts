@@ -1,3 +1,4 @@
+import { isolierteAnbieter } from '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-browser'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -31,11 +32,16 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich] = await Promise.all([
-    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
+  const [css, ohneRahmen, vergleich, unterkunft] = await Promise.all([
+    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe]),
+    // Nur die positive Adressprobe braucht die isolierte Stay22-Freigabe.
+    bundeln(false, undefined, [kontoAttrappe, isolierteAnbieter]),
   ])
   const seite = (js: string, schrift: number) => dokument(`${css}\nhtml{font-size:${schrift}% !important}`, js)
-  server = await werkbankServer(url => seite(url.searchParams.get('test-rahmen') === '1' ? vergleich : booking, url.searchParams.get('test-schrift') === '200' ? 200 : 100))
+  server = await werkbankServer(({ searchParams }) => {
+    const js = searchParams.has('test-unterkunft') ? unterkunft : searchParams.get('test-rahmen') === '1' ? vergleich : ohneRahmen
+    return seite(js, searchParams.get('test-schrift') === '200' ? 200 : 100)
+  })
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
 }, { timeout: 120_000 })
 after(async () => {
@@ -45,7 +51,7 @@ after(async () => {
 
 const suchbereich = (page: Page, key: Kategorie) => page.locator(`[data-organisieren-suche="${key}"]`)
 
-async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; schrift?: number; rahmen?: boolean; reisende?: number } = {}) {
+async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; schrift?: number; rahmen?: boolean; unterkunft?: boolean; reisende?: number } = {}) {
   const context = await browser[name]!.newContext({ viewport: { width: opt.breite ?? 1280, height: opt.hoehe ?? 960 }, locale: 'de-CH' })
   /** Alles, was den Rechner verlassen hätte. Es wird hier beantwortet, nicht weitergereicht. */
   const abgefangen: URL[] = [], fehler: string[] = []
@@ -76,7 +82,7 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
   await prepareTestBanner(page, server.origin)
-  await page.goto(`${testOrigin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-schrift=${opt.schrift ?? 100}&test-rahmen=${opt.rahmen ? 1 : 0}`)
+  await page.goto(`${testOrigin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-schrift=${opt.schrift ?? 100}&test-rahmen=${opt.rahmen ? 1 : 0}${opt.unterkunft ? '&test-unterkunft=1' : ''}`)
   await suchbereich(page, 'fluege').locator('.sl').waitFor()
   await page.evaluate(() => {
     ;(window as unknown as { __name?: (ziel: unknown) => unknown }).__name ||= ziel => ziel
@@ -344,7 +350,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
     })
 
     test(`${name}: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse`, async () => {
-      const { context, page, abgefangen, fehler } = await oeffnen(name)
+      const { context, page, abgefangen, fehler } = await oeffnen(name, { unterkunft: true })
       try {
         await reiter(page, 'unterkunft')
         const suche = suchbereich(page, 'unterkunft'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche'), los = suche.locator('button[type="submit"]')
@@ -428,22 +434,21 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
     })
 
     test(`${name}: Flüge übergeben Erwachsene, Kinder, Babys und Klasse unverändert`, async () => {
-      const booking = await oeffnen(name)
+      const ohneRahmen = await oeffnen(name)
       try {
-        const { page } = booking, suche = suchbereich(page, 'fluege'), fenster = suche.locator('.sl-flaeche')
-        const ziel = async () => new URL(await suche.locator('input[name="url"]').inputValue()).searchParams
-        await suche.locator('input[name="url"]').waitFor({ state: 'attached' })
+        const { page } = ohneRahmen, suche = suchbereich(page, 'fluege'), fenster = suche.locator('.sl-flaeche')
         await suche.locator('.sl-ausloeser').click()
-        assert.deepEqual(await stand(fenster), ['2'], 'Vorschlag aus der Personenzahl der Reise; keine erfundene Aufteilung')
-        assert.equal((await ziel()).get('adults'), '2')
+        assert.deepEqual(await stand(fenster), ['2', '0', '0'])
         await druecken(fenster, 'Erwachsene hinzufügen', 10)
-        assert.deepEqual([await stand(fenster), (await ziel()).get('adults')], [['9'], '9'])
+        assert.deepEqual(await stand(fenster), ['9', '0', '0'])
         await druecken(fenster, 'Erwachsene verringern', 12)
         await taste(fenster, 'Business').click()
-        const q = await ziel()
-        assert.deepEqual([await stand(fenster), q.get('adults'), q.get('cabinClass')], [['1'], '1', 'BUSINESS'])
-        assert.deepEqual([booking.fehler, booking.abgefangen], [[], []])
-      } finally { await booking.context.close() }
+        assert.deepEqual(await stand(fenster), ['1', '0', '0'])
+        await taste(fenster, 'Übernehmen').click()
+        assert.match(await suche.locator('.sl-ausloeser').innerText(), /Business/)
+        assert.equal(await suche.locator('input[name="url"], form[action], iframe').count(), 0)
+        assert.deepEqual([ohneRahmen.fehler, ohneRahmen.abgefangen], [[], []])
+      } finally { await ohneRahmen.context.close() }
 
       const vergleich = await oeffnen(name, { rahmen: true })
       try {

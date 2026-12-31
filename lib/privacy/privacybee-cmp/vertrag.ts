@@ -17,11 +17,11 @@ export const CMP_KILL_SWITCH_AUS = PRIVACYBEE_KILL_SWITCH_AUS
 
 export const CMP_PREFERENCES_CLASS = 'privacybee-display-preferences'
 
-/** Banner only. Requires independent D0 account evidence and a separate release decision. */
-export const CMP_BANNER_RELEASE_AUTHORIZED = false as const
+/** Coordinated banner release. The licensed host and kill switch remain mandatory. */
+export const CMP_BANNER_RELEASE_AUTHORIZED = true as const
 
-/** Dedicated S2 release. False until a later reviewed package changes this source constant. */
-export const CMP_RELEASE_AUTHORIZED = false as const
+/** Shared CMP read gate. Each consumer needs its own release. */
+export const CMP_RELEASE_AUTHORIZED = true as const
 
 export const CMP_CATEGORIES = [
   'SECURITY_STORAGE',

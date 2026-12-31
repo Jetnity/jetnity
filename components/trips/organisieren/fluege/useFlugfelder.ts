@@ -1,8 +1,6 @@
 'use client'
-
 import { useId, useState } from 'react'
 import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
-import type { Flugart } from '@/lib/trips/organisieren/booking-flug'
 import { vorgeschlagenerFlughafen } from '@/lib/trips/organisieren/katalog'
 import type { Flugende, Flugstrecke } from '@/lib/trips/organisieren/offen'
 import { landDesFlugendes } from './landesflughaefen'
@@ -39,7 +37,7 @@ export function useFlugfelder(strecke: Flugstrecke, wahl: Flughafenwahl, geaende
   const von = useFlugende(strecke.von, wahl)
   const nach = useFlugende(strecke.nach, wahl)
   const rueckflugAb = useFlugende(strecke.rueckflugAb, wahl)
-  const [art, setArt] = useState<Flugart>(strecke.art)
+  const [art, setArt] = useState<Flugstrecke['art']>(strecke.art)
   const [termine, setTermine] = useState({ hin: strecke.hin, rueck: strecke.rueck })
   const feld = (name: 'von' | 'nach' | 'rueckflugAb', label: string, ende: Flugende, stand: ReturnType<typeof useFlugende>) => ({
     id: `${id}-${name}`, label, wert: stand.wert, optionen: stand.optionen, hinweis: stand.hinweis,

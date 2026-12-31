@@ -45,7 +45,7 @@ test('#1087 widget script/iframe remains fail-closed without separated optional 
   const { VENDOR_SCRIPT_EXECUTION_AUTHORIZED } = await import('@/lib/privacy/widget-consent/vertrag')
   const { PRODUCTION_POLICY_TABLE } = await import('@/lib/privacy/privacybee-cmp/produktionspolitik')
   const { discoverCarsWidgetFreigegeben, discoverCarsWidgetLaden } = await import('@/lib/providers/discovercars/widget/renderer')
-  assert.equal(CMP_RELEASE_AUTHORIZED, false)
+  assert.equal(CMP_RELEASE_AUTHORIZED, true)
   assert.equal(VENDOR_SCRIPT_EXECUTION_AUTHORIZED, false)
   assert.equal(PRODUCTION_POLICY_TABLE.discovercars, null)
   assert.deepEqual(PRODUCTION_POLICY_TABLE.twelvego.requiredOptional, ['ANALYTICS_STORAGE'])

@@ -1,3 +1,4 @@
+import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import type { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
 
@@ -17,6 +18,7 @@ import {
 } from '@/lib/seo/final-homepage'
 import { kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
 import { HERO_ZIEL_ID, TEILENBILD } from '@/lib/seo/startseitenbild'
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import { seitenfotos } from '@/lib/travel-images/seiten'
 
 const homepageMeta = finalHomepageMetadaten(kanonischeUrl('/'))
@@ -49,7 +51,7 @@ export default async function HomePage() {
   const inspiration = await publicInspiration()
   // Unsplash-Fotos für Hero (zweites geeignetes Foto von Bali, damit es nicht dasselbe wie die Karte ist) und Karten.
   // Ohne Zugang (Production) bleibt die Seite statisch und zeigt still das neutrale Jetnity-Motiv.
-  const fotos = await seitenfotos([
+  const fotos = ohneServerfreigabe('unsplash') ? new Map<string, UnsplashFoto>() : await seitenfotos([
     { schluessel: 'hero', place: HERO_ZIEL_ID, nr: 1 },
     ...inspiration.ziele.map((ziel) => ({ schluessel: ziel.zielId, place: ziel.zielId })),
   ])

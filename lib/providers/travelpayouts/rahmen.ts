@@ -1,4 +1,4 @@
-import { subscribeBannerSignals, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { subscribeBannerSignals, flightCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import { FLUG_INLINE_P2_RELEASE_AUTHORIZED } from './freigabe'
 import { flugWidgetOrigin } from './suche'
@@ -19,8 +19,8 @@ const HOEHE_WARTE_MS = 8000
  * Travelpayouts embedding is fail-closed. The independent flight release
  * `FLUG_INLINE_P2_RELEASE_AUTHORIZED` must be true, and only a currently valid
  * explicit CMP read may allow the frame. Missing, malformed, inconsistent or
- * revoked CMP state blocks. Purpose mapping stays open for
- * TRAVELPAYOUTS-RELEASE-D0; until then every optional refusal is honored.
+ * revoked CMP state blocks. The coordinated release requires all five
+ * optional categories. A partial grant never permits the flight frame.
  * The shared CMP gate owns the licensed host and script lifecycle. The
  * independent flight release has no client-side override.
  */
@@ -38,7 +38,7 @@ function flugReleaseErlaubt(): boolean {
 }
 
 function erlaubt(): boolean {
-  return flugReleaseErlaubt() && flugDatenschutzErlaubt(widgetCmpApi())
+  return flugReleaseErlaubt() && flugDatenschutzErlaubt(flightCmpApi())
 }
 
 function objektDaten(data: unknown): data is Record<string, unknown> {

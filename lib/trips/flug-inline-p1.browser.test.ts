@@ -32,10 +32,10 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich] = await Promise.all([
+  const [css, ohneRahmen, vergleich] = await Promise.all([
     projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
   ])
-  server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking))
+  server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : ohneRahmen))
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
 }, { timeout: 120_000 })
 after(async () => {
@@ -413,7 +413,21 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       const fehlerfall = await oeffnen(name, { rahmen: true, modus: 'fehler' })
       try {
         const suche = suchbereich(fehlerfall.page, 'fluege')
-        await ladenAusloesen(fehlerfall.page, () => suche.locator('button.org-go').click())
+        // The failure fixture removes the frame again after 40 ms. Observe
+        // the actual child navigation before clicking, even if React has
+        // already removed both the loader and frame when click() resolves.
+        await Promise.all([
+          fehlerfall.page.waitForEvent('framenavigated', {
+            timeout: 30_000,
+            predicate: frame => {
+              if (frame.parentFrame() !== fehlerfall.page.mainFrame()) return false
+              const url = new URL(frame.url())
+              return url.origin === ANBIETER_RAHMEN && !!url.searchParams.get('flightSearch')
+            },
+          }),
+          suche.locator('button.org-go').click(),
+        ])
+        assert.equal(fehlerfall.abgefangen.length, 1)
         await suche.getByRole('status').filter({ hasText: 'konnte nicht geöffnet werden' }).waitFor()
         assert.equal(await suche.locator('iframe.flug-frame').count(), 0, 'Fehler entfernt den Rahmen')
         fehlerfall.steuerung.modus = 'bereit'
@@ -458,16 +472,17 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       } finally { await context.close() }
     })
 
-    test(`${name}: Booking-Fallback ohne Anbieterrahmen, Datenschutzsperre und Widerruf`, async () => {
-      const booking = await oeffnen(name, { rahmen: false })
+    test(`${name}: Native Eingabe ohne Anbieterrahmen, Datenschutzsperre und Widerruf`, async () => {
+      const ohneRahmen = await oeffnen(name, { rahmen: false })
       try {
-        const suche = suchbereich(booking.page, 'fluege')
-        await hinweisPruefen(booking.page, 'fluege', `${name}-booking`)
-        assert.equal(await suche.getByRole('button', { name: 'Auf Booking.com suchen, neuer Tab' }).isVisible(), true)
-        assert.equal(await booking.page.locator('iframe.flug-frame').count(), 0)
-        assert.deepEqual(booking.abgefangen.map(String), [])
-        assert.deepEqual(booking.fehler, [])
-      } finally { await booking.context.close() }
+        const suche = suchbereich(ohneRahmen.page, 'fluege')
+        await hinweisPruefen(ohneRahmen.page, 'fluege', `${name}-ohneRahmen`)
+        assert.equal(await suche.getByRole('button', { name: 'Suchen', exact: true }).isVisible(), true)
+        assert.equal(await suche.locator('form[action], input[name="url"], a[target="_blank"][rel~="sponsored"]').count(), 0)
+        assert.equal(await ohneRahmen.page.locator('iframe.flug-frame').count(), 0)
+        assert.deepEqual(ohneRahmen.abgefangen.map(String), [])
+        assert.deepEqual(ohneRahmen.fehler, [])
+      } finally { await ohneRahmen.context.close() }
 
       const gesperrt = await oeffnen(name, { rahmen: true, cmp: 'deny' })
       try {

@@ -1,4 +1,5 @@
 'use client'
+import { zweckErfuellt } from '@/lib/privacy/privacybee-cmp/dienste'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { providerCmpApi, subscribeBannerSignals } from '@/lib/privacy/privacybee-cmp/bootstrap'
@@ -10,7 +11,7 @@ function erlaubt() {
   try {
     if (!CMP_BANNER_RELEASE_AUTHORIZED || !CMP_RELEASE_AUTHORIZED) return false
     const s = readCmpApi(providerCmpApi())
-    return s.status === 'explicit' && s.optionalSatisfied
+    return zweckErfuellt('openStreetMap', s)
   } catch {
     return false
   }
@@ -123,7 +124,7 @@ export default function Streckenkarte({ von, nach, anzeige }: { von: Ort; nach: 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 px-4 py-2 sm:px-6">
         <p className="min-w-0 py-2 text-meta text-muted-foreground">
           {mitKarte ? 'Die gestrichelte Linie zeigt die Luftlinie.'
-            : anzeigen ? 'Für diese Strecke fehlen die Kartendaten.' : 'Externe Karten sind in deinen Datenschutzeinstellungen ausgeschaltet.'}
+            : anzeigen ? 'Für diese Strecke fehlen die Kartendaten.' : 'Die externe Streckenkarte ist derzeit nicht verfügbar.'}
         </p>
         <a href={route.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground">
           Route in Google Maps <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span>

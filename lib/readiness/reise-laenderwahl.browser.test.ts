@@ -99,3 +99,51 @@ test('Nach Escape funktionieren Tab, Shift+Tab und erneutes Öffnen ohne Umweg',
   await knopf('Portugal entfernen').press('Enter')
   assert.equal(await aktiv('Anderes Land'), true)
 })
+
+test('Passauswahl: vor der verzögerten Radix-Rückgabe erneut mit Enter öffnen und Japan hinzufügen', async t => {
+  const { page, knopf, aktiv } = await formular(t)
+  await knopf('Pass Kroatien entfernen').click()
+  const trigger = knopf('Weiteren Pass hinzufügen')
+  const feld = page.getByRole('combobox', { name: 'Passland suchen' })
+  await trigger.click()
+  await feld.fill('Kroatien')
+  const option = page.getByRole('option', { name: /Kroatien/ })
+  await option.scrollIntoViewIfNeeded()
+  const box = await option.boundingBox()
+  assert.ok(box)
+
+  // Die beiden echten Aktionen vor den nächsten Timer legen. Radix führt den
+  // Fokus-Callback des alten Dialogs erst im darauf folgenden Task aus.
+  const zeit = new Date('2026-12-30T12:00:00Z')
+  await page.clock.install({ time: zeit })
+  await page.clock.pauseAt(new Date(zeit.getTime() + 1000))
+  await feld.evaluate(el => {
+    el.closest('[role=dialog]')!.addEventListener('focusScope.autoFocusOnUnmount', () => {
+      document.body.dataset.alterDialogAbgebaut = 'ja'
+    }, { once: true })
+  })
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  assert.equal(await page.locator('[data-pass="HR"]').count(), 1)
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+  const zustand = () => trigger.evaluate(el => ({
+    offen: el.getAttribute('aria-expanded'),
+    felder: document.querySelectorAll('[aria-label="Passland suchen"][role=combobox]').length,
+    fokus: document.activeElement === el ? 'Auslöser' : document.activeElement?.getAttribute('aria-label'),
+  }))
+  t.diagnostic('Nach der Auswahl ' + JSON.stringify(await zustand()))
+  await trigger.press('Enter')
+  assert.equal(await feld.evaluate(el => el === document.activeElement), true)
+  t.diagnostic('Nach Enter ' + JSON.stringify(await zustand()))
+  assert.equal(await page.locator('body').getAttribute('data-alter-dialog-abgebaut'), null)
+  await page.clock.runFor(1)
+  assert.equal(await page.locator('body').getAttribute('data-alter-dialog-abgebaut'), 'ja')
+  t.diagnostic('Nach dem alten Radix-Callback ' + JSON.stringify(await zustand()))
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
+  assert.equal(await feld.evaluate(el => el === document.activeElement), true)
+  await page.clock.resume()
+  await feld.fill('Japan')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.locator('[data-pass="JP"]').count(), 1)
+  await knopf('Pass Japan entfernen').press('Enter')
+  assert.equal(await aktiv('Weiteren Pass hinzufügen'), true)
+})

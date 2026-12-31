@@ -5,17 +5,19 @@ import { CMP_BANNER_RELEASE_AUTHORIZED, CMP_BANNER_SRC, CMP_RELEASE_AUTHORIZED }
 import { cmpProductionBannerAllowed, killSwitchDeniesCmp, planBannerInsert, serverReleaseAllowsCmp } from '@/lib/privacy/privacybee-cmp/freigabe'
 
 describe('cmp freigabe', () => {
-  test('die Produktionsfreigabe bleibt falsch, auch auf jetnity.com ohne Kill-Switch', () => {
-    assert.equal(CMP_BANNER_RELEASE_AUTHORIZED, false)
-    assert.equal(CMP_RELEASE_AUTHORIZED, false)
-    assert.equal(cmpProductionBannerAllowed({ hostname: 'jetnity.com', killSwitch: null }), false)
-    assert.equal(cmpProductionBannerAllowed({ hostname: 'jetnity.com', killSwitch: undefined }), false)
-    assert.equal(cmpProductionBannerAllowed({ hostname: 'JETNITY.COM' }), false)
+  test('Banner und CMP sind für den Lizenzhost freigegeben', () => {
+    assert.equal(CMP_BANNER_RELEASE_AUTHORIZED, true)
+    assert.equal(CMP_RELEASE_AUTHORIZED, true)
+    assert.equal(cmpProductionBannerAllowed({ hostname: 'jetnity.com', killSwitch: null }), true)
+    assert.equal(cmpProductionBannerAllowed({ hostname: 'jetnity.com', killSwitch: undefined }), true)
+    assert.equal(cmpProductionBannerAllowed({ hostname: 'JETNITY.COM' }), true)
   })
 
   test('Serverfreigabe prüft Release und Kill-Switch und keinen Host', () => {
-    assert.equal(serverReleaseAllowsCmp(undefined), false)
-    assert.equal(serverReleaseAllowsCmp(null), false)
+    assert.equal(serverReleaseAllowsCmp(undefined), true)
+    assert.equal(serverReleaseAllowsCmp(null), true)
+    assert.equal(serverReleaseAllowsCmp(null, false), false)
+    assert.equal(cmpProductionBannerAllowed({ hostname: 'jetnity.com', killSwitch: 'aus' }), false)
     assert.equal(serverReleaseAllowsCmp('aus', true), false)
     assert.equal(serverReleaseAllowsCmp(' aus ', true), false)
     assert.equal(serverReleaseAllowsCmp(undefined, true), true)

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import type { TripStage } from '@/types/trips'
 import {
-  BOOKING_HOTEL_PARTNERLINK,
-  bookingHotelSuche,
   etappenZiel,
   vorgeschlagenerFlughafen,
 } from './katalog'
@@ -36,38 +35,8 @@ describe('Etappenziele, Flughafenwahl und Hotelübergabe', () => {
     assert.equal(vorgeschlagenerFlughafen(letzte.placeId, letzte.name, letzte)?.iata, 'HKT')
     assert.equal(vorgeschlagenerFlughafen(null, 'Unbekannt'), null)
   })
-  it('übergibt Reiseziel, Belegung und Termine an die weltweite Booking.com-Suche', () => {
-    assert.equal(BOOKING_HOTEL_PARTNERLINK, 'https://www.anrdoezrs.net/click-101919996-14082404')
-    const daten = { anreise: '2090-11-15', abreise: '2090-11-21', gaeste: 3, zimmer: 2, waehrung: 'CHF' }
-    const suche = bookingHotelSuche({ name: 'Paris', countryCode: 'FR' }, daten)
-    assert.ok('ziel' in suche)
-    const ziel = new URL(suche.ziel)
-    assert.equal(ziel.origin + ziel.pathname, 'https://www.booking.com/searchresults.de.html')
-    assert.deepEqual(Object.fromEntries(ziel.searchParams), {
-      ss: 'Paris, Frankreich',
-      checkin: daten.anreise,
-      checkout: daten.abreise,
-      group_adults: '3',
-      no_rooms: '2',
-      group_children: '0',
-      selected_currency: 'CHF',
-    })
-    const offen = bookingHotelSuche(
-      { name: 'Ko Chang', countryCode: null },
-      { ...daten, anreise: '', abreise: '' },
-    )
-    assert.ok('ziel' in offen)
-    assert.equal(new URL(offen.ziel).searchParams.get('ss'), 'Ko Chang')
-    assert.equal(new URL(offen.ziel).searchParams.has('checkin'), false)
-    assert.equal(new URL(offen.ziel).searchParams.has('checkout'), false)
-    for (const [anreise, abreise] of [
-      ['2090-02-30', '2090-03-04'],
-      ['', '2090-11-21'],
-      ['2090-11-15', ''],
-      ['2010-11-15', '2010-11-21'],
-      ['2090-11-15', '2090-11-15'],
-    ]) {
-      assert.ok('fehler' in bookingHotelSuche(etappe, { ...daten, anreise, abreise }))
-    }
+  it('enthält keinen Unterkunfts-Deep-Link oder Partnerparameter mehr', () => {
+    const quelle = readFileSync('lib/trips/organisieren/katalog.ts', 'utf8')
+    assert.doesNotMatch(quelle, /booking|anrdoezrs|dpbolvw|101919996|14082404|searchresults|group_adults/i)
   })
 })
