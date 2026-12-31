@@ -94,6 +94,8 @@
 .workspace-content [data-reise-stil] [data-workspace-overview] :is(section, article, div).rounded-card.border:not(.border-dashed) { border-color: transparent; }
 .workspace-content [data-reise-stil] [data-workspace-overview] h2 { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
 .workspace-content [data-reise-stil] [data-workspace-attention] > .rounded-card.border { border-width: 0; }
+/* Eine getönte Fusszeile verschwämme ohne Rand mit dem Seitengrund. */
+.workspace-content [data-reise-stil] [data-reiseschritte-fertig] { background-color: transparent; }
 [data-reise-stil] :is(.et-panel, .et-map) { border-color: transparent; }
 /* Ohne Rand braucht der Inhalt auch schmal Abstand zur Kante; bei sehr grosser Schrift zählt jeder Pixel. */
 @container reiseplan (min-width: 20.01rem) { [data-reise-stil="plan"] .et-panel { padding: .75rem; } }
