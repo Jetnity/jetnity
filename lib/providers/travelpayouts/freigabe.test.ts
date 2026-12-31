@@ -107,10 +107,10 @@ function rahmenStand(t: { after: (fn: () => void) => void }, api: unknown) {
 }
 
 describe('TRAVELPAYOUTS-CONSENT-P1-R1 Flugfreigabe', () => {
-  test('R101/R107: unabhängige Flugfreigabe und globale CMP-Sperre bleiben falsch', () => {
-    assert.equal(FLUG_INLINE_P2_RELEASE_AUTHORIZED, false)
-    assert.equal(CMP_RELEASE_AUTHORIZED, false)
-    assert.equal(serverReleaseAllowsCmp(undefined), false)
+  test('R101/R107: Flug und CMP mit unveränderten Pflichtkategorien freigegeben', () => {
+    assert.equal(FLUG_INLINE_P2_RELEASE_AUTHORIZED, true)
+    assert.equal(CMP_RELEASE_AUTHORIZED, true)
+    assert.equal(serverReleaseAllowsCmp(undefined), true)
     assert.equal(killSwitchDeniesCmp('aus'), true)
     assert.deepEqual([...CMP_CATEGORIES], [
       'SECURITY_STORAGE',
@@ -124,9 +124,9 @@ describe('TRAVELPAYOUTS-CONSENT-P1-R1 Flugfreigabe', () => {
     const freigabe = quelle('lib/providers/travelpayouts/freigabe.ts')
     const rahmen = quelle('lib/providers/travelpayouts/rahmen.ts')
     const vertrag = quelle('lib/privacy/privacybee-cmp/vertrag.ts')
-    assert.match(freigabe, /export const FLUG_INLINE_P2_RELEASE_AUTHORIZED = false as const/)
+    assert.match(freigabe, /export const FLUG_INLINE_P2_RELEASE_AUTHORIZED = true as const/)
     assert.match(rahmen, /FLUG_INLINE_P2_RELEASE_AUTHORIZED/)
-    assert.match(vertrag, /export const CMP_RELEASE_AUTHORIZED = false as const/)
+    assert.match(vertrag, /export const CMP_RELEASE_AUTHORIZED = true as const/)
     assert.equal(freigabe.includes('process.env'), false)
     assert.equal(freigabe.includes('NEXT_PUBLIC'), false)
     assert.equal(rahmen.includes('location.search'), false)
@@ -136,9 +136,16 @@ describe('TRAVELPAYOUTS-CONSENT-P1-R1 Flugfreigabe', () => {
     assert.equal(rahmen.includes('NEXT_PUBLIC_FLUG'), false)
   })
 
-  test('R103/R106: gültige CMP öffnet den normalen Release-Pfad nicht', t => {
+  test('R103/R106: explizite Zustimmung öffnet den Flugrahmen einmal', t => {
     assert.equal(flugDatenschutzErlaubt(cmp(true)), true)
     const stand = rahmenStand(t, cmp(true))
+    assert.equal(stand.erzeugt(), 1)
+    assert.equal(stand.vorhanden(), true)
+    stand.stop()
+  })
+
+  test('Query und Storage überstimmen keine Ablehnung', t => {
+    const stand = rahmenStand(t, cmp(false))
     assert.equal(stand.erzeugt(), 0)
     assert.equal(stand.vorhanden(), false)
     assert.equal(stand.src(), '')

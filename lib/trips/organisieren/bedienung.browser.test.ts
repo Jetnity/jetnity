@@ -1,3 +1,4 @@
+import { isolierteAnbieter } from '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-browser'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,7 +8,6 @@ import type { Browser, Locator, Page } from 'playwright'
 
 import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SPEICHER, werkbankServer, type Motor } from '@/lib/trips/organisieren/browser-werkbank'
-import { leistenPruefen } from '@/lib/ui/reise-leisten.browser'
 import { kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 import { ANBIETER_RAHMEN, bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 
@@ -31,11 +31,16 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich] = await Promise.all([
-    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
+  const [css, ohneRahmen, vergleich, unterkunft] = await Promise.all([
+    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe]),
+    // Nur die positive Adressprobe braucht die isolierte Stay22-Freigabe.
+    bundeln(false, undefined, [kontoAttrappe, isolierteAnbieter]),
   ])
   const seite = (js: string, schrift: number) => dokument(`${css}\nhtml{font-size:${schrift}% !important}`, js)
-  server = await werkbankServer(url => seite(url.searchParams.get('test-rahmen') === '1' ? vergleich : booking, url.searchParams.get('test-schrift') === '200' ? 200 : 100))
+  server = await werkbankServer(({ searchParams }) => {
+    const js = searchParams.has('test-unterkunft') ? unterkunft : searchParams.get('test-rahmen') === '1' ? vergleich : ohneRahmen
+    return seite(js, searchParams.get('test-schrift') === '200' ? 200 : 100)
+  })
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
 }, { timeout: 120_000 })
 after(async () => {
@@ -45,7 +50,7 @@ after(async () => {
 
 const suchbereich = (page: Page, key: Kategorie) => page.locator(`[data-organisieren-suche="${key}"]`)
 
-async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; schrift?: number; rahmen?: boolean; reisende?: number } = {}) {
+async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; schrift?: number; rahmen?: boolean; unterkunft?: boolean; reisende?: number } = {}) {
   const context = await browser[name]!.newContext({ viewport: { width: opt.breite ?? 1280, height: opt.hoehe ?? 960 }, locale: 'de-CH' })
   /** Alles, was den Rechner verlassen hätte. Es wird hier beantwortet, nicht weitergereicht. */
   const abgefangen: URL[] = [], fehler: string[] = []
@@ -76,7 +81,7 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
   await prepareTestBanner(page, server.origin)
-  await page.goto(`${testOrigin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-schrift=${opt.schrift ?? 100}&test-rahmen=${opt.rahmen ? 1 : 0}`)
+  await page.goto(`${testOrigin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-schrift=${opt.schrift ?? 100}&test-rahmen=${opt.rahmen ? 1 : 0}${opt.unterkunft ? '&test-unterkunft=1' : ''}`)
   await suchbereich(page, 'fluege').locator('.sl').waitFor()
   await page.evaluate(() => {
     ;(window as unknown as { __name?: (ziel: unknown) => unknown }).__name ||= ziel => ziel
@@ -107,20 +112,14 @@ async function ruhig(page: Page) {
 
 /** Überlauf, Trefferflächen, Schriftgrössen und abgeschnittener Text in der Suche samt offenem Fenster. */
 async function messen(page: Page, key: Kategorie, kontext: string) {
-  const suche = suchbereich(page, key)
-  // Auch Flugart und geplante Strecken ausserhalb von .sl bis zu beiden Rändern durchscrollen.
-  await leistenPruefen(suche)
-  const messung = await suche.evaluate(root => {
+  const messung = await suchbereich(page, key).evaluate(root => {
     const fehler: string[] = []
     const kurz = (el: Element) => `${el.tagName.toLowerCase()} «${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 50)}»`
     for (const el of root.querySelectorAll<HTMLElement>('.sl, .sl *')) {
       if (el.closest('svg,option')) continue
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden') continue
-      // Nur die zuvor einzeln geprüften Tasten dürfen initial ausserhalb des Fensters liegen.
-      const leiste = el.matches('.trip-chips > button, .trip-segments > button') ? el.parentElement : null
-      const scrollt = leiste && getComputedStyle(leiste).overflowX === 'auto' && leiste.scrollWidth > leiste.clientWidth
-      if (!scrollt && (r.left < -0.5 || r.right > innerWidth + 0.5)) fehler.push(`ausserhalb: ${kurz(el)}`)
+      if (r.left < -0.5 || r.right > innerWidth + 0.5) fehler.push(`ausserhalb: ${kurz(el)}`)
       if (el.matches('button,select,input:not([type=hidden],[type=checkbox])') && (r.width < 43.99 || r.height < 43.99)) {
         // Ein Feld ohne eigenen Rahmen gehört zur Fläche seines `.org-field`.
         const flaeche = el.closest('.org-field,.org-station,.ov-place')?.getBoundingClientRect() ?? r
@@ -224,7 +223,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
             assert.equal(await suche.locator('button.org-go').isVisible(), true)
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
             const lage = await leiste.evaluate(el => {
-              const zeilen = new Set([...el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')].map(k => { const r = k.getBoundingClientRect(); return Math.round(r.top / 12) }))
+              const zeilen = new Set([...el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')].map(k => { const r = k.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }))
               const reiter = document.querySelector('[role="tab"][aria-selected="true"]')!.closest('[role="tablist"]')!
               const r = el.getBoundingClientRect(), kopf = document.querySelector('header')?.getBoundingClientRect().height ?? 0
               return { oben: r.top + scrollY, abstand: kopf + r.top - reiter.getBoundingClientRect().top, hoehe: r.height, zeilen: zeilen.size, zwei: el.hasAttribute('data-zweizeilig') }
@@ -235,7 +234,6 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
               assert.ok(breite === 320 || lage.oben + 60 <= hoehe, `${kontext}: Suche beginnt erst bei ${lage.oben}px`)
             }
             if (breite === 1280 && schrift === 100) {
-              assert.equal(lage.zwei, key !== 'verbindungen', `${kontext}: falscher Leistentyp`)
               assert.equal(lage.zeilen, lage.zwei ? 2 : 1, `${kontext}: ${lage.zeilen} Zeilen`)
               assert.ok(lage.hoehe <= (lage.zwei ? 150 : 76), `${kontext}: ${lage.hoehe}px hoch`)
             }
@@ -344,10 +342,13 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
     })
 
     test(`${name}: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse`, async () => {
-      const { context, page, abgefangen, fehler } = await oeffnen(name)
+      const { context, page, abgefangen, fehler } = await oeffnen(name, { unterkunft: true })
       try {
         await reiter(page, 'unterkunft')
         const suche = suchbereich(page, 'unterkunft'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche'), los = suche.locator('button[type="submit"]')
+        const gespeicherteReise = () => page.evaluate(key => localStorage.getItem(key), SPEICHER)
+        const vorher = await gespeicherteReise()
+        assert.ok(vorher)
         const gesucht = async () => {
           await los.click()
           await page.locator('iframe.stay22-frame').waitFor()
@@ -402,6 +403,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         await taste(fenster, 'Belegung zurücksetzen').click()
         await ausloeser.click()
         assert.deepEqual(await stand(fenster), ['–', '–', '–'], 'Zurücksetzen macht die Belegung wieder offen')
+        assert.equal(await gespeicherteReise(), vorher, 'Ändern, Suchen und Zurücksetzen ändern die gespeicherte Reise nicht')
         assert.ok(abgefangen.every(url => url.origin === 'https://www.stay22.com'), String(abgefangen))
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
@@ -413,7 +415,10 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         await reiter(page, 'unterkunft')
         const suche = suchbereich(page, 'unterkunft'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
         await ausloeser.click()
+        assert.match(await ausloeser.innerText(), /Vorschlag/)
         await taste(fenster, 'Erwachsene verringern').click()
+        assert.doesNotMatch(await ausloeser.innerText(), /Vorschlag/)
+        assert.doesNotMatch(await fenster.innerText(), /Suchvorschlag/)
         assert.deepEqual(await stand(fenster), ['1', '0', '1'])
         await raschKlicken(fenster, 'Erwachsene hinzufügen', 2)
         await raschKlicken(fenster, 'Kinder hinzufügen', 2)
@@ -428,22 +433,21 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
     })
 
     test(`${name}: Flüge übergeben Erwachsene, Kinder, Babys und Klasse unverändert`, async () => {
-      const booking = await oeffnen(name)
+      const ohneRahmen = await oeffnen(name)
       try {
-        const { page } = booking, suche = suchbereich(page, 'fluege'), fenster = suche.locator('.sl-flaeche')
-        const ziel = async () => new URL(await suche.locator('input[name="url"]').inputValue()).searchParams
-        await suche.locator('input[name="url"]').waitFor({ state: 'attached' })
+        const { page } = ohneRahmen, suche = suchbereich(page, 'fluege'), fenster = suche.locator('.sl-flaeche')
         await suche.locator('.sl-ausloeser').click()
-        assert.deepEqual(await stand(fenster), ['2'], 'Vorschlag aus der Personenzahl der Reise; keine erfundene Aufteilung')
-        assert.equal((await ziel()).get('adults'), '2')
+        assert.deepEqual(await stand(fenster), ['2', '0', '0'])
         await druecken(fenster, 'Erwachsene hinzufügen', 10)
-        assert.deepEqual([await stand(fenster), (await ziel()).get('adults')], [['9'], '9'])
+        assert.deepEqual(await stand(fenster), ['9', '0', '0'])
         await druecken(fenster, 'Erwachsene verringern', 12)
         await taste(fenster, 'Business').click()
-        const q = await ziel()
-        assert.deepEqual([await stand(fenster), q.get('adults'), q.get('cabinClass')], [['1'], '1', 'BUSINESS'])
-        assert.deepEqual([booking.fehler, booking.abgefangen], [[], []])
-      } finally { await booking.context.close() }
+        assert.deepEqual(await stand(fenster), ['1', '0', '0'])
+        await taste(fenster, 'Übernehmen').click()
+        assert.match(await suche.locator('.sl-ausloeser').innerText(), /Business/)
+        assert.equal(await suche.locator('input[name="url"], form[action], iframe').count(), 0)
+        assert.deepEqual([ohneRahmen.fehler, ohneRahmen.abgefangen], [[], []])
+      } finally { await ohneRahmen.context.close() }
 
       const vergleich = await oeffnen(name, { rahmen: true })
       try {
@@ -479,12 +483,12 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
       } finally { await vergleich.context.close() }
     })
 
-    test(`${name}: vier Kabinenklassen bleiben wählbar, sichtbar und ohne Suche vor «Suchen»`, async () => {
+    test(`${name}: zwei belegte Kabinenklassen bleiben wählbar, sichtbar und ohne Suche vor «Suchen»`, async () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { rahmen: true, breite: 390, hoehe: 844, thema: 'dark' })
       try {
         const suche = suchbereich(page, 'fluege'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
-        const klassen = ['Economy', 'Premium Economy', 'Business', 'First Class'] as const
-        const codes = { Economy: '2', 'Premium Economy': 'w2', Business: 'c2', 'First Class': 'f2' } as const
+        const klassen = ['Economy', 'Business'] as const
+        const codes = { Economy: '2', Business: 'c2' } as const
         await ausloeser.click()
         await fenster.waitFor()
         assert.deepEqual(await fenster.getByRole('group', { name: 'Reiseklasse' }).getByRole('button').allInnerTexts(), [...klassen])
@@ -495,25 +499,27 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
           assert.equal(await page.locator('iframe.flug-frame').count(), 0, `${klasse}: Klasse allein sucht nicht`)
           assert.match(await ausloeser.innerText(), new RegExp(klasse.replace(' ', '\\s')))
         }
-        await fenster.getByRole('button', { name: 'Premium Economy', exact: true }).focus()
+        await fenster.getByText('Premium Economy und First Class sind derzeit nicht verfügbar.').waitFor()
+        assert.equal(await fenster.getByRole('button', { name: /Premium Economy|First Class/ }).count(), 0)
+        await fenster.getByRole('button', { name: 'Business', exact: true }).focus()
         await page.keyboard.press('Enter')
         await taste(fenster, 'Übernehmen').click()
         assert.equal(await page.locator('iframe.flug-frame').count(), 0, 'Übernehmen sucht nicht')
         await suche.locator('button.org-go').click()
         const rahmen = suche.locator('.flug-frame-host iframe')
         await rahmen.waitFor()
-        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /w2$/)
-        assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), /Premium Economy/)
+        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /c2$/)
+        assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), /Business/)
         await ausloeser.click()
         await fenster.waitFor()
-        await fenster.getByRole('button', { name: 'First Class', exact: true }).click()
+        await fenster.getByRole('button', { name: 'Economy', exact: true }).click()
         await taste(fenster, 'Übernehmen').click()
         assert.match(await suche.getByRole('status').filter({ hasText: 'Suche geändert' }).innerText(), /Suche geändert/)
-        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /w2$/, 'ohne Aktualisieren bleibt die letzte Suche')
+        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /c2$/, 'ohne Aktualisieren bleibt die letzte Suche')
         await suche.locator('button.org-go').click()
         await rahmen.waitFor()
-        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /f2$/)
-        assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), /First Class/)
+        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /[A-Z0-9]2$/)
+        assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), /Economy/)
         for (const klasse of ['Economy', 'Business'] as const) {
           await ausloeser.click()
           await fenster.waitFor()

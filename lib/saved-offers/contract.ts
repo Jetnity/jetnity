@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { blockedOfferUrl } from '@/lib/privacy/privacybee-cmp/angebotslinks'
 import type { Database } from '@/types/supabase'
 
 export const CATEGORIES = { stay: 'Unterkunft', flight: 'Flug', activity: 'Aktivität', rental_car: 'Mietwagen', transfer: 'Verbindung' } as const
@@ -8,6 +9,7 @@ export type SavedOffer = Database['public']['Tables']['saved_offers']['Row']
 export function safeOfferUrl(value: string): string | null {
   try {
     if (value.length > 2048 || /[\s\\]/.test(value)) return null
+    if (blockedOfferUrl(value)) return null
     const u = new URL(value)
     if (u.protocol !== 'https:' || u.username || u.password || u.port || !u.hostname.includes('.') || u.hostname.endsWith('.local') || /^[\d.]+$/.test(u.hostname) || u.hostname.startsWith('[')) return null
     if ([...u.searchParams.keys()].some(k => /^(access_?token|refresh_?token|api_?key|authorization|password|secret|code)$/i.test(k))) return null
@@ -30,18 +32,24 @@ const zone = optionalText(64).refine(v => {
 
 export const offerTimingInput = z.object({ starts_on: date, ends_on: date, starts_at: time, ends_at: time }).strict()
 
-export const offerInput = z.object({
+const offerFields = z.object({
   category: z.enum(['stay', 'flight', 'activity', 'rental_car', 'transfer']),
   title: z.string().trim().min(1, 'Bitte benenne das konkrete Angebot.').max(200),
-  url: z.string().trim().refine(v => !!safeOfferUrl(v), 'Bitte verwende den HTTPS-Link zum konkreten Angebot, ohne Zugangsdaten oder Suchseite.').transform(v => safeOfferUrl(v)!),
   destination: optionalText(200), ...offerTimingInput.shape, start_timezone: zone, end_timezone: zone,
-}).strict().superRefine((v, ctx) => {
+}).strict()
+
+function validateDates(v: z.infer<typeof offerFields>, ctx: z.RefinementCtx) {
   if (v.starts_at && !v.starts_on) ctx.addIssue({ code: 'custom', path: ['starts_on'], message: 'Zur Anfangszeit fehlt das Datum.' })
   if (v.ends_at && !v.ends_on) ctx.addIssue({ code: 'custom', path: ['ends_on'], message: 'Zur Endzeit fehlt das Datum.' })
   // Different local dates are valid across the date line; never infer flight time zones.
   if (v.category !== 'flight' && v.starts_on && v.ends_on && v.ends_on < v.starts_on) ctx.addIssue({ code: 'custom', path: ['ends_on'], message: 'Das Ende liegt vor dem Anfang.' })
   if (v.category === 'stay' && v.starts_on && v.ends_on && v.ends_on <= v.starts_on) ctx.addIssue({ code: 'custom', path: ['ends_on'], message: 'Der Check-out muss nach dem Check-in liegen.' })
-})
+}
+
+export const storedOfferDetails = offerFields.superRefine(validateDates)
+export const offerInput = offerFields.extend({
+  url: z.string().trim().refine(v => !!safeOfferUrl(v), 'Bitte verwende den HTTPS-Link zum konkreten Angebot, ohne Zugangsdaten oder Suchseite.').transform(v => safeOfferUrl(v)!),
+}).superRefine(validateDates)
 export type OfferInput = z.infer<typeof offerInput>
 
 export function suggestedDay(offer: Pick<SavedOffer, 'starts_on' | 'destination'>, days: { id: string; dayDate: string | null; stageId: string | null }[], stages: { id: string; name: string }[]): string {

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { FlughafenKartenknopf } from '@/components/trips/reisekarte/Reisekarte'
 import { heutigesDatum } from '@/lib/account/naechste-reise'
+import { flugStart } from '@/lib/providers/travelpayouts/rahmen'
 import { flugVergleichUrl, type FlugVergleichEingabe } from '@/lib/providers/travelpayouts/suche'
 import { datumMitJahr } from '@/lib/trips/datum-anzeige'
 import type { Flugstrecke } from '@/lib/trips/organisieren/offen'
@@ -12,17 +13,16 @@ import type { Trip } from '@/types/trips'
 import Suchkalender from '../auswahl/Suchkalender'
 import Suchleiste from '../suchleiste/Suchleiste'
 import Fluggaeste, { type FluggaesteWert } from './Fluggaeste'
-import { Flughafenhinweise, Flugorte } from './Flugfelder'
+import { AndererRueckort, Flughafenhinweise, Flugorte } from './Flugfelder'
 import type { FlugSuchauftrag } from './Flugergebnisse'
+import { useFormularstand, type Formularstand } from './formularstand'
 import { useFlugfelder, type Flughafenwahl } from './useFlugfelder'
 
 export type VergleichAngaben = { personen: FluggaesteWert; kabine: FlugVergleichEingabe['kabine'] }
 
 const KABINEN = [
   { wert: 'economy', text: 'Economy' },
-  { wert: 'premium_economy', text: 'Premium Economy' },
   { wert: 'business', text: 'Business' },
-  { wert: 'first', text: 'First Class' },
 ] as const satisfies readonly { wert: FlugVergleichEingabe['kabine']; text: string }[]
 
 function kabineText(kabine: FlugVergleichEingabe['kabine']) {
@@ -30,7 +30,8 @@ function kabineText(kabine: FlugVergleichEingabe['kabine']) {
 }
 
 /** Flugsuche mit eigenem Anbieterrahmen: Die Angebote erscheinen unter dem Formular. */
-export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, setAngaben, onSuche, aktuelleUrl }: {
+export default function Flugvergleich({ entwurf, reise, origin, strecke, wahl, angaben, setAngaben, onSuche, aktuelleUrl }: {
+  entwurf: Formularstand | null
   reise: Trip
   origin: string
   strecke: Flugstrecke
@@ -43,7 +44,8 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
 }) {
   const [fehler, setFehler] = useState('')
   const zuruecksetzen = () => setFehler('')
-  const felder = useFlugfelder(strecke, wahl, zuruecksetzen)
+  const felder = useFlugfelder(strecke, wahl, zuruecksetzen, entwurf)
+  const formular = useFormularstand(reise.id, strecke.id, felder, angaben)
   const heute = heutigesDatum()
   const { personen, kabine } = angaben
   const summe = personen.erwachsene + personen.kinder + personen.babys
@@ -54,12 +56,15 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
     rueckflugAb: felder.rueckflugAb?.iata,
     hin: felder.hin,
     rueck: felder.rueck,
-    ...personen,
+    erwachsene: personen.erwachsene,
+    kinder: personen.kinder,
+    babys: personen.babys,
     kabine,
   }, origin, heute)
   const geaendert = aktuelleUrl !== null && ('fehler' in aktuell || aktuell.url !== aktuelleUrl)
   return (
     <form
+      ref={formular}
       className="org-form"
       onChange={zuruecksetzen}
       onSubmit={(event) => {
@@ -70,6 +75,7 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
         }
         setFehler('')
         onSuche({
+          revision: flugStart(),
           url: aktuell.url,
           hin: `${felder.von?.iata} → ${felder.nach?.iata}`,
           rueck: felder.art === 'einfach' ? null : `${felder.art === 'gabel' ? felder.rueckflugAb?.iata : felder.nach?.iata} → ${felder.von?.iata}`,
@@ -79,10 +85,10 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
         })
       }}
     >
-      <Suchleiste zweizeilig={felder.art !== 'einfach'}
+      <Suchleiste
         anzahlOrte={felder.art === 'gabel' ? 3 : 2}
-        tausch={felder.art === 'gabel' ? undefined : { label: 'Abflug und Ziel tauschen', onClick: felder.tauschen }}
-        orte={<Flugorte felder={felder} />}
+        tausch={{ label: 'Abflug und Ziel tauschen', onClick: felder.tauschen }}
+        orte={<Flugorte felder={felder} texte={entwurf?.texte} />}
       >
         <Suchkalender start={felder.hin} ende={felder.rueck} startLabel={felder.art === 'einfach' ? 'Flugdatum' : 'Hinflug'} endeLabel="Rückflug"
           min={heute} max={datumVerschieben(heute, 330)} minTage={0} einzeln={felder.art === 'einfach'}
@@ -92,6 +98,7 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
           kabinen={KABINEN} />
         <button className="org-go" type="submit"><Search aria-hidden="true" /> {aktuelleUrl ? 'Aktualisieren' : 'Suchen'}</button>
       </Suchleiste>
+      {felder.andererRueckort !== null ? <div className="org-sub"><AndererRueckort felder={felder} /></div> : null}
       <Flughafenhinweise felder={felder} />
       <FlughafenKartenknopf reise={reise} iata={felder.nach?.iata} />
       {geaendert ? <p role="status" className="mt-4 text-body text-foreground">Du hast die Suche geändert. Mit «Aktualisieren» lädst du passende Angebote.</p> : null}

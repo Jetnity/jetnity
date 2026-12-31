@@ -127,6 +127,22 @@ test('Tab, Pfeile, Pos1, Ende, Escape und Rücknahme mit sichtbarem Fokus am bew
   })
 })
 
+test('Der zweite Klick auf Übernehmen darf die bestätigte Reihenfolge nicht zurücknehmen', async () => {
+  await imPlan('doppelklick', 1024, 'light', async page => {
+    await griff(page, 1).press('End')
+    await knopf(page, 'Übernehmen').click()
+    const undo = knopf(page, 'Rückgängig')
+    await undo.waitFor()
+    // Den Folge-Klick nach dem Knopfwechsel unabhängig von der Geschwindigkeit der CI auslösen.
+    await undo.dispatchEvent('click', { detail: 2 })
+    assert.equal(await status(page).innerText(), 'Reihenfolge gespeichert.')
+    assert.deepEqual(await protokoll(page), { writes: 1, revision: 2, ids: neu })
+    await undo.click()
+    await status(page).filter({ hasText: 'wiederhergestellt' }).waitFor()
+    assert.deepEqual(await protokoll(page), { writes: 2, revision: 3, ids: alt })
+  })
+})
+
 test('Echtes Ziehen im Browser, geschützte und fremde Ziele, Abbruch, Einfügen und Inverse', async () => {
   await imPlan('ziehen', 1024, 'dark', async page => {
     const start = await griff(page, 1).boundingBox()

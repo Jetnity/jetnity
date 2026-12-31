@@ -1,4 +1,4 @@
-// The selected 12Go policy is behind closed releases. DiscoverCars has no policy.
+// The selected 12Go policy is behind the closed vendor gate. DiscoverCars has no policy.
 // Handles are object identities. A copied field bag is not a grant.
 
 import { applyController, readCmpController } from '@/lib/privacy/privacybee-cmp/abo'

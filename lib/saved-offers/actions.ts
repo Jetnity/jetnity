@@ -1,5 +1,6 @@
 'use server'
 
+import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
@@ -71,7 +72,7 @@ export async function saveRentalOffer(input: unknown): Promise<Result<SavedOffer
   if (!parsed.success) return { ok: false, message: 'Dieses Angebot konnte nicht gelesen werden.' }
   const { user } = await account()
   if (!user) return { ok: false, message: LOGIN }
-  const key = rentalAccess()
+  const key = ohneServerfreigabe('discoverCars') ? null : rentalAccess()
   if (!key) return { ok: false, message: 'Die Mietwagensuche ist gerade nicht verfügbar.' }
   try {
     const { offer, expiresAt } = await createRentalSearch(key).detail(parsed.data.token)

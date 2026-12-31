@@ -1,5 +1,15 @@
 # Jetnity – Roadmap
 
+## 31.12.2026 – Aktive Reise und Korrekturen nach der Live-Abnahme
+
+Nur «Organisieren» erhält auf Wunsch des PO wieder das Layout vor #1430. Die [lokale Korrektur](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) führt es mit den späteren Funktionen zusammen. Freigabe, koordinierte Auslieferung des Widget-Hosts sowie Live-Prüfung von Widerruf, Kabinen und Kartensperre stehen aus.
+
+> 30.12.2026 · Der [separate Widget-Host](widgets/travelpayouts/README.md) für #1435 ist lokal vorbereitet. Die TL-Abnahme, die Freigabe des Host-Pakets und der gemeinsame Live-Nachweis stehen aus.
+
+## 30.12.2026 – Einheitliche Einwilligung und Flugvergleich
+
+Der [lokale Kandidat zu #1435](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) führt Banner und Flugvergleich koordiniert weiter. Die zusätzliche Buchungsalternative ist entfernt. Die Reiseplanung bleibt ohne optionale Einwilligung nutzbar. Laut Work R3 fehlt im bestehenden Konto die von Werbung unabhängige Wahl für die interaktive Google-Karte und das Reisewetter. Gemäss PO-Entscheid um 19:36 CET verwenden beide vorläufig eine getrennte Zustimmung am Ort der Nutzung. Bei einem nachgewiesenen geeigneten Bannerzweck wechseln sie zurück zu PrivacyBee. Die Prüfung auf dem Live-Host bleibt offen. Die lokale Abnahme und die Push-Freigabe erfolgen getrennt.
+
 ## 29.12.2026 – Aktive Reise, Entwurf zur Prüfung durch den Technical Lead
 
 Übersicht und Plan bündeln Hinweise, Preise und Weiterreisen. Gemeinsame Steuerelemente und ein kompakter Reisekopf schaffen Platz für die fünf Suchen, Vorbereitung und Einreise. Der mobile Drawer beginnt mit «Mein Bereich». ADR-0282 dokumentiert die Abgrenzung zu gespeicherten Reisedaten und Anbieterfreigaben. Die Prüfung in Playwright umfasst 390 × 844 und 1440 × 900. Freigabe und Veröffentlichung bleiben offen.
