@@ -102,7 +102,15 @@
 /* Auch sehr schmal bleibt ein fester Rand: Text klebt nie an der Kartenkante. */
 [data-reise-stil="plan"] .et-panel { padding: 8px; }
 [data-reise-stil="plan"] .et-stage { overflow-wrap: anywhere; }
-@container reiseplan (max-width: 13rem) { [data-reise-stil="plan"] .et-stage > span:last-child { padding: 8px; } }
+@container reiseplan (max-width: 13rem) {
+  [data-reise-stil="plan"] .et-panel { overflow-wrap: anywhere; hyphens: auto; }
+  [data-reise-stil="plan"] :is(.et-stage > span:last-child, .et-ohne-ziel) { padding: 8px; }
+  /* Zeitachse über den Text statt daneben und ohne Pfeile: So passen ganze Wörter in die Zeile. */
+  [data-reise-stil="plan"] .et-zeile { display: block; }
+  [data-reise-stil="plan"] .et-zeile::before { display: none; }
+  [data-reise-stil="plan"] .et-marke { width: max-content; margin-bottom: .25rem; }
+  [data-reise-stil="plan"] .et-zeile button svg:last-child { display: none; }
+}
 @container reiseplan (min-width: 20.01rem) { [data-reise-stil="plan"] .et-panel { padding: .75rem; } }
 .workspace-content [data-reise-stil="plan"] .et-panel h2.text-title:not([data-workspace-active-domain] *) { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
 /* Karten auf der weissen Planfläche tragen einen ruhigen Grund statt eines Randes. Der Rand einer Überschneidung bleibt. */

@@ -67,9 +67,16 @@ test('Speicherstand und Speicherfehler bleiben in Übersicht und Reiseplan erhal
   }
 })
 
-test('Reiseoptionen stehen nur auf der Übersicht, Fotos nirgends', () => {
+test('Reiseoptionen stehen in Übersicht und Plan, Vorbereitung und Einreise zuerst, Fotos nirgends', () => {
   const reiseoptionen = createElement('button', null, 'Reise löschen')
-  assert.match(zeigen(reise(), { reiseoptionen }), /data-reiseoptionen/)
-  assert.doesNotMatch(zeigen(reise(), { reiseoptionen, ansicht: 'plan' }), /data-reiseoptionen/)
+  for (const ansicht of ['uebersicht', 'plan'] as const) {
+    const html = zeigen(reise(), { reiseoptionen, ansicht, onAnsicht: () => {} })
+    assert.equal(html.match(/data-reiseoptionen=/g)?.length, 1, ansicht)
+    const lage = ['data-reiseoptionen-weg="vorbereitung"', 'data-reiseoptionen-weg="einreise"', 'Reise löschen'].map((teil) => html.indexOf(teil))
+    assert.ok(lage.every((ort) => ort > 0) && lage[0]! < lage[1]! && lage[1]! < lage[2]!, `${ansicht} ${lage}`)
+    assert.match(html, />Reiseoptionen</, 'das Menü hat auch als Symbol einen Namen')
+  }
+  // Ohne Inhalt kein leeres Menü.
+  assert.doesNotMatch(zeigen(reise()), /data-reiseoptionen/)
   assert.doesNotMatch(zeigen(reise()), /<img/)
 })
