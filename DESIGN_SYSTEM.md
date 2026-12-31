@@ -711,7 +711,7 @@ Ergänzt 6.33. Regeln für den Inhalt stehen in `components/workspace/reise-rahm
 
 **Abschnitte** (`Klappbereich`). Weisse Karte oder Kartenliste ohne Rand, Überschrift 1.5 rem als Knopf mit `aria-expanded`, rechts höchstens ein Wert. Alle sind anfangs offen; der Stand bleibt beim Ansichtswechsel, nicht über einen Neustart. Reihenfolge: Noch zu erledigen, Reservierungen, Entdecken, Budget, Notizen, Reiseplan, Einreise und Vorbereitung. Ein leerer Abschnitt sagt, was fehlt, und bietet den vorhandenen Weg an. Er zeigt nie Beispielangebote.
 
-**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite.
+**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite. Unter 13 rem Planbreite steht das Symbol der Zeitachse über dem Text statt daneben, damit ganze Wörter in die Zeile passen.
 
 ## 7. Responsive-Regeln
 
