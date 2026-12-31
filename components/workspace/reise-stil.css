@@ -58,7 +58,9 @@
 [data-reise-stil] .reise-titel-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
 .workspace-content [data-reise-stil] .reise-titel :is(.reise-aendern-knopf, .reiseoptionen-knopf) {
   padding-inline: min(1rem, 3.5vw); border-color: transparent; background: var(--wn-flaeche-ruhig); color: var(--wn-text);
-  overflow-wrap: anywhere; hyphens: auto;
+  /* Bei 320 px und 200 % Schrift bleibt kaum mehr Platz als das Wort breit ist: Die Lücke zum Symbol wächst darum nicht
+     mit der Schrift. Reicht es mit einer breiteren Schriftart trotzdem nicht, trennt der Text als Reise-optionen. */
+  gap: min(.4rem, 2vw); overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: auto 5 8;
 }
 .workspace-content [data-reise-stil] .reise-titel :is(.reise-aendern-knopf, .reiseoptionen-knopf):hover,
 .workspace-content [data-reise-stil] .reise-titel .reise-aendern-knopf[aria-expanded="true"],
@@ -67,7 +69,13 @@
 /* Schmal öffnet sich das Menü über die Breite der Titelkarte statt ab dem Knopf. */
 @media (max-width: 40rem) {
   [data-reise-stil] .reise-titel .reiseoptionen { position: static; }
-  [data-reise-stil] .reise-titel .reiseoptionen-feld { left: 1.25rem; right: 1.25rem; top: calc(100% - .75rem); width: auto; max-width: none; }
+  /* Ränder und Lücken wachsen nicht mit der Schrift: Bei 200 % gehört die Breite dem Text, und der Knopf bleibt frei. */
+  [data-reise-stil] .reise-titel .reiseoptionen-feld {
+    left: min(1.25rem, 3vw); right: min(1.25rem, 3vw); top: calc(100% - min(.75rem, 2vw)); width: auto; max-width: none;
+    padding: min(.5rem, 2vw);
+  }
+  .workspace-content [data-reise-stil] .reise-titel .reiseoptionen-feld button { overflow-wrap: anywhere; hyphens: auto; }
+  [data-reise-stil] .reise-titel .reiseoptionen-feld button.w-full { gap: min(.75rem, 3vw); padding-inline: min(.75rem, 3vw); }
 }
 
 /* Im Reiseplan eine Zeile, damit der Plan weiter oben beginnt. */

@@ -674,7 +674,7 @@ Die Wahl gilt für alle Seiten ausserhalb der Administration: Startseite, Entdec
 Gilt nur für `?ansicht=uebersicht` und `?ansicht=plan` und ersetzt dort die Angaben zum Reisekopf aus 6.2. «Organisieren», Vorbereitung, Einreise und die Navigation folgen weiter den bisherigen Abschnitten.
 
 - **Grenze.** `TripWorkspace` setzt `data-reise-stil` nur in diesen beiden Ansichten. Jede Regel in `components/workspace/reise-stil.css` steht darunter. Eine Regel ohne diese Markierung gehört nicht in die Datei.
-- **Titelfläche** (`ReiseTitelflaeche`). Brand-800 bis an den Rand, darauf Abreiseort und Ziele als Punkte mit Lime-Ring. Nächte stehen nur bei gespeicherter An- und Abreise. Viele Ziele brechen um; die Route scrollt nie seitlich. Kein Foto.
+- **Titelfläche** (`ReiseTitelflaeche`). Brand-800 bis an den Rand, darauf Abreiseort und Ziele als Punkte mit Lime-Ring. Nächte stehen nur bei gespeicherter An- und Abreise. Viele Ziele brechen um. Nur auf dem Handy stehen sie bei normaler Schrift in einer Reihe zum Wischen (6.34). Kein Foto.
 - **Titelkarte.** Ragt über die Titelfläche, Radius 28 px, Tiefenstufe 3, kein Rand. Inhalt: Name, Zeitraum, Reisende, Reisephase, Speicherstand, «Reise ändern» und auf der Übersicht «Reiseoptionen». Fehlt der Zeitraum, steht einmal «Zeitraum noch offen» und keine Phase.
 - **Lime** tragen nur Routenpunkte und Phase, bei unklarem Zeitraum ist die Phase neutral. Im Reiseplan zählt zusätzlich der bestehende aktive Kartenpin.
 - **Reiseplan kompakter.** Die Route steht in einer Zeile ohne Nächte, weil der Plan darunter sie nennt.
@@ -711,7 +711,9 @@ Ergänzt 6.33. Regeln für den Inhalt stehen in `components/workspace/reise-rahm
 
 **Abschnitte** (`Klappbereich`). Weisse Karte oder Kartenliste ohne Rand, Überschrift 1.5 rem als Knopf mit `aria-expanded`, rechts höchstens ein Wert. Alle sind anfangs offen; der Stand bleibt beim Ansichtswechsel, nicht über einen Neustart. Reihenfolge: Noch zu erledigen, Reservierungen, Entdecken, Budget, Notizen, Reiseplan, Einreise und Vorbereitung. Ein leerer Abschnitt sagt, was fehlt, und bietet den vorhandenen Weg an. Er zeigt nie Beispielangebote.
 
-**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite. Unter 13 rem Planbreite steht das Symbol der Zeitachse über dem Text statt daneben, damit ganze Wörter in die Zeile passen.
+**Route auf dem Handy.** Bis 640 px stehen die Ziele in einer Reihe zum Wischen, damit der Kopf niedrig bleibt. Ist die Titelfläche schmaler als 16 rem, also bei grosser Schrift, brechen sie um: Jeder Ort ist ohne Wischen ganz zu sehen.
+
+**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Zuerst geben Lücken und Innenabstände nach: Sie sind schmal an die Bildschirmbreite gebunden (`min(…rem, …vw)`) und wachsen nicht mit der Schrift. Das gilt auch für das geöffnete Menü «Reiseoptionen». Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite. Unter 13 rem Planbreite steht das Symbol der Zeitachse über dem Text statt daneben, damit ganze Wörter in die Zeile passen.
 
 ## 7. Responsive-Regeln
 

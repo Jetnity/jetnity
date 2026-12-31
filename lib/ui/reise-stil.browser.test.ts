@@ -151,16 +151,60 @@ test('Reiseoptionen: per Tastatur öffnen, im Bild bleiben, mit Escape schliesse
 
 test('200 % Schrift und langer Reisename: kein seitliches Scrollen, nichts abgeschnitten', { timeout: 90_000 }, async () => {
   const titel = 'Unsere lange Sommerreise mit Donaudampfschifffahrtsgesellschaftskapitän'
-  // Schriften fallen je Rechner anders breit aus. Etwas mehr Laufweite prüft dieselbe Grenze überall.
-  for (const breite of [320, 390, 900, 1440]) for (const query of ['', '?ansicht=plan']) for (const laufweite of ['0', '.08em']) {
+  for (const breite of [320, 390, 900, 1440]) for (const query of ['', '?ansicht=plan']) {
     const { page } = await oeffnen(breite, { query, schrift: 32, thema: 'dark', titel })
     try {
-      await page.addStyleTag({ content: `.reise-titel * { letter-spacing: ${laufweite} !important }` })
       assert.equal(await passt(page), true, `${breite}${query}`)
-      // Auf schmalen Geräten ist die Route eine Reihe zum Wischen: Ihre Einträge dürfen aus dem Bild laufen, die Reihe nicht.
-      const raus = await page.locator('.reise-titel').evaluate((kopf) => [...kopf.querySelectorAll<HTMLElement>(innerWidth <= 640 ? 'h1, ol, dd, button, summary, .reise-titel-phase' : 'h1, li, dd, button, summary, .reise-titel-phase')]
-        .filter((el) => el.getClientRects().length && (el.getBoundingClientRect().right > innerWidth + 1 || (el.tagName !== 'OL' && el.scrollWidth > el.clientWidth + 1))).map((el) => el.textContent))
-      assert.deepEqual(raus, [], `${breite}${query} ${laufweite}`)
+      const raus = await page.locator('.reise-titel').evaluate((kopf) => [...kopf.querySelectorAll<HTMLElement>('h1, li, dd, button, summary, .reise-titel-phase')]
+        .filter((el) => el.getClientRects().length && (el.getBoundingClientRect().right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1)).map((el) => el.textContent))
+      assert.deepEqual(raus, [], `${breite}${query}`)
+    } finally { await page.close() }
+  }
+})
+
+/** Schriften fallen je Rechner anders breit aus. Etwas mehr Laufweite prüft dieselbe Grenze überall. */
+test('200 % Schrift, breitere Zeichen: Titelkarte und geöffnetes Menü bleiben ganz lesbar und bedienbar', { timeout: 90_000 }, async () => {
+  for (const breite of [320, 390]) for (const query of ['', '?ansicht=plan']) for (const laufweite of ['0', '.08em']) {
+    const { page } = await oeffnen(breite, { query, schrift: 32, thema: 'dark', titel: 'Unsere lange Sommerreise mit Donaudampfschifffahrtsgesellschaftskapitän' })
+    const wo = `${breite}${query} ${laufweite}`
+    try {
+      await page.addStyleTag({ content: `.reise-titel * { letter-spacing: ${laufweite} !important }` })
+      const abgeschnitten = () => page.locator('.reise-titel').evaluate((kopf) => [...kopf.querySelectorAll<HTMLElement>('h1, li, dd, button, summary, .reise-titel-phase, .reiseoptionen-feld')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return el.getClientRects().length && (r.left < -1 || r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1) }).map((el) => el.textContent))
+      assert.deepEqual(await abgeschnitten(), [], wo)
+      const knopf = page.locator('.reise-titel .reiseoptionen-knopf')
+      const imFokus = () => knopf.evaluate((el) => el === document.activeElement && el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) > 0)
+      const offen = () => page.locator('[data-reiseoptionen]').evaluate((el) => (el as HTMLDetailsElement).open)
+      await page.locator('.reise-titel .reise-aendern-knopf').focus()
+      await page.keyboard.press('Tab')
+      assert.equal(await imFokus(), true, `${wo}: Fokus sichtbar`)
+      await page.keyboard.press('Enter')
+      assert.equal(await offen(), true, wo)
+      assert.deepEqual(await abgeschnitten(), [], `${wo}: Menü offen`)
+      assert.equal(await passt(page), true, `${wo}: Menü offen, kein seitliches Scrollen`)
+      const eintraege = page.locator('.reiseoptionen-feld button')
+      const anzahl = await eintraege.count()
+      assert.ok(anzahl >= 4, `${wo}: ${anzahl} Einträge`)
+      for (let i = 0; i < anzahl; i++) {
+        await page.keyboard.press('Tab')
+        // Im Fokus liegt der Eintrag frei: weder die Leiste oben noch die Navigation unten verdeckt ihn.
+        const lage = await eintraege.nth(i).evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const frei = [r.top + 4, r.bottom - 4].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+          return { fokus: el === document.activeElement, frei }
+        })
+        assert.deepEqual(lage, { fokus: true, frei: true }, `${wo}: ${await eintraege.nth(i).textContent()}`)
+      }
+      // Letzter Eintrag ist «Reise löschen»: Die Rückfrage passt auch, und Escape führt erst zu ihm zurück, dann zum Knopf.
+      await page.keyboard.press('Enter')
+      await page.getByRole('button', { name: 'Behalten' }).waitFor()
+      assert.deepEqual(await abgeschnitten(), [], `${wo}: Rückfrage`)
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Reise löschen')
+      assert.equal(await offen(), true, wo)
+      await page.keyboard.press('Escape')
+      assert.equal(await offen(), false, `${wo}: Escape schliesst`)
+      assert.equal(await imFokus(), true, `${wo}: Fokus zurück`)
     } finally { await page.close() }
   }
 })

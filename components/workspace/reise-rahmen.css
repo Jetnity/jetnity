@@ -91,15 +91,20 @@ html:has([data-reise-stil]) { scroll-padding-top: calc(var(--jet-header-h) + env
 .workspace-page:has([data-reise-stil]:is([data-reise-karte="gross"], [data-reise-karte="neben"])) { padding-bottom: var(--workspace-bottom-nav-hoehe, 0px); }
 .workspace-page:has([data-reise-stil][data-reise-karte="gross"]) :is(.workspace-credit, [data-back-to-top]) { display: none; }
 
+[data-reise-stil] .reise-titel-band { container: reisetitel / inline-size; }
+
 /* ---- Titelkarte, schmal --------------------------------------------------------------- */
 @media (max-width: 40rem) {
-  /* Viele Ziele stehen in einer Reihe zum Wischen statt in mehreren Zeilen. */
-  [data-reise-stil] .reise-titel-route { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -.75rem; padding-inline: .75rem; scrollbar-width: none; }
-  [data-reise-stil] .reise-titel-route::-webkit-scrollbar { display: none; }
-  [data-reise-stil="uebersicht"] .reise-titel-route li { flex: 1 0 auto; min-width: 5.5rem; max-width: min(12rem, 70vw); padding-right: .625rem; }
-  [data-reise-stil="uebersicht"] .reise-titel-route li:last-child { flex-grow: 0; min-width: 0; }
-  [data-reise-stil="plan"] .reise-titel-route { align-items: center; }
-  [data-reise-stil="plan"] .reise-titel-route li { flex-shrink: 0; align-items: center; max-width: min(16rem, 80vw); }
+  /* Bei grosser Schrift bricht die Route um, damit jeder Ort ohne Wischen ganz zu sehen ist. */
+  @container reisetitel (min-width: 16rem) {
+    /* Viele Ziele stehen in einer Reihe zum Wischen statt in mehreren Zeilen. */
+    [data-reise-stil] .reise-titel-route { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -.75rem; padding-inline: .75rem; scrollbar-width: none; }
+    [data-reise-stil] .reise-titel-route::-webkit-scrollbar { display: none; }
+    [data-reise-stil="uebersicht"] .reise-titel-route li { flex: 1 0 auto; min-width: 5.5rem; max-width: min(12rem, 70vw); padding-right: .625rem; }
+    [data-reise-stil="uebersicht"] .reise-titel-route li:last-child { flex-grow: 0; min-width: 0; }
+    [data-reise-stil="plan"] .reise-titel-route { align-items: center; }
+    [data-reise-stil="plan"] .reise-titel-route li { flex-shrink: 0; align-items: center; max-width: min(16rem, 80vw); }
+  }
   /* Ohne Konto sagt es schon die Zeile direkt darunter, mit dem Weg zum Konto. */
   [data-reise-stil] [data-save-truth="device"] .reise-titel-speicher { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   [data-reise-stil="uebersicht"] .reise-titel-band { padding: 1.125rem 0 3.5rem; }

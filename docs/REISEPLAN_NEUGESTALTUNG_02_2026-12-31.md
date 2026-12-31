@@ -36,7 +36,17 @@ Der Eintrag in `ROADMAP.md` fehlt bewusst: [#1440](https://github.com/Jetnity/je
 
 ## Befund aus der CI von #1444
 
-[#1444](https://github.com/Jetnity/jetnity/pull/1444) (Schritte 0 und 1) ist in der CI an einem Test gescheitert: Bei 320 px und 200 % Schrift war «Reiseoptionen» abgeschnitten. Der Text wird dort etwas breiter gezeichnet als lokal. Der Knopf bricht jetzt um, und der Test prüft zusätzlich mit grösserer Laufweite. Kein weiterer Test ist dort gescheitert.
+[#1444](https://github.com/Jetnity/jetnity/pull/1444) (Schritte 0 und 1) ist in der [CI #5575](https://github.com/Jetnity/jetnity/actions/runs/53015472574) an einem Test gescheitert: Test 5315, «200 % Schrift und langer Reisename», bei 320 px und Dunkelmodus am Knopf «Reiseoptionen». Kein weiterer Test ist dort gescheitert.
+
+**Ursache.** Die Lücke zwischen Text und Pfeil wuchs mit der Schrift und der Text durfte nicht umbrechen. Bei 320 px blieben neben Pfeil, Lücke und Innenabstand rund 184 px für den Text. Mit der lokalen Schrift ist er 193 px breit und nahm sich den Rest vom Innenabstand. Mit DejaVu Sans, einer breiteren Ersatzschrift, sind es 226 px: 10 px Überlauf. Mit dieser Schrift lässt sich der Fehler auf `788b0cb9` lokal auslösen; der Name der Schrift auf dem CI-Rechner steht nicht im Protokoll.
+
+**Korrektur.**
+
+- Die Lücke hängt schmal an der Bildschirmbreite. «Reiseoptionen» passt damit in eine Zeile. Reicht es mit einer breiteren Schrift nicht, trennt der Text als «Reise-optionen».
+- Das geöffnete Menü hatte denselben Fehler: «Vorbereitung» und «Zusammenfassung teilen» liefen bei 200 % aus dem Feld, und es verdeckte den Knopf zum Teil. Beides ist behoben.
+- Die Route in der Titelfläche bricht bei grosser Schrift um. Schritt 4 hatte dort eine Reihe zum Wischen eingeführt und den Test dafür gelockert. Der Originaltest gilt jetzt wieder wortgleich.
+
+**Absicherung.** Neuer Test bei 320 und 390 px, 200 % Schrift, Übersicht und Reiseplan, mit normaler und breiterer Laufweite: nichts abgeschnitten, Menü per Tastatur öffnen, jeder Eintrag im Fokus sichtbar, Rückfrage beim Löschen, Escape und Fokus zurück auf dem Knopf.
 
 ## Offen
 
