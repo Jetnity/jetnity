@@ -53,7 +53,7 @@ test('ohne Schlüssel bleibt der bisherige Weg: nie ein Unsplash-Aufruf, «kein 
   const antwort = await GET(anfrage('place=geonames:2661552&country=CH'))
   assert.equal(antwort.status, 200)
   assert.deepEqual(await antwort.json(), { photo: null, grund: 'kein-foto' })
-  assert.equal(antwort.headers.get('cache-control'), 'public, max-age=30, s-maxage=60')
+  assert.equal(antwort.headers.get('cache-control'), 'no-store')
   assert.ok(!hosts.includes('api.unsplash.com'))
 })
 
@@ -67,15 +67,15 @@ test('Production bleibt aus, solange der Schalter fehlt, und speichert die Antwo
   assert.ok(!hosts.includes('api.unsplash.com'))
 })
 
-test('mit Schlüssel aber nicht lesbarer Ortsreferenz: keine Suche, Grund «nicht-verfuegbar»', async (t) => {
+test('mit Schlüssel ohne Zweckfreigabe keine Ortssuche und kein Cache', async (t) => {
   process.env.UNSPLASH_ACCESS_KEY = SCHLUESSEL
   process.env.VERCEL_ENV = 'preview'
   const hosts = netz(t)
   const antwort = await GET(anfrage('place=geonames:2661554&country=CH'))
   assert.equal(antwort.status, 200)
   const inhalt = await antwort.json()
-  assert.deepEqual(inhalt, { photo: null, grund: 'nicht-verfuegbar' })
+  assert.deepEqual(inhalt, { photo: null, grund: 'kein-foto' })
   assert.ok(!JSON.stringify(inhalt).includes(SCHLUESSEL))
   assert.ok(!hosts.includes('api.unsplash.com'), 'ohne belegten Ort wird nie gesucht')
-  assert.equal(antwort.headers.get('cache-control'), 'public, max-age=30, s-maxage=60')
+  assert.equal(antwort.headers.get('cache-control'), 'no-store')
 })

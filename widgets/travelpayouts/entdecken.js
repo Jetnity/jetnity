@@ -1,14 +1,18 @@
 // Official provider rendering stays on the isolated widget origin.
-const ziel = new URLSearchParams(location.search).get('ziel')
+import { jetnityParentOrigin } from './einbettung.js'
+
+const query = new URLSearchParams(location.search)
+const ziel = query.get('ziel')
 const namen = { VIE: 'Wien', BCN: 'Barcelona', LIS: 'Lissabon' }
 const hint = document.getElementById('widget-status')
-let parentOrigin = null
-try { parentOrigin = new URL(document.referrer).origin } catch { /* Direct visit. */ }
+const parentOrigin = jetnityParentOrigin()
 function report(status) {
   if (parentOrigin && window.parent !== window)
     window.parent.postMessage({ type: 'jetnity-flight-widget', status }, parentOrigin)
 }
-if (!Object.hasOwn(namen, ziel)) {
+if (!parentOrigin) {
+  hint.textContent = 'Bitte öffne die Flugziele in Jetnity.'
+} else if (query.size !== 1 || !Object.hasOwn(namen, ziel)) {
   hint.textContent = 'Dieses Flugziel ist nicht verfügbar.'
   report('fehler')
 } else {

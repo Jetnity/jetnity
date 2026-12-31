@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
+import type { Plugin } from 'esbuild'
 import { chromium, webkit, type Browser, type Page } from 'playwright'
 
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
@@ -52,23 +53,43 @@ async function cssLesen() {
 
 let server: Server
 let origin: string
+let fotoHtml: string
 const browser: Partial<Record<'chromium' | 'webkit', Browser>> = {}
 
+// Nur im zweiten Testbundle erhält Stadtbild die Freigabe für die lokale
+// Bildprobe. Alle anderen Importe und das reguläre Bundle behalten den HOLD.
+const bildnachweisProbe: Plugin = {
+  name: 'bildnachweis-probe',
+  setup(build) {
+    build.onResolve({ filter: /^@\/lib\/privacy\/privacybee-cmp\/dienste$/ }, ({ importer }) => {
+      if (importer === join(process.cwd(), 'components/trips/organisieren/Stadtbild.tsx')) {
+        return { path: 'stadtbild', namespace: 'bildnachweis-probe' }
+      }
+    })
+    build.onLoad({ filter: /^stadtbild$/, namespace: 'bildnachweis-probe' }, () => ({
+      contents: "export const ohneServerfreigabe = dienst => dienst !== 'unsplash'",
+    }))
+  },
+}
+
 before(async () => {
-  const [css, js] = await Promise.all([cssLesen(), bundeln(false)])
+  const [css, js, fotoJs] = await Promise.all([
+    cssLesen(), bundeln(false), bundeln(false, undefined, [bildnachweisProbe]),
+  ])
   // Die feste Schriftpräferenz steht vor dem Mount fest. Ein später Fontswap
   // erzeugt auch im unveränderten PR-A-Kopf einen ResizeObserver-Zyklus und
   // misst kurzzeitig den defekten Systemfont dieses Runners statt der Matrix.
-  const mitSchrift = `var __name=(target)=>target;void(async()=>{
+  const mitSchrift = (bundle: string) => `var __name=(target)=>target;void(async()=>{
     const schrift=new FontFace('PremiumReferenz',new Uint8Array(${JSON.stringify(SCHRIFT)}),{weight:'100 900',sizeAdjust:'107%'});
     await schrift.load();document.fonts.add(schrift);
     const prozent=Number(localStorage.getItem('jetnity:test:pr-b-schrift'))===200?200:100;
     const stil=document.createElement('style');
     stil.textContent='*{font-family:PremiumReferenz,sans-serif !important}html{font-size:'+prozent+'% !important}';
     document.head.appendChild(stil);
-    ${js}
+    ${bundle}
   })();`
-  const html = dokument(css, mitSchrift)
+  const html = dokument(css, mitSchrift(js))
+  fotoHtml = dokument(css, mitSchrift(fotoJs))
   server = createServer((req, res) => {
     const pfad = new URL(req.url ?? '/', 'http://127.0.0.1').pathname
     if (pfad.startsWith('/api/')) {
@@ -118,7 +139,7 @@ async function schriftPruefen(page: Page, prozent = 100) {
   assert.equal(geladen, true, 'Referenzschrift und tatsächliche Textrechtecke vorhanden')
 }
 
-async function oeffnen(name: typeof browserNamen[number], reise: Trip, breite = 375, thema = 'light', prozent = 100, ansicht = 'uebersicht') {
+async function oeffnen(name: typeof browserNamen[number], reise: Trip, breite = 375, thema = 'light', prozent = 100, ansicht = 'uebersicht', bildprobe = false) {
   const context = await browser[name]!.newContext({ viewport: { width: breite, height: 900 }, deviceScaleFactor: 1, hasTouch: true, locale: 'de-CH' })
   const fremd: string[] = []
   const fehler: string[] = []
@@ -133,11 +154,31 @@ async function oeffnen(name: typeof browserNamen[number], reise: Trip, breite = 
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(trip))
   }, { trip: { ...reise, id: 'trip-white-mint', clientRef: 'trip-white-mint' }, thema, key: SPEICHER, prozent })
   const page = await context.newPage()
+  const bildanfragen: string[] = []
+  context.on('request', request => {
+    const url = new URL(request.url())
+    if (url.pathname.startsWith('/api/travel-images')) bildanfragen.push(url.pathname + url.search)
+  })
   page.on('pageerror', error => fehler.push(error.message))
-  await page.goto(`${origin}${REISE}?ansicht=${ansicht}`)
+  const url = `${origin}${REISE}?ansicht=${ansicht}`
+  if (bildprobe) await page.route(url, route => route.fulfill({ contentType: 'text/html', body: fotoHtml }))
+  await page.goto(url)
   await page.locator(ansicht === 'plan' ? PLAN : UEBERSICHT).waitFor()
   await schriftPruefen(page, prozent)
-  return { context, page, fremd, fehler }
+  return { context, page, fremd, fehler, bildanfragen }
+}
+
+const fotoAntwort = { photo: {
+  quelle: 'unsplash', src: 'https://images.unsplash.com/pr-b-test', srcKlein: 'https://images.unsplash.com/pr-b-test',
+  alt: 'Synthetisches Prüfbild', fotograf: 'Lokale Bildprüfung', fotografUrl: 'https://unsplash.com/@test',
+  fotoUrl: 'https://unsplash.com/photos/test', plattformUrl: 'https://unsplash.com', lizenzUrl: 'https://unsplash.com/license',
+} }
+
+async function bildansichtSichern(page: Page, name: string) {
+  const ordner = process.env.WORKSPACE_PREMIUM_B_EVIDENCE_DIR
+  if (!ordner) return
+  mkdirSync(ordner, { recursive: true })
+  await page.screenshot({ path: join(ordner, name + '.png'), fullPage: true })
 }
 
 async function reflow(page: Page, selector: string) {
@@ -283,11 +324,31 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
       } finally { await context.close() }
     })
 
+    test(`${name}: Unsplash-HOLD lässt auch mit verfügbarer Bildantwort nur das neutrale Motiv zu`, async () => {
+      for (const thema of ['light', 'dark']) {
+        const trip = referenzReise()
+        trip.stages[0]!.placeId = 'geonames:1609350'
+        const { context, page, fremd, fehler, bildanfragen } = await oeffnen(name, trip, 375, thema, 200, 'plan')
+        try {
+          await context.route('**/api/travel-images?*', route => route.fulfill({ json: fotoAntwort }))
+          await page.reload()
+          await page.locator(`${PLAN} .et-stage-zeile [data-ortsmotiv]`).first().waitFor()
+          await schriftPruefen(page, 200)
+          await reflowPruefen(page, PLAN, `${name} ${thema} Unsplash-HOLD`)
+          assert.equal(await page.locator('[data-miniatur-foto], img[src*="unsplash.com"], .bildnachweis-knopf').count(), 0)
+          await bildansichtSichern(page, `${name}-hold-200-${thema}`)
+          assert.deepEqual(bildanfragen, [], 'Keine Bildsuche und keine Verwendungsmeldung')
+          assert.deepEqual(fremd, [], 'Auch kein Ladeversuch beim Bildanbieter')
+          assert.deepEqual(fehler, [])
+        } finally { await context.close() }
+      }
+    })
+
     test(`${name}: Fotoausfall bleibt neutral; Bildnachweis ist bei 200 % separat erreichbar`, async () => {
       for (const thema of ['light', 'dark']) {
         const trip = referenzReise()
         trip.stages[0]!.placeId = 'geonames:1609350'
-        const { context, page, fremd } = await oeffnen(name, trip, 375, thema, 200, 'plan')
+        const { context, page, fremd, fehler, bildanfragen } = await oeffnen(name, trip, 375, thema, 200, 'plan', true)
         try {
           assert.equal(await page.locator(`${PLAN} [data-miniatur-foto]`).count(), 0)
           assert.equal(await page.locator(`${PLAN} .bildnachweis-knopf`).count(), 0)
@@ -297,23 +358,25 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
             contentType: 'image/svg+xml',
             body: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480"><path fill="white" d="M0 0h720v480H0z"/></svg>',
           }))
-          await context.route('**/api/travel-images?*', route => route.fulfill({ json: { photo: {
-            quelle: 'unsplash', src: 'https://images.unsplash.com/pr-b-test', srcKlein: 'https://images.unsplash.com/pr-b-test',
-            alt: 'Synthetisches Prüfbild', fotograf: 'Lokale Bildprüfung', fotografUrl: 'https://unsplash.com/@test',
-            fotoUrl: 'https://unsplash.com/photos/test', plattformUrl: 'https://unsplash.com', lizenzUrl: 'https://unsplash.com/license',
-          } } }))
+          await context.route('**/api/travel-images?*', route => route.fulfill({ json: fotoAntwort }))
           await page.reload()
           await page.locator(PLAN).waitFor()
           await schriftPruefen(page, 200)
           const info = page.locator(`${PLAN} .et-stage-zeile .bildnachweis-knopf`).first()
           await info.waitFor()
+          const bild = page.locator(`${PLAN} .et-stage-zeile [data-miniatur-foto] img`).first()
+          await bild.scrollIntoViewIfNeeded()
+          await bild.evaluate(el => (el as HTMLImageElement).decode())
+          assert.equal(await bild.getAttribute('src'), fotoAntwort.photo.srcKlein)
           assert.equal(await info.evaluate(el => Boolean(el.parentElement?.closest('button'))), false, 'Nachweis liegt nicht im Etappenknopf')
           await info.focus()
           await page.keyboard.press('Enter')
           const feld = page.getByRole('group', { name: 'Bildnachweis', exact: true }).first()
           await feld.waitFor()
+          assert.equal(await feld.getByRole('link').count(), 3, 'Fotograf, Plattform und Lizenz')
           assert.equal(await page.locator(`${PLAN} .et-detail-title`).count(), 0, 'Öffnen darf die Etappe nicht auswählen')
           await reflowPruefen(page, PLAN, `${name} ${thema} Foto-Nachweis`)
+          await bildansichtSichern(page, `${name}-bildnachweis-200-${thema}`)
           for (const link of await feld.getByRole('link').all()) {
             await page.keyboard.press('Tab')
             assert.equal(await link.evaluate(el => el === document.activeElement), true, 'Alle Nachweislinks per Tab erreichbar')
@@ -326,6 +389,9 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
           await page.keyboard.press('Escape')
           assert.equal(await info.getAttribute('aria-expanded'), 'false')
           assert.equal(await info.evaluate(el => el === document.activeElement), true, 'Escape gibt den Fokus zurück')
+          assert.ok(bildanfragen.some(pfad => pfad.startsWith('/api/travel-images?')), 'Lokale Bildsuche in der Positivprobe')
+          assert.equal(bildanfragen.some(pfad => pfad.startsWith('/api/travel-images/verwendet')), false)
+          assert.deepEqual(fehler, [])
           assert.deepEqual(fremd, [])
         } finally { await context.close() }
       }

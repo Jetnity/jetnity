@@ -23,7 +23,7 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich, gesperrt] = await Promise.all([
+  const [css, ohneRahmen, vergleich, gesperrt] = await Promise.all([
     projektCss(),
     bundeln(false, undefined, [kontoAttrappe]),
     bundeln(true, undefined, [kontoAttrappe], true),
@@ -31,7 +31,7 @@ before(async () => {
   ])
   server = await werkbankServer(url => {
     if (url.searchParams.get('test-release') === '0') return dokument(css, gesperrt)
-    return dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking)
+    return dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : ohneRahmen)
   })
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
 }, { timeout: 180_000 })
@@ -150,7 +150,7 @@ async function gesperrt(page: Page, einstellungen = false) {
   const suche = suchbereich(page)
   await suche.getByRole('status').filter({ hasText: 'gültige Einwilligung' }).waitFor()
   assert.equal(await suche.locator('iframe.flug-frame').count(), 0)
-  const links = page.getByRole('link', { name: 'Datenschutz-Einstellungen', exact: true })
+  const links = page.getByRole('link', { name: 'Datenschutzeinstellungen öffnen', exact: true })
   if (einstellungen) {
     const offiziell = suche.locator('a.privacybee-display-preferences[data-cmp-preferences="surface"]').and(links)
     await offiziell.waitFor({ state: 'visible' })
@@ -201,7 +201,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
       } finally { await context.close() }
     })
 
-    test(`${name}: R106 normale Flugfreigabe bleibt bei gültiger CMP geschlossen`, async () => {
+    test(`${name}: R106 zurückgenommene Flugfreigabe bleibt bei gültiger CMP geschlossen`, async () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { cmp: 'allow', release: '0' })
       try {
         await suchen(page)
@@ -263,7 +263,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
       } finally { await context.close() }
     })
 
-    test(`${name}: C12 Booking-Fallback bleibt ohne Anbieterrahmen`, async () => {
+    test(`${name}: C12 Native Eingabe bleibt ohne Anbieterrahmen`, async () => {
       const context = await browser[name]!.newContext({
         viewport: { width: 1280, height: 800 },
         locale: 'de-CH',
@@ -285,7 +285,8 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
       try {
         await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=0`)
         await suchbereich(page).locator('.sl').waitFor()
-        assert.equal(await suchbereich(page).getByRole('button', { name: 'Auf Booking.com suchen, neuer Tab' }).isVisible(), true)
+        assert.equal(await suchbereich(page).getByRole('button', { name: 'Suchen', exact: true }).isVisible(), true)
+        assert.equal(await suchbereich(page).locator('form[action], input[name="url"], a[target="_blank"][rel~="sponsored"]').count(), 0)
         assert.equal(await page.locator('iframe.flug-frame').count(), 0)
         assert.deepEqual(abgefangen.map(String), [])
       } finally { await context.close() }

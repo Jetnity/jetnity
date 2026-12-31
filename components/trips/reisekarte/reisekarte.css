@@ -6,7 +6,7 @@
 .rk-head h2{font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.15;font-family:Georgia,serif}
 .rk-close,.rk-link,.rk-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer}
 .rk-close{width:44px;border-radius:50%;background:var(--rk-soft)}
-.rk-link{font-weight:600;color:#245744;text-decoration:underline;text-underline-offset:4px;padding:4px 3px}
+.rk-link{font-weight:600;color:var(--white-mint-accent,#245744);text-decoration:underline;text-underline-offset:4px;padding:4px 3px}
 .rk-dialog button:focus-visible,.rk-dialog select:focus-visible,.rk-link:focus-visible{outline:3px solid #64872e;outline-offset:2px}
 .rk-dialog button:disabled{opacity:.5;cursor:default}
 .rk-list,.rk-main{scrollbar-gutter:stable;overflow:auto;overscroll-behavior:contain}
@@ -25,7 +25,7 @@
 .rk-main{grid-area:map;display:flex;flex-direction:column;min-width:0}
 .rk-canvas{flex:1 0 52%;min-height:240px;position:relative;background:#eff4ed}
 .rk-canvas iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.rk-consent{height:100%;padding:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.rk-consent{overflow:auto;overflow-wrap:anywhere;height:100%;padding:26px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;text-align:center}
 .rk-consent h3{font:clamp(1.4rem,3vw,2rem)/1.15 Georgia,serif}
 .rk-consent p{max-width:42ch;color:#455e50;line-height:1.5}
 .rk-consent a,.rk-wege a{text-decoration:underline;text-underline-offset:3px}
@@ -56,8 +56,20 @@
 @media(max-width:700px){.rk-inline .rk-canvas{height:45svh}.rk-plan-head{padding:.65rem .8rem}}
 
 .rk-vorschau{margin:0;padding:0;list-style:none;display:grid;gap:.25rem;color:rgb(var(--jet-brand-800));font-weight:600}
-.rk-inline .rk-consent{overflow:auto;justify-content:safe center}
+.rk-consent>*{flex-shrink:0}
+.rk-consent a{display:inline-flex;min-height:44px;align-items:center}
 
 .rk-plan-orte{padding:.5rem 1rem;border:0;border-top:1px solid #d4dfd9;scrollbar-gutter:auto}
 .rk-plan-orte summary{cursor:pointer;font-weight:600;padding:.7rem 0}
 .rk-plan-orte input{max-width:100%;min-height:44px;border:1px solid #b7c9bd;border-radius:.5rem;padding:0 .4rem}
+
+html[data-workspace-theme="dark"] :is(.rk-dialog,.rk-plan){
+  --rk-line:var(--white-mint-edge);
+  --rk-soft:var(--white-mint-selected);
+  background:var(--white-mint-card);
+  color:var(--white-mint-ink)
+}
+html[data-workspace-theme="dark"] :is(.rk-head,.rk-canvas){background:var(--white-mint-nav)}
+html[data-workspace-theme="dark"] :is(.rk-head p,.rk-list small,.rk-consent p,.rk-plan-head p,.rk-streckenhinweis,.rk-vorschau){color:var(--white-mint-muted)}
+html[data-workspace-theme="dark"] :is(.rk-dialog,.rk-plan) :is(input,select){background:var(--white-mint-card);color:var(--white-mint-ink)}
+html[data-workspace-theme="dark"] .rk-primary{background:var(--white-mint-accent);color:var(--white-mint-canvas)}

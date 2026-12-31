@@ -1,3 +1,4 @@
+import '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-node'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -55,8 +56,8 @@ function basis(patch: Record<string, unknown> = {}) {
 }
 
 describe('produktive capability naht', () => {
-  test('die gelieferte Tabelle und der Release bleiben zu, ohne Gate gibt es keine Capability', () => {
-    assert.equal(CMP_RELEASE_AUTHORIZED, false)
+  test('bei aktiver CMP bleibt DiscoverCars geschlossen, ohne Gate gibt es keine Capability', () => {
+    assert.equal(CMP_RELEASE_AUTHORIZED, true)
     assert.equal(PRODUCTION_POLICY_TABLE.discovercars, null)
     assert.equal(Object.isFrozen(PRODUCTION_POLICY_TABLE), true)
     assert.equal(Object.isFrozen(PRODUCTION_POLICY_TABLE.twelvego), true)
@@ -126,7 +127,7 @@ describe('produktive capability naht', () => {
       assert.equal(readCmpController().live, null)
     }
     runTestBootstrap(productionBootstrapSource(), api)
-    assert.equal(readBakedProductionGate()?.releaseAllowed, false)
+    assert.equal(readBakedProductionGate()?.releaseAllowed, true)
     gesperrt()
     const nurBanner = runTestBootstrap(buildBootstrapSource({ bannerRelease: true, providerRelease: false, killDenied: false }), api)
     nurBanner.scripts[0]!.onload()
@@ -209,6 +210,7 @@ describe('produktive capability naht', () => {
       '--platform=node',
       '--format=cjs',
       `--alias:@=${process.cwd()}`,
+      `--alias:@/lib/privacy/widget-consent/vertrag=${join(process.cwd(), 'scripts/privacybee-cmp-widget-consent-s2/anbieter-mock.ts')}`,
       `--alias:@/lib/privacy/privacybee-cmp/produktionspolitik=${join(process.cwd(), 'scripts/privacybee-cmp-widget-consent-s2/politik-mock.ts')}`,
       `--outfile=${ausgabe}`,
     ], { stdio: 'inherit' })

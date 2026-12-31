@@ -1,3 +1,4 @@
+import { blockedOfferUrl } from '@/lib/privacy/privacybee-cmp/angebotslinks'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 // W2 #1299: truthful visitor guidance for commercial points affected by a
 // proposed itinerary change. Pure projection: no booking, provider call or IO.
@@ -23,8 +24,6 @@ const ANBIETER_HOSTS: Readonly<Record<string, readonly string[]>> = {
   viator: ['viator.com'],
   getyourguide: ['getyourguide.com'],
   gyg: ['getyourguide.com'],
-  booking: ['booking.com'],
-  bookingcom: ['booking.com'],
   stay22: ['stay22.com'],
   discovercars: ['discovercars.com'],
   '12go': ['12go.asia'],
@@ -38,7 +37,7 @@ function hostErlaubt(host: string, domain: string): boolean {
 /** A stored booking URL does not establish booking or provider confirmation. */
 export function gespeicherterAnbieterLink(punkt: TripItem): string | null {
   const hosts = ANBIETER_HOSTS[punkt.provider?.toLowerCase() ?? '']
-  if (!hosts || !punkt.bookingUrl) return null
+  if (!hosts || !punkt.bookingUrl || blockedOfferUrl(punkt.bookingUrl)) return null
   try {
     const url = new URL(punkt.bookingUrl)
     const host = url.hostname.toLowerCase()

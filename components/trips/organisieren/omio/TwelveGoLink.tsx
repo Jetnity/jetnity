@@ -1,5 +1,6 @@
 'use client'
 
+import { zweckErfuellt } from '@/lib/privacy/privacybee-cmp/dienste'
 import { useSyncExternalStore } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { providerCmpApi, subscribeBannerSignals } from '@/lib/privacy/privacybee-cmp/bootstrap'
@@ -13,7 +14,7 @@ function marketingErlaubt() {
     // Auch gefälschte Browser-Schalter dürfen die Quellfreigaben nicht ersetzen.
     if (!CMP_BANNER_RELEASE_AUTHORIZED || !CMP_RELEASE_AUTHORIZED) return false
     const stand = readCmpApi(providerCmpApi())
-    return stand.status === 'explicit' && stand.consents.AD_STORAGE && stand.consents.AD_USER_DATA
+    return zweckErfuellt('twelveGoAffiliate', stand)
   } catch {
     return false
   }

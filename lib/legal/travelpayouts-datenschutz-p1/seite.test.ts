@@ -54,7 +54,9 @@ describe('Travelpayouts-Datenschutz P1', () => {
     const seite = quelle('app/(public)/privacy/page.tsx')
     for (const name of [
       'Stay22',
-      'Booking.com',
+      'Google Maps',
+      'OpenWeather',
+      'OpenStreetMap',
       'Omio',
       'DiscoverCars',
       'Viator',
@@ -84,16 +86,17 @@ describe('Travelpayouts-Datenschutz P1', () => {
     assert.match(suche, /e\.kinder/)
     assert.match(suche, /e\.babys/)
     assert.match(suche, /FLUG_KABINE_CODE\[e\.kabine\]/)
-    assert.match(suche, /premium_economy: 'w'/)
-    assert.match(suche, /first: 'f'/)
+    assert.match(suche, /economy: '', business: 'c'/)
+    assert.doesNotMatch(suche, /premium_economy: 'w'|first: 'f'/)
+    assert.match(suche, /e\.kabine !== 'economy' && e\.kabine !== 'business'/)
     assert.match(vergleich, /aktuelleUrl \? 'Aktualisieren' : 'Suchen'/)
-    assert.match(ergebnisse, /flugRahmen\(host\.current, suche\.url, setPhase\)/)
+    assert.match(ergebnisse, /flugRahmen\(host\.current, suche\.url, setPhase, versuch\.revision\)/)
     assert.match(ergebnisse, /Erneut laden/)
     assert.match(rahmen, /frame\.referrerPolicy = 'origin'/)
     assert.match(rahmen, /status\('datenschutz'\)/)
     const cmp = quelle('lib/privacy/privacybee-cmp/bootstrap.ts')
     assert.match(rahmen, /subscribeBannerSignals\(pruefen\)/)
-    assert.match(rahmen, /flugDatenschutzErlaubt\(widgetCmpApi\(\)\)/)
+    assert.match(rahmen, /flugDatenschutzErlaubt\(flightCmpApi\(\)\)/)
     assert.doesNotMatch(rahmen, /window\.PrivacyBee/)
     assert.match(cmp, /'privacybee:ready', 'privacybee:consent-changed', 'jetnity:cmp-script'/)
     assert.match(cmp, /document\.addEventListener\(signal, check\)/)
@@ -103,7 +106,8 @@ describe('Travelpayouts-Datenschutz P1', () => {
     assert.match(bootstrap, /flightSearch/)
     assert.match(bootstrap, /origin_airports/)
     assert.match(bootstrap, /destination_airports/)
-    assert.match(bootstrap, /\[wcf\]\?/)
+    assert.match(bootstrap, /c\?\[1-9\]/)
+    assert.doesNotMatch(bootstrap, /\[wcf\]\?/)
     assert.match(bootstrap, /https:\/\/tpwgts\.com\/wl_web\/main\.js\?wl_id=24468/)
     assert.match(dokument, /name="referrer" content="origin"/)
     assert.equal(bootstrap.includes('tripId'), false)
@@ -157,9 +161,10 @@ describe('Travelpayouts-Datenschutz P1', () => {
     assert.match(abschnitt, /Ein Widerruf entfernt einen bereits geladenen Rahmen/)
     assert.match(abschnitt, /bewussten Suchaktion/)
     assert.match(abschnitt, /nur, wenn diese Funktion tatsächlich verfügbar ist/)
-    assert.match(abschnitt, /gemeinsame Einwilligungsverwaltung nicht freigeschaltet/)
-    assert.match(abschnitt, /Zuordnung der erforderlichen Einwilligungszwecke bleibt einer späteren Anbieterprüfung vorbehalten/)
-    assert.equal(/Datenschutzeinstellungen/.test(abschnitt), false)
+    assert.match(abschnitt, /Cookie-Banner von PrivacyBee/)
+    assert.match(abschnitt, /ausdrückliche Zustimmung zu allen fünf optionalen Kategorien/)
+    assert.match(abschnitt, /Datenschutzeinstellungen öffnen/)
+    assert.doesNotMatch(quelle('app/(public)/privacy/page.tsx'), /Booking\.com|\bCJ\b/i)
     assert.equal(/Einwilligung (wurde|ist) erteilt/.test(abschnitt), false)
     assert.equal(/kannst du .*widerrufen/.test(abschnitt), false)
 
@@ -167,11 +172,15 @@ describe('Travelpayouts-Datenschutz P1', () => {
     assert.equal(rahmen.includes('missing_api'), false)
     assert.equal(rahmen.includes('sessionStorage'), false)
     assert.equal(rahmen.includes('cmpGesehen'), false)
-    assert.match(vertrag, /CMP_RELEASE_AUTHORIZED = false/)
+    assert.match(vertrag, /CMP_RELEASE_AUTHORIZED = true/)
     assert.match(prefs, /Datenschutz-Einstellungen/)
     assert.match(prefs, /bannerReady/)
     assert.doesNotMatch(prefs, /bakedProductionGateAllows/)
-    assert.match(abschnitt, /auch mit Einwilligung gesperrt/)
+    assert.match(abschnitt, /bei der Flugsuche oder «Datenschutz-Einstellungen» in der Fusszeile lässt sich die Einwilligung ändern oder widerrufen/)
+    for (const category of ['ANALYTICS_STORAGE', 'AD_STORAGE', 'AD_USER_DATA', 'AD_PERSONALIZATION', 'PERSONALIZATION_STORAGE']) {
+      assert.ok(abschnitt.includes(category), category)
+    }
+    assert.doesNotMatch(abschnitt, /auch mit Einwilligung gesperrt/)
     assert.match(abschnitt, /Bereits erfolgte Übertragungen werden durch das Entfernen des Rahmens nicht rückgängig gemacht/)
 
     assert.match(bericht, /\[wcf\]\?/)

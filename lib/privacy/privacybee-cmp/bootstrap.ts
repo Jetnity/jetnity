@@ -1,9 +1,12 @@
 // The string the root layout emits. Kill denial is baked from the server env.
 // It is a boolean, not the raw environment value.
 
+import { readCmpApi } from './schnappschuss'
+import { VENDOR_SCRIPT_EXECUTION_AUTHORIZED } from '@/lib/privacy/widget-consent/vertrag'
 import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
 import { killSwitchDeniesCmp } from '@/lib/privacy/privacybee-cmp/freigabe'
 import {
+  CMP_CATEGORIES,
   CMP_BANNER_RELEASE_AUTHORIZED,
   CMP_BANNER_SRC,
   CMP_LICENSE_HOST,
@@ -24,6 +27,64 @@ export function buildBootstrapSource(input: BootstrapInput): string {
   return bootstrap(input)
 }
 
+// Only a monotonic invalidation counter crosses documents. It cannot convey
+// a choice. A superseded document must bootstrap PrivacyBee from scratch.
+const tabGuard = `
+var key="jetnity:cmp:revision:1",revision=null,stale=false,channel;
+function readRevision(){
+  var raw=window.localStorage.getItem(key);
+  if(raw===null)return 0;
+  var n=Number(raw);
+  if(!Number.isSafeInteger(n)||n<1||String(n)!==raw)throw Error();
+  return n;
+}
+function invalidate(){
+  if(stale)return;
+  stale=true;
+  document.dispatchEvent(new Event("jetnity:cmp-invalidated"));
+}
+root.current=function(){
+  if(stale||revision===null)return null;
+  try{if(readRevision()===revision)return revision;}catch(e){}
+  invalidate();
+  return null;
+};
+try{
+  window.addEventListener("storage",function(e){
+    if(e.key===key||e.key===null)invalidate();
+  });
+  window.addEventListener("pagehide",invalidate);
+  window.addEventListener("freeze",invalidate,true);
+  if(readRevision()===0)window.localStorage.setItem(key,"1");
+  revision=readRevision();
+  if(!revision)stale=true;
+}catch(e){stale=true;}
+try{
+  channel=new window.BroadcastChannel(key);
+  channel.onmessage=invalidate;
+  channel.onmessageerror=invalidate;
+}catch(e){}
+function changed(event){
+  root.changed=1;
+  try{
+    var detail=event.detail;
+    root.change=detail?{explicit:detail.explicitConsent,values:detail.consents&&Object.assign({},detail.consents)}:{};
+    if(detail&&detail.explicitConsent===false&&root.ready!==1)return; // restored state
+    var old=readRevision();
+    if(old!==revision)invalidate();
+    var next=old+1;
+    if(!Number.isSafeInteger(next))throw Error();
+    window.localStorage.setItem(key,String(next));
+    if(readRevision()!==next)throw Error();
+    revision=next;
+  }catch(e){
+    invalidate();
+    try{window.localStorage.removeItem(key);}catch(ignored){}
+  }
+  try{if(channel)channel.postMessage(null);}catch(e){invalidate();}
+}
+`
+
 function bootstrap(input: Releases): string {
   const bannerLiteral = input.bannerRelease === true ? 'true' : 'false'
   const releaseLiteral = input.providerRelease === true ? 'true' : 'false'
@@ -39,7 +100,7 @@ Object.defineProperties(root,{
   killDenied:{value:${killLiteral}}
 });
 document.addEventListener("privacybee:ready",function(){if(root.scripts===1)root.ready=1});
-document.addEventListener("privacybee:consent-changed",function(){root.changed=1});
+document.addEventListener("privacybee:consent-changed",function(e){if(root.scripts===1)changed(e)});
 root.listeners=1;
 root.order="listeners-before-optional";
 root.optionalAttempt="blocked";
@@ -48,6 +109,7 @@ if(${bannerLiteral}!==true)return;
 if(${killLiteral}===true)return;
 var host=String(location.hostname||"").toLowerCase();
 if(host!==${JSON.stringify(CMP_LICENSE_HOST)})return;
+${tabGuard}
 var url=${JSON.stringify(CMP_BANNER_SRC)};
 if(document.querySelector('script[data-jetnity-cmp="banner"],script[src="'+url+'"]'))return;
 var script=document.createElement("script");
@@ -90,6 +152,8 @@ type BannerState = {
   loaded?: unknown
   ready?: unknown
   failed?: unknown
+  current?: () => number | null
+  change?: { explicit: unknown; values: Record<string, unknown> } | null
 }
 
 /** Loading the script alone is insufficient. Only the official ready signal enables API reads. */
@@ -105,29 +169,64 @@ export function bannerReady(): boolean {
   }
 }
 
+export function cmpRevision(): number | null {
+  try {
+    const revision = (globalThis as { __jetnityCmp?: BannerState }).__jetnityCmp?.current?.()
+    return typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0 ? revision : null
+  } catch {
+    return null
+  }
+}
+
 /** Both releases and a healthy banner are prerequisites. Each consumer still
  * validates the current explicit consent against its own purpose policy. */
-export function providerCmpApi(): unknown {
+export function consentApi(): unknown {
   try {
+    if (!CMP_BANNER_RELEASE_AUTHORIZED || !CMP_RELEASE_AUTHORIZED) return undefined
     if (typeof window === 'undefined' || !bannerReady()) return undefined
     if (!bakedProductionGateAllows(readBakedProductionGate())) return undefined
-    return window.PrivacyBee
+    if (cmpRevision() === null) return undefined
+    const api = window.PrivacyBee
+    const change = (globalThis as { __jetnityCmp?: BannerState }).__jetnityCmp?.change
+    // A payload can veto an inconsistent read, never authorize a request.
+    if (change) {
+      const read = readCmpApi(api)
+      if (typeof change.explicit !== 'boolean' || !change.values || read.status !== 'explicit'
+        || Object.keys(change.values).length !== CMP_CATEGORIES.length
+        || CMP_CATEGORIES.some(key => read.consents[key] !== change.values[key])) return undefined
+    }
+    return api
   } catch {
     return undefined
   }
 }
 
+// The independent flight, map and weather checks never grant widget execution.
+export function providerCmpApi(): unknown {
+  return VENDOR_SCRIPT_EXECUTION_AUTHORIZED ? consentApi() : undefined
+}
+
 export const widgetCmpApi = providerCmpApi
+export const flightCmpApi = consentApi
 
 export function subscribeBannerSignals(check: () => void): () => void {
-  const signals = ['privacybee:ready', 'privacybee:consent-changed', 'jetnity:cmp-script']
+  const signals = ['privacybee:ready', 'privacybee:consent-changed', 'jetnity:cmp-script', 'jetnity:cmp-invalidated']
   for (const signal of signals) document.addEventListener(signal, check)
+  document.addEventListener('visibilitychange', check)
   window.addEventListener('focus', check)
   window.addEventListener('pageshow', check)
+  const navigation = (window as Window & { navigation?: EventTarget }).navigation
+  navigation?.addEventListener('navigate', check)
+  window.addEventListener('popstate', check)
+  window.addEventListener('hashchange', check)
   return () => {
     for (const signal of signals) document.removeEventListener(signal, check)
+    document.removeEventListener('visibilitychange', check)
     window.removeEventListener('focus', check)
     window.removeEventListener('pageshow', check)
+    navigation?.removeEventListener('navigate', check)
+    window.removeEventListener('popstate', check)
+    window.removeEventListener('hashchange', check)
   }
 }
 
