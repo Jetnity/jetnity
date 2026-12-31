@@ -54,6 +54,7 @@ async function css() {
     lesen('styles/white-mint.css'),
     lesen('styles/startseite.css'),
     lesen('styles/bildnachweis.css'),
+    lesen('node_modules/leaflet/dist/leaflet.css'),
     lesen('components/workspace/workspace.css'),
     lesen('components/workspace/workspace-surfaces.css'),
     lesen('components/workspace/workspace-niveau.css'),
