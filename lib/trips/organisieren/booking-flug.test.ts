@@ -1,63 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bookingFlugSuche } from './booking-flug'
+import { existsSync, readFileSync } from 'node:fs'
 import { kategorieFuerBereich, modusAusQuery, modusUrl } from '../workspace-mode'
 
-const basis = {
-  von: 'ZRH',
-  nach: 'BKK',
-  rueckflugAb: 'HKT',
-  hin: '2027-03-12',
-  rueck: '2027-03-19',
-  gaeste: 2,
-  kabine: 'business' as const,
-  direkt: true,
-  waehrung: 'CHF',
-}
-const heute = '2027-01-01'
-
-test('Booking übernimmt Termine, Strecke, Klasse und Direktflugwahl für jede Reiseart', () => {
-  for (const art of ['einfach', 'retour', 'gabel'] as const) {
-    const suche = bookingFlugSuche({ ...basis, art }, heute)
-    assert.ok('ziel' in suche)
-    const url = new URL(suche.ziel)
-    assert.equal(url.hostname, 'flights.booking.com')
-    const query = url.searchParams
-    assert.equal(query.get('adults'), '2')
-    assert.equal(query.get('cabinClass'), 'BUSINESS')
-    assert.equal(query.get('currency'), 'CHF')
-    assert.equal(query.get('stops'), '0')
-    assert.equal(query.get('from'), art === 'gabel' ? 'ZRH.AIRPORT|HKT.AIRPORT' : 'ZRH.AIRPORT')
-    assert.equal(query.get('to'), art === 'gabel' ? 'BKK.AIRPORT|ZRH.AIRPORT' : 'BKK.AIRPORT')
-    assert.equal(query.get('multiStopDates'), art === 'gabel' ? '2027-03-12|2027-03-19' : null)
-    assert.equal(query.get('return'), art === 'retour' ? basis.rueck : null)
+test('Flugsuche ohne Partnerformular, Redirect, Werbekennung oder verwaisten Aufrufer', () => {
+  const folder = 'components/trips/organisieren/'
+  assert.equal(existsSync(folder + 'fluege/BookingFlugsuche.tsx'), false)
+  assert.equal(existsSync('lib/trips/organisieren/booking-flug.ts'), false)
+  for (const file of ['Flugsuche', 'fluege/Flugergebnisse', 'fluege/Flugvergleich']) {
+    const source = readFileSync(folder + file + '.tsx', 'utf8')
+    assert.doesNotMatch(source, /booking|dpbolvw|anrdoezrs|101919996|14082404|formAction|target="_blank"/i)
   }
-})
-
-test('Booking behält alle vier Kabinenklassen unverändert', () => {
-  for (const [kabine, erwartet] of [
-    ['economy', 'ECONOMY'],
-    ['premium_economy', 'PREMIUM_ECONOMY'],
-    ['business', 'BUSINESS'],
-    ['first', 'FIRST'],
-  ] as const) {
-    const suche = bookingFlugSuche({ ...basis, art: 'retour', kabine }, heute)
-    assert.ok('ziel' in suche)
-    assert.equal(new URL(suche.ziel).searchParams.get('cabinClass'), erwartet)
-  }
-})
-
-test('Eine ungültige Strecke oder unvollständige Daten erzeugen keinen Partnerlink', () => {
-  for (const felder of [
-    { hin: '2027-02-31' },
-    { rueck: '2027-02-01' },
-    { nach: 'ZRH' },
-    { rueckflugAb: '' },
-    { gaeste: 0 },
-    { von: 'ZH?' },
-  ]) {
-    assert.ok('fehler' in bookingFlugSuche({ ...basis, art: 'gabel', ...felder }, heute))
-  }
+  const source = readFileSync(folder + 'Flugsuche.tsx', 'utf8')
+  assert.match(source, /<Flugvergleich /)
+  assert.match(source, /<SelbstEintragen kategorie="fluege"/)
 })
 
 test('Neue Kategorien und bestehende Bereichslinks öffnen denselben Organisationsreiter', () => {

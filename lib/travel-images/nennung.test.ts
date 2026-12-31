@@ -72,6 +72,8 @@ describe('Seite «Datenquellen & Lizenzen»: Abschnitt «Fotos von Unsplash»', 
   test('der Abschnitt erklärt das ⓘ und verlinkt Unsplash und die Lizenz', () => {
     assert.ok(abschnitt, 'Abschnitt mit id="unsplash"')
     assert.match(abschnitt, />Fotos von Unsplash</)
+    assert.match(abschnitt, /Die Ortsfotos sind derzeit gesperrt/)
+    assert.doesNotMatch(abschnitt, /in Vorschau- und Entwicklungsumgebungen aktiv/)
     assert.match(abschnitt, /kleines Symbol ⓘ/)
     linkPruefen(abschnitt, 'Unsplash', '/')
     linkPruefen(abschnitt, 'Unsplash-Lizenz', '/license')
@@ -141,7 +143,7 @@ describe('Eine Bildquelle im Kopf einer Reise: Unsplash, sonst das neutrale Moti
     return ergebnis as ReturnType<typeof useStadtbild>
   }
 
-  test('Orte, die früher ein Katalogbild hatten, zeigen bis zur Antwort von Unsplash das neutrale Motiv, nie ein Katalogbild', () => {
+  test('Orte, die früher ein Katalogbild hatten, zeigen ohne Freigabe das neutrale Motiv, nie ein Katalogbild', () => {
     for (const ziel of [
       { name: 'Lissabon', countryCode: 'PT', placeId: 'geonames:2267057' },
       { name: 'Amsterdam', countryCode: 'NL', placeId: 'geonames:2759794' },
@@ -153,7 +155,7 @@ describe('Eine Bildquelle im Kopf einer Reise: Unsplash, sonst das neutrale Moti
       assert.equal(bild.src, null, ziel.name)
       assert.equal(bild.photo, null, ziel.name)
       assert.equal(bild.alt, '', ziel.name)
-      assert.equal(bild.fertig, false, `${ziel.name}: die Suche läuft, das Motiv steht bis dahin still`)
+      assert.equal(bild.fertig, true, ziel.name + ': keine offene Suche ohne Freigabe')
     }
   })
 

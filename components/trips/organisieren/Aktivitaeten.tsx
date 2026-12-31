@@ -12,7 +12,6 @@ import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import type { Trip } from '@/types/trips'
 import SelbstEintragen from './SelbstEintragen'
 import Suchabschnitt from './Suchabschnitt'
-import { DestinationChipBar } from '../TripControls'
 import { Feld } from './Suchfelder'
 import Suchleiste from './suchleiste/Suchleiste'
 
@@ -50,8 +49,7 @@ function AktivitaetenFormular({ reise, satz, partner, startId }: Props) {
   if (!stage) {
     return (
       <section className="min-w-0">
-        <h2 className="trip-page-title text-foreground">Aktivitäten entdecken</h2>
-        {satz && <p className="mt-1 text-meta text-muted-foreground" data-organisieren-stand="">{satz}</p>}
+        <h3 className="text-title text-foreground">Aktivitäten entdecken</h3>
         <p className="mt-1 max-w-prose text-body text-muted-foreground">Sobald deine Reise ein Ziel hat, findest du hier Aktivitäten dafür.</p>
       </section>
     )
@@ -65,9 +63,12 @@ function AktivitaetenFormular({ reise, satz, partner, startId }: Props) {
           e.preventDefault()
           if (e.isTrusted) setSuche(activityWidgetSearch(einstieg, true))
         }}>
-          <Suchleiste zweizeilig anzahlOrte={1} orte={
-            <DestinationChipBar label="Reiseziel" value={id} options={etappen.map(s => ({ id: s.id, label: etappenAuswahlName(reise, s) }))}
-              onChange={value => { setId(value); setSuche(null) }} />
+          <Suchleiste anzahlOrte={1} orte={
+            <Feld label="Reiseziel">
+              <select value={id} onChange={(e) => { setId(e.target.value); setSuche(null) }}>
+                {etappen.map((s) => <option key={s.id} value={s.id}>{etappenAuswahlName(reise, s)}</option>)}
+              </select>
+            </Feld>
           }>
             <Feld label="Interesse">
               <select value={thema} onChange={(e) => setThema(e.target.value)}>
@@ -81,7 +82,6 @@ function AktivitaetenFormular({ reise, satz, partner, startId }: Props) {
           </Suchleiste>
         </form>
       </Suchabschnitt>
-      <SelbstEintragen kategorie="aktivitaeten" vorgabe={eintragVorgabe(reise, 'aktivitaeten', { etappeId: stage.id })} />
       {ideen.length > 0 ? (
         <section aria-label={`Ideen für ${ort}`} className="min-w-0">
           <h3 className="text-title text-foreground">Ideen für {ort}</h3>
@@ -102,6 +102,7 @@ function AktivitaetenFormular({ reise, satz, partner, startId }: Props) {
         </section>
       ) : null}
       {suche && <Suchergebnis suche={suche} id={id} partner={partner} />}
+      <SelbstEintragen kategorie="aktivitaeten" vorgabe={eintragVorgabe(reise, 'aktivitaeten', { etappeId: stage.id })} />
     </AktivitaetHerzen>
   )
 }

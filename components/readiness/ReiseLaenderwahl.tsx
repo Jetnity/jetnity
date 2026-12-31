@@ -25,6 +25,9 @@ function LandHinzufuegen({ label, suche, belegt, waehlen, trigger }: {
   const optionen = offen ? landFeldOptionen({ suche: text }).katalog.filter(land => !belegt.includes(land.code)) : []
 
   function auswahl(code: string) {
+    // Wie bei Escape vor dem Abbau zurückgeben. Sonst schliesst die verspätete
+    // Radix-Fokusrückgabe das inzwischen per Enter erneut geöffnete Suchfeld.
+    trigger.current?.focus({ preventScroll: true })
     setOffen(false)
     waehlen(code)
   }

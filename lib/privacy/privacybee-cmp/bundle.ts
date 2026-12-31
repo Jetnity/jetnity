@@ -1,4 +1,4 @@
-// One decision algorithm. Production passes a null policy. Tests pass their own object.
+// One decision algorithm. The vendor execution gate remains closed.
 
 import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
 import { VENDOR_SCRIPT_EXECUTION_AUTHORIZED } from '@/lib/privacy/widget-consent/vertrag'
@@ -34,7 +34,7 @@ export type BundleDecision = {
   readonly providerId: WidgetConsentProviderId
 }
 
-/** Shipped table only. Both provider rows are null until Root supplies a complete record. */
+/** Shipped table only. A selected row alone cannot release a vendor. */
 export function productionPolicy(providerId: WidgetConsentProviderId) {
   return readShippedProductionPolicy(providerId)
 }

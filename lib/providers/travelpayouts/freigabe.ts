@@ -1,6 +1,5 @@
 /**
- * Independent flight-frame release. False until a later reviewed package
- * changes this source constant. Not readable from query, storage, window,
- * hostname or public runtime configuration.
+ * Only a source change can release the flight frame. The CMP gate and
+ * explicit consent are checked independently at runtime.
  */
-export const FLUG_INLINE_P2_RELEASE_AUTHORIZED = false as const
+export const FLUG_INLINE_P2_RELEASE_AUTHORIZED = true as const

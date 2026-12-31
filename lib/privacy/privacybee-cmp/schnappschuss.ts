@@ -46,6 +46,12 @@ function isReadApi(value: unknown): value is ReadApi {
 }
 
 export function readCmpApi(api: unknown): CmpRead {
+  // Accessors and Proxy traps can fail even before invoking a method.
+  try { return readSnapshot(api) }
+  catch { return { status: 'unusable', reason: 'malformed' } }
+}
+
+function readSnapshot(api: unknown): CmpRead {
   if (!isReadApi(api)) return { status: 'unusable', reason: 'missing_api' }
 
   let all: unknown

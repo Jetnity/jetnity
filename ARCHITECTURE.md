@@ -1,5 +1,15 @@
 # Jetnity – Architektur
 
+## 31.12.2026 – Widerruf bei mehreren geöffneten Reisen
+
+Vor dem Banner richtet der [CMP-Start](lib/privacy/privacybee-cmp/bootstrap.ts) auf dem lizenzierten Ursprung eine gemeinsame Änderungsnummer ein. Sie sperrt veraltete Dokumente. Ausschliesslich die geprüfte PrivacyBee-API kann die zweckgebundene Freigabe bestätigen. Suchauftrag und Ausführung müssen dieselbe gültige Nummer sehen. Für Karte und Wetter gilt weiterhin die eigenständige, flüchtige Zustimmung. Die [Abnahme](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) trennt die lokalen Prüfungen von der offenen Kontofrage.
+
+> 30.12.2026 · Beide Dokumente des [Flug-Widgets](widgets/travelpayouts/README.md) prüfen vor dem Laden eines Anbieters den unmittelbaren Einbettungskontext zusätzlich zur CSP. Der aktuelle Einwilligungsentscheid und das Entfernen des Rahmens bleiben Aufgabe der App.
+
+## 30.12.2026 – PrivacyBee und die optionalen Reiseanbieter
+
+Jetnity prüft die aktuelle PrivacyBee-Entscheidung für bannergebundene Dienste im geöffneten Bereich. Der [Dienstvertrag](lib/privacy/privacybee-cmp/dienste.ts) trennt fachliche Zwecke von technischen Voraussetzungen. Anbieterfreigaben bleiben eigenständig. Gemäss PO-Ausnahme vom 30.12.2026 um 19:36 CET verwenden nur Google-Reisekarte und Reisewetter je eine eigene widerrufbare Zustimmung in der geöffneten Ansicht. Das Banner entscheidet über keine dieser zwei Funktionen. Kartenpilot und Wetterquote bleiben eigenständige Schranken. Die [Anbieter-Matrix](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) beschreibt die Datenflüsse und die Stilllegung der bisherigen Vermittlung.
+
 ## 24.12.2026 – BG1 V11 für eine geprüfte Provider-Änderung, nicht installiert
 
 Vorbereitet ist eine append-only Nachfolgerzeile `official_v3_guard_private.bg1_prod_provider_change_inc109_v11` auf der Production-Baseline V8. `assert_catalog_v1()` würde den V8-Katalog mit genau einem ersetzten Element gegen den Live-Katalog vergleichen; alles andere sperrt weiter. `catalog_status_v1()`, Incident-Latch, Prüflauf und Owner-Resume bleiben unverändert. ADR-0279, [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).

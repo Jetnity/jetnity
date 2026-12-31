@@ -11,15 +11,14 @@ import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 import Suchleiste from '@/components/trips/organisieren/suchleiste/Suchleiste'
 import Suchpopover from '@/components/trips/organisieren/suchleiste/Suchpopover'
 import { useSuchbereichAktiv } from '@/components/trips/organisieren/SuchbereichKontext'
-import { DestinationChipBar } from '../TripControls'
+import { Wahlchip, Wahlreihe } from '@/components/ui/wahlchip'
 import { heutigesDatum } from '@/lib/account/naechste-reise'
 import { landName } from '@/lib/country/darstellung'
-import { etappenAuswahlName } from '@/lib/trips/hotel-suchbelegung'
+import { hotelEtappenName } from '@/lib/trips/hotel-suchbelegung'
 import { hotelDaten } from '@/lib/trips/organisieren/katalog'
 import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import LandFeld from '@/components/country/LandFeld'
 import DiscoverCarsSuche from '@/components/trips/DiscoverCarsSuche'
-import { DISCOVERCARS_GENERISCH_HREF } from '@/lib/providers/discovercars/affiliate/ziel'
 import { offersForView, SEARCH_CURRENCIES, searchInput, type RentalResults, type RentalStation, type RentalOffer } from '@/lib/providers/discovercars/search/contract'
 import { discoverCarsWidgetFreigegeben } from '@/lib/providers/discovercars/widget/renderer'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
@@ -37,7 +36,7 @@ function gemeinsamerWohnsitz(reise: Trip): string {
   return laender.size === 1 ? [...laender][0]! : ''
 }
 
-const DIREKTLINK = 'inline-flex min-h-11 items-center gap-1.5 text-meta font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:decoration-foreground'
+const DIREKTLINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground'
 
 /** Zeitpunkt einer Handlung. Nur in Ereignissen und Effekten, nie beim Rendern. */
 const jetzt = () => Date.now()
@@ -170,33 +169,27 @@ export default function DiscoverCarsMietwagen({ reise, satz }: { reise: Trip; sa
     setPickupDate(daten.anreise)
     setDropoffDate(daten.abreise)
   }
-  const direkt = <a href={DISCOVERCARS_GENERISCH_HREF} target="_blank" rel="noopener noreferrer sponsored" referrerPolicy="no-referrer" className={DIREKTLINK}>Direkt bei DiscoverCars suchen<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span></a>
+  const direkt = <a href="https://www.discovercars.com/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={DIREKTLINK}>Direkt bei DiscoverCars suchen<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span></a>
   const eintragen = <SelbstEintragen kategorie="mietwagen" vorgabe={eintragVorgabe(reise, 'mietwagen', { datum: pickupDate, etappeId })} />
   if (unavailable) {
-    return <div data-discovercars-native="1" className="org-workspace grid min-w-0 gap-3">
+    return <div data-discovercars-native="1" className="org-workspace grid min-w-0 gap-10 sm:gap-12">
       <section aria-labelledby={`${id}-titel`} className="min-w-0">
-        <h2 id={`${id}-titel`} className="trip-page-title text-foreground">Mietwagen suchen</h2>
-        {satz && <p className="mt-1 text-meta text-muted-foreground" data-organisieren-stand="">{satz}</p>}
+        <h3 id={`${id}-titel`} className="text-title text-foreground">Mietwagen suchen</h3>
         <p ref={ausfallHinweis} tabIndex={-1} role="status" className="mt-1 max-w-prose text-body text-muted-foreground outline-none">Die Mietwagensuche ist hier gerade nicht verfügbar. Du kannst direkt beim Anbieter suchen und deinen Mietwagen danach selbst eintragen.</p>
-        {direkt}
-        <ExterneAngeboteHinweis kompakt />
+        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-4">{direkt}<ExterneAngeboteHinweis kompakt /></div>
         {discoverCarsWidgetFreigegeben() ? <div className="mt-4"><DiscoverCarsSuche /></div> : null}
       </section>
       {eintragen}
     </div>
   }
-  return <div data-discovercars-native="1" className="org-workspace grid min-w-0 gap-3">
+  return <div data-discovercars-native="1" className="org-workspace grid min-w-0 gap-10 sm:gap-12">
     <Suchabschnitt titel="Mietwagen suchen" satz={satz}>
-      {etappen.length ? <div className="mb-3">
-        <DestinationChipBar label="Reiseziel" value={etappeId} onChange={aufenthaltWaehlen}
-          options={etappen.map(s => ({ id: s.id, label: etappenAuswahlName(reise, s) }))} />
-      </div> : null}
+      {etappen.length > 1 ? <Wahlreihe label="Aufenthalt" className="mb-3.5" umbrechen>
+        {etappen.map(etappe => <Wahlchip key={etappe.id} gewaehlt={etappe.id === etappeId} onClick={() => aufenthaltWaehlen(etappe.id)}>{hotelEtappenName(reise, etappe)}</Wahlchip>)}
+      </Wahlreihe> : null}
       <form className="org-form" aria-label="Mietwagen suchen und vergleichen" onSubmit={submit} onChangeCapture={invalidate}>
-        <Suchleiste zweizeilig anzahlOrte={oneWay ? 2 : 1} orte={<>
-          <div className="min-w-0">
-            <StationField onUnavailable={providerUnavailable} label="Abholort" query={pickupQuery} suchbegriff={suchbegriff(pickupQuery)} value={pickup} onQuery={q => { invalidate(); setPickupQuery(q); setPickup(null) }} onSelect={s => { invalidate(); setPickup(s); setPickupQuery(s.name) }} />
-            <label className="org-check"><input type="checkbox" checked={oneWay} onChange={e => setOneWay(e.target.checked)} /> Rückgabe an einem anderen Ort</label>
-          </div>
+        <Suchleiste anzahlOrte={oneWay ? 2 : 1} orte={<>
+          <StationField onUnavailable={providerUnavailable} label="Abholort" query={pickupQuery} suchbegriff={suchbegriff(pickupQuery)} value={pickup} onQuery={q => { invalidate(); setPickupQuery(q); setPickup(null) }} onSelect={s => { invalidate(); setPickup(s); setPickupQuery(s.name) }} />
           {oneWay && <StationField onUnavailable={providerUnavailable} label="Rückgabeort" query={dropoffQuery} suchbegriff={suchbegriff(dropoffQuery)} value={dropoff} onQuery={q => { invalidate(); setDropoffQuery(q); setDropoff(null) }} onSelect={s => { invalidate(); setDropoff(s); setDropoffQuery(s.name) }} />}
         </>}>
           <Suchkalender start={pickupDate} ende={dropoffDate} startLabel="Abholung" endeLabel="Rückgabe"
@@ -215,12 +208,14 @@ export default function DiscoverCarsMietwagen({ reise, satz }: { reise: Trip; sa
           </Suchpopover>
           <SucheKnopf busy={loading} />
         </Suchleiste>
+        <div className="org-sub">
+          <label className="org-check"><input type="checkbox" checked={oneWay} onChange={e => setOneWay(e.target.checked)} /> Rückgabe an einem anderen Ort</label>
+          {direkt}
+        </div>
         {loading ? <p role="status" className="mt-4 text-body text-muted-foreground">Fahrzeuge und Preise werden abgefragt. Das kann einige Sekunden dauern.</p> : null}
         {message ? <p role="alert" id={`${id}-meldung`}>{message}</p> : null}
       </form>
-      {direkt}
     </Suchabschnitt>
-    {eintragen}
     {result ? <section aria-labelledby={`${id}-ergebnis`} className="grid min-w-0 gap-4" aria-busy={loading}>
       <div>
         <h3 id={`${id}-ergebnis`} ref={resultHeading} tabIndex={-1} className="text-title text-foreground outline-none">{result.offers.length ? `${result.offers.length} Mietwagen` : 'Keine Mietwagen für diese Suche'}</h3>

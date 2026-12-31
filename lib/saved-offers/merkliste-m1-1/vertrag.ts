@@ -11,7 +11,7 @@
 
 import { createHash } from 'node:crypto'
 
-import { FLUG_KABINEN, type FlugKabine as BookingKabine } from '@/lib/flights/domain'
+import { FLUG_KABINEN, type FlugKabine as DomainKabine } from '@/lib/flights/domain'
 import { normal, type Ort as OmioOrt } from '@/lib/providers/omio/katalog'
 import { timetableAnfrageSchema, timetableLink } from '@/lib/providers/twelve-go/timetable/schema'
 import { offerInput, safeOfferUrl } from '@/lib/saved-offers/contract'
@@ -31,8 +31,8 @@ export type AngebotsKategorie = (typeof ANGEBOTS_KATEGORIEN)[number]
 export type AngebotsQuelle = (typeof ANGEBOTS_QUELLEN)[number]
 export type StayWaehrung = (typeof STAY_WAEHRUNGEN)[number]
 export type FlugArt = (typeof FLUG_ARTEN)[number]
-export type FlugSuchweg = 'booking' | 'travelpayouts'
-export type FlugKabine = BookingKabine
+export type FlugSuchweg = 'travelpayouts'
+export type FlugKabine = DomainKabine
 export type TravelpayoutsKabine = FlugKabine
 export type OmioModus = (typeof OMIO_MODI)[number]
 export type TwelveGoModus = 'train' | 'bus' | 'avia' | 'van' | 'ferry' | 'charter'
@@ -96,23 +96,7 @@ export type TravelpayoutsFlugsuche = {
   kabine: TravelpayoutsKabine
 }
 
-export type BookingFlugsuche = {
-  familie: 'suche'
-  art: 'flugsuche'
-  suchweg: 'booking'
-  flugArt: FlugArt
-  von: string
-  nach: string
-  rueckflugAb: string | null
-  hin: string
-  rueck: string | null
-  gaeste: number
-  kabine: FlugKabine
-  direkt: boolean
-  waehrung: string
-}
-
-export type Flugsuche = TravelpayoutsFlugsuche | BookingFlugsuche
+export type Flugsuche = TravelpayoutsFlugsuche
 
 export type OmioHinweis = {
   familie: 'verbindungshinweis'
@@ -214,7 +198,6 @@ function konkreteAngebotsUrl(wert: unknown): string | null {
   try {
     const parsed = new URL(url)
     if (/\/embed(\.|\/|$)/i.test(parsed.pathname)) return null
-    if (parsed.hostname === 'flights.booking.com' || parsed.hostname.endsWith('.booking.com') && /\/flights(\/|$)/i.test(parsed.pathname)) return null
     if (parsed.hostname === 'omio.sjv.io' || parsed.hostname === 'www.omio.com' || parsed.hostname === 'omio.com') return null
     if (timetableLink(url)) return null
     if (parsed.hostname === '12go.asia') return null
@@ -340,23 +323,6 @@ function identitaetsTeile(eintrag: MerkEintrag): unknown[] {
       eintrag.kinder,
       eintrag.babys,
       eintrag.kabine,
-    ]
-  }
-  if (eintrag.familie === 'suche' && eintrag.art === 'flugsuche' && eintrag.suchweg === 'booking') {
-    return [
-      'suche',
-      'flugsuche',
-      'booking',
-      eintrag.flugArt,
-      eintrag.von,
-      eintrag.nach,
-      eintrag.rueckflugAb,
-      eintrag.hin,
-      eintrag.rueck,
-      eintrag.gaeste,
-      eintrag.kabine,
-      eintrag.direkt,
-      eintrag.waehrung,
     ]
   }
   if (eintrag.familie === 'verbindungshinweis' && eintrag.art === 'omio') {
@@ -545,78 +511,46 @@ function flugGrunddaten(roh: Record<string, unknown>):
 }
 
 function flugsucheLesen(roh: Record<string, unknown>): MerkPruefung {
-  if (roh.suchweg !== 'booking' && roh.suchweg !== 'travelpayouts') {
-    return { ok: false, grund: 'Bitte unterscheide Booking.com und Travelpayouts als Suchweg.' }
+  if (roh.suchweg !== 'travelpayouts') {
+    return { ok: false, grund: 'Dieser Suchweg ist nicht mehr verfügbar.' }
   }
   const grund = flugGrunddaten(roh)
   if (!grund.ok) return grund
-  if (roh.suchweg === 'travelpayouts') {
-    if (roh.direkt !== undefined || roh.waehrung !== undefined || roh.gaeste !== undefined) {
-      return { ok: false, grund: 'Travelpayouts unterstützt Direktflugfilter, Währung und Booking-Gästezahl nicht.' }
-    }
-    const erwachsene = ganzzahl(roh.erwachsene)
-    const kinder = ganzzahl(roh.kinder)
-    const babys = ganzzahl(roh.babys)
-    if (
-      erwachsene === null ||
-      kinder === null ||
-      babys === null ||
-      erwachsene < 1 ||
-      kinder < 0 ||
-      babys < 0 ||
-      erwachsene + kinder + babys > 9 ||
-      babys > erwachsene
-    ) {
-      return { ok: false, grund: 'Wähle bis zu 9 Reisende und höchstens ein Baby pro Erwachsenen.' }
-    }
-    if (typeof roh.kabine !== 'string' || !(FLUG_KABINEN as readonly string[]).includes(roh.kabine)) {
-      return { ok: false, grund: 'Bitte wähle eine gültige Reiseklasse.' }
-    }
-    const eintrag: TravelpayoutsFlugsuche = {
-      familie: 'suche',
-      art: 'flugsuche',
-      suchweg: 'travelpayouts',
-      flugArt: grund.flugArt,
-      von: grund.von,
-      nach: grund.nach,
-      rueckflugAb: grund.rueckflugAb,
-      hin: grund.hin,
-      rueck: grund.rueck,
-      erwachsene,
-      kinder,
-      babys,
-      kabine: roh.kabine as TravelpayoutsKabine,
-    }
-    return fertig(eintrag)
+  if (roh.direkt !== undefined || roh.waehrung !== undefined || roh.gaeste !== undefined) {
+    return { ok: false, grund: 'Travelpayouts unterstützt Direktflugfilter, Währung und eine ungeteilte Gästezahl nicht.' }
   }
-  if (roh.erwachsene !== undefined || roh.kinder !== undefined || roh.babys !== undefined) {
-    return { ok: false, grund: 'Booking.com speichert die vorhandene Gästezahl, keine Travelpayouts-Aufteilung.' }
-  }
-  const gaeste = ganzzahl(roh.gaeste)
-  if (gaeste === null || gaeste < 1 || gaeste > 9) {
-    return { ok: false, grund: 'Bitte wähle zwischen einem und neun Erwachsenen.' }
+  const erwachsene = ganzzahl(roh.erwachsene)
+  const kinder = ganzzahl(roh.kinder)
+  const babys = ganzzahl(roh.babys)
+  if (
+    erwachsene === null ||
+    kinder === null ||
+    babys === null ||
+    erwachsene < 1 ||
+    kinder < 0 ||
+    babys < 0 ||
+    erwachsene + kinder + babys > 9 ||
+    babys > erwachsene
+  ) {
+    return { ok: false, grund: 'Wähle bis zu 9 Reisende und höchstens ein Baby pro Erwachsenen.' }
   }
   if (typeof roh.kabine !== 'string' || !(FLUG_KABINEN as readonly string[]).includes(roh.kabine)) {
-    return { ok: false, grund: 'Bitte wähle eine von Booking.com unterstützte Kabinenklasse.' }
+    return { ok: false, grund: 'Bitte wähle eine gültige Reiseklasse.' }
   }
-  if (typeof roh.direkt !== 'boolean') return { ok: false, grund: 'Der Booking.com-Direktflugfilter muss erhalten bleiben.' }
-  if (typeof roh.waehrung !== 'string' || !/^[A-Z]{3}$/.test(roh.waehrung)) {
-    return { ok: false, grund: 'Die Booking.com-Währung muss erhalten bleiben.' }
-  }
-  const eintrag: BookingFlugsuche = {
+  const eintrag: TravelpayoutsFlugsuche = {
     familie: 'suche',
     art: 'flugsuche',
-    suchweg: 'booking',
+    suchweg: 'travelpayouts',
     flugArt: grund.flugArt,
     von: grund.von,
     nach: grund.nach,
     rueckflugAb: grund.rueckflugAb,
     hin: grund.hin,
     rueck: grund.rueck,
-    gaeste,
-    kabine: roh.kabine as FlugKabine,
-    direkt: roh.direkt,
-    waehrung: roh.waehrung,
+    erwachsene,
+    kinder,
+    babys,
+    kabine: roh.kabine as TravelpayoutsKabine,
   }
   return fertig(eintrag)
 }
