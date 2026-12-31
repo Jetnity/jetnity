@@ -3,7 +3,7 @@ import type { Locator } from 'playwright'
 
 /** Auch bei 200 % Schrift müssen beide Enden und die Mitte jedes Ziels erreichbar sein. */
 export async function leistenPruefen(root: Locator) {
-  const fehler = await root.locator('.trip-chips, .trip-segments').evaluateAll(rows => {
+  const fehler = await root.locator('.trip-chips, .trip-segments, [role="group"][aria-label="Strecken deiner Reise"], [data-flugstrecken]').evaluateAll(rows => {
     const probleme: string[] = []
     for (const row of rows) {
       if (!row.clientWidth || row.closest('[inert], [hidden]')) continue

@@ -1,3 +1,4 @@
+import { isolierteAnbieter } from '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-browser'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { createServer, type Server } from 'node:http'
@@ -161,7 +162,7 @@ async function bundle(): Promise<string> {
     jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"production"' },
     banner: { js: 'globalThis.process=globalThis.process||{env:{NODE_ENV:"production"}};' },
-    plugins: [{
+    plugins: [isolierteAnbieter, {
       name: 'viator-shims',
       setup(build) {
         build.onResolve({ filter: /^server-only$/ }, () => ({ path: 'server-only', namespace: 'leer' }))

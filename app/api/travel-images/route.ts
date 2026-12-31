@@ -1,3 +1,4 @@
+import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import { providerOpsIstProduction, providerOpsRateKennungAus } from '@/lib/provider-ops'
 import type { FotoAntwort } from '@/lib/travel-images/foto'
 import { ortFuerFotoLesen } from '@/lib/travel-images/ort-lesen'
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
   const params = cityPhotoQuery(new URL(request.url).searchParams)
   if (!params) return antwort({ photo: null, grund: 'ungueltig' }, 'no-store', 400)
 
+  if (ohneServerfreigabe('unsplash')) return antwort({ photo: null, grund: 'kein-foto' }, 'no-store')
   const unsplash = await unsplashOrtsfoto(params.place, params.country, {
     lesen: ortFuerFotoLesen,
     client: providerOpsRateKennungAus(request.headers),

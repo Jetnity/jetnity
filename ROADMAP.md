@@ -1,5 +1,15 @@
 # Jetnity – Roadmap
 
+## 31.12.2026 – Aktive Reise und Korrekturen nach der Live-Abnahme
+
+Nur «Organisieren» erhält auf Wunsch des PO wieder das Layout vor #1430. Die [lokale Korrektur](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) führt es mit den späteren Funktionen zusammen. Freigabe, koordinierte Auslieferung des Widget-Hosts sowie Live-Prüfung von Widerruf, Kabinen und Kartensperre stehen aus.
+
+> 30.12.2026 · Der [separate Widget-Host](widgets/travelpayouts/README.md) für #1435 ist lokal vorbereitet. Die TL-Abnahme, die Freigabe des Host-Pakets und der gemeinsame Live-Nachweis stehen aus.
+
+## 30.12.2026 – Einheitliche Einwilligung und Flugvergleich
+
+Der [lokale Kandidat zu #1435](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) führt Banner und Flugvergleich koordiniert weiter. Die zusätzliche Buchungsalternative ist entfernt. Die Reiseplanung bleibt ohne optionale Einwilligung nutzbar. Laut Work R3 fehlt im bestehenden Konto die von Werbung unabhängige Wahl für die interaktive Google-Karte und das Reisewetter. Gemäss PO-Entscheid um 19:36 CET verwenden beide vorläufig eine getrennte Zustimmung am Ort der Nutzung. Bei einem nachgewiesenen geeigneten Bannerzweck wechseln sie zurück zu PrivacyBee. Die Prüfung auf dem Live-Host bleibt offen. Die lokale Abnahme und die Push-Freigabe erfolgen getrennt.
+
 ## 30.12.2026 – Jetnity Pro vor TB02
 
 [Stripe Slice 4](docs/STRIPE_SLICE_4_2026-12-30.md) ist lokal für die gebündelte TL-Abnahme vorbereitet. Preisvergleich, Konto, Admin-Übersicht und synthetische Abläufe bleiben PREPARED_DISABLED. Gehostete SQL-Installation, echte Preise und Aktivierung sind gesperrt. Keine Änderung an der kostenlosen manuellen Planung.

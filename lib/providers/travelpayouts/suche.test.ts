@@ -36,12 +36,20 @@ test('real verified open-jaw route and passenger count, with exact airports', ()
   assert.equal(q.get('destination_airports'), '0,1')
   assert.equal([...q].length, 3)
 })
-test('all four cabin classes encode exactly for adults and infants', () => {
+test('Keine Herabstufung nicht belegter Klassen bei einfacher, Retour- und Gabelflugsuche', () => {
+  for (const kabine of ['premium_economy', 'first'] as const) {
+    for (const art of ['einfach', 'retour', 'gabel'] as const) {
+      for (const babys of [0, 1]) {
+        assert.deepEqual(flugVergleichUrl({ ...basis, art, kabine, babys }, origin, heute),
+          { fehler: 'Premium Economy und First Class sind derzeit nicht verfügbar.' })
+      }
+    }
+  }
+})
+test('Economy and Business encode exactly for adults and infants', () => {
   const faelle = [
     ['economy', '2', '101'],
-    ['premium_economy', 'w2', 'w101'],
     ['business', 'c2', 'c101'],
-    ['first', 'f2', 'f101'],
   ] as const
   for (const [kabine, zwei, baby] of faelle) {
     assert.equal(
@@ -55,8 +63,8 @@ test('all four cabin classes encode exactly for adults and infants', () => {
   }
 })
 test('roundtrip, one-way, return-only shape, open-jaw and child encoding keep the cabin prefix', () => {
-  for (const kabine of ['economy', 'premium_economy', 'business', 'first'] as const) {
-    const prefix = { economy: '', premium_economy: 'w', business: 'c', first: 'f' }[kabine]
+  for (const kabine of ['economy', 'business'] as const) {
+    const prefix = { economy: '', business: 'c' }[kabine]
     assert.equal(
       query({ ...basis, art: 'retour', kabine }).get('flightSearch'),
       'ZRH1511BKK0612' + prefix + '2',

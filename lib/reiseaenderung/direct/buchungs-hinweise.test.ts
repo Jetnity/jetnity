@@ -46,7 +46,7 @@ test('W2 #1299: saved commercial offer never becomes a confirmed booking', () =>
   Object.assign(offer, {
     kind: 'activity', title: 'Angebot', bookingStatus: 'unconfirmed', bookingSource: null,
     provider: 'viator', priceAmount: 123.5, priceCurrency: 'CHF',
-    bookingUrl: 'https://www.viator.com/tours/activity?aid=jetnity',
+    bookingUrl: 'https://www.viator.com/tours/activity',
   })
   Object.assign(nachher.days[0].items[0], { ...offer, dayId: nachher.days[0].id })
   const rows = buchungsHinweise(vorher, nachher)
@@ -55,7 +55,7 @@ test('W2 #1299: saved commercial offer never becomes a confirmed booking', () =>
   assert.equal(row.status, 'unverbindliches_angebot')
   assert.equal(row.label, 'Noch nicht gebucht')
   assert.match(row.handlung, /Preis und Verfügbarkeit erneut direkt beim Anbieter/)
-  assert.equal(row.link, 'https://www.viator.com/tours/activity?aid=jetnity')
+  assert.equal(row.link, 'https://www.viator.com/tours/activity')
   assert.doesNotMatch(row.label, /bestätigte Buchung/)
   assert.match(row.preisHinweis, /123.5 CHF|123,5 CHF/)
   assert.match(row.preisHinweis, /Preis kann sich ändern/)
@@ -81,6 +81,21 @@ test('W2 #1299: stored provider links are fail-closed with exact host-bound URLs
   ]) {
     p.bookingUrl = bad
     assert.equal(gespeicherterAnbieterLink(p), null, bad)
+  }
+  for (const [provider, url] of [
+    ['viator', 'https://www.viator.com/tours/activity?aid=jetnity'],
+    ['booking', 'https://www.booking.com/hotel/x'],
+    ['bookingcom', 'https://booking.com/hotel/x'],
+    ['12go', 'https://12go.asia/train/x?z=test'],
+    ['discovercars', 'https://discovercars.com/offer/x?a_aid=test'],
+    ['stay22', 'https://stay22.com/embed/gm?aid=test'],
+    ['gyg', 'https://getyourguide.com/tours/x?partner_id=test'],
+  ] as const) {
+    p.provider = provider
+    p.bookingUrl = url
+    const old = structuredClone(p)
+    assert.equal(gespeicherterAnbieterLink(p), null, url)
+    assert.deepEqual(p, old)
   }
   p.bookingUrl = safe
   p.provider = null

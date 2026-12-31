@@ -43,7 +43,7 @@ export default function DatenquellenPage() {
       </Rechtsabschnitt>
       <Rechtsabschnitt id="unsplash" titel="Fotos von Unsplash">
         <p>
-          Unsplash ist die einzige Fotoquelle für Ortsbilder in Jetnity: auf der Startseite, bei den Reiseideen, im Kopf
+          Die Ortsfotos sind derzeit gesperrt. Die Links zur Quelle und zur Lizenz enthalten eine Herkunftsangabe für Jetnity. Unsplash erhält sie beim Öffnen. Die folgenden Angaben gelten für eine spätere Freigabe. Unsplash ist die einzige Fotoquelle für Ortsbilder auf der Startseite, bei den Reiseideen, im Kopf
           einer Reise, bei den Zielen und in den Karten. Die Fotos stammen von{' '}
           <a href="https://unsplash.com/?utm_source=jetnity&utm_medium=referral" className={RECHTSLINK}>Unsplash</a>.
           Die Fotografinnen und Fotografen stellen sie unter der{' '}
@@ -65,7 +65,7 @@ export default function DatenquellenPage() {
           deine IP-Adresse, aber keine Angabe zu deiner Reise und nicht die Adresse der Jetnity-Seite. Sobald ein Foto
           tatsächlich angezeigt wird, meldet dein Browser das an Jetnity und der Server von Jetnity meldet es an Unsplash
           («Download»-Meldung). Diese Meldung enthält nur das Foto, nie Angaben zu Besucherinnen und Besuchern. Der Zugang
-          zu Unsplash liegt nur auf dem Server. Diese Anbindung ist derzeit nur in Vorschau- und Entwicklungsumgebungen aktiv; in der Produktivumgebung zeigt Jetnity bis zur Freigabe nur das neutrale Motiv.
+          zu Unsplash liegt nur auf dem Server. Bis zur Freigabe zeigt Jetnity in allen Umgebungen nur das neutrale Motiv.
         </p>
       </Rechtsabschnitt>
       <Rechtsabschnitt id="linkvorschau" titel="Vorschaubild beim Teilen von Links (kein Foto)">

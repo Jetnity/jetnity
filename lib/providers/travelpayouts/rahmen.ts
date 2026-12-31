@@ -1,7 +1,7 @@
-import { subscribeBannerSignals, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { cmpRevision, subscribeBannerSignals, flightCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import { FLUG_INLINE_P2_RELEASE_AUTHORIZED } from './freigabe'
-import { flugWidgetOrigin } from './suche'
+import { FLUG_SUCHMUSTER, flugWidgetOrigin } from './suche'
 
 export type FlugRahmenPhase =
   | 'laedt'
@@ -19,8 +19,8 @@ const HOEHE_WARTE_MS = 8000
  * Travelpayouts embedding is fail-closed. The independent flight release
  * `FLUG_INLINE_P2_RELEASE_AUTHORIZED` must be true, and only a currently valid
  * explicit CMP read may allow the frame. Missing, malformed, inconsistent or
- * revoked CMP state blocks. Purpose mapping stays open for
- * TRAVELPAYOUTS-RELEASE-D0; until then every optional refusal is honored.
+ * revoked CMP state blocks. The coordinated release requires all five
+ * optional categories. A partial grant never permits the flight frame.
  * The shared CMP gate owns the licensed host and script lifecycle. The
  * independent flight release has no client-side override.
  */
@@ -37,8 +37,10 @@ function flugReleaseErlaubt(): boolean {
   return Boolean(FLUG_INLINE_P2_RELEASE_AUTHORIZED)
 }
 
-function erlaubt(): boolean {
-  return flugReleaseErlaubt() && flugDatenschutzErlaubt(widgetCmpApi())
+export function flugStart(): number | null {
+  const revision = cmpRevision()
+  return revision !== null && flugReleaseErlaubt() && flugDatenschutzErlaubt(flightCmpApi())
+    && cmpRevision() === revision ? revision : null
 }
 
 function objektDaten(data: unknown): data is Record<string, unknown> {
@@ -136,6 +138,7 @@ export function flugRahmen(
   host: HTMLElement,
   url: string,
   status: (phase: FlugRahmenPhase) => void,
+  revision = flugStart(),
 ): () => void {
   let target: URL
   try {
@@ -144,7 +147,10 @@ export function flugRahmen(
     status('fehler')
     return () => {}
   }
+  const suchen = target.searchParams.getAll('flightSearch')
   if (
+    (target.pathname === '/' && (suchen.length !== 1 || !FLUG_SUCHMUSTER.test(suchen[0]!))) ||
+    (target.pathname === '/entdecken.html' && suchen.length > 0) ||
     !flugWidgetOrigin(target.origin) ||
     target.origin === window.location.origin ||
     !['/', '/entdecken.html'].includes(target.pathname)
@@ -152,6 +158,7 @@ export function flugRahmen(
     status('fehler')
     return () => {}
   }
+  const erlaubt = () => revision !== null && revision === flugStart()
   if (!erlaubt()) {
     status('datenschutz')
     return () => {}

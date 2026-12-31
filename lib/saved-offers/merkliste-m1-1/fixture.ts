@@ -5,7 +5,7 @@ export const konkretesHotel = {
   familie: 'konkretes_angebot',
   kategorie: 'stay',
   titel: 'Hotel Paris',
-  url: 'https://www.booking.com/hotel/fr/example.html',
+  url: 'https://hotel.example.test/hotel/fr/example.html',
   source: 'manual',
   startsOn: '2027-05-20',
   endsOn: '2027-05-25',
@@ -102,22 +102,6 @@ export const flugsucheZrhBkk = {
   kabine: 'economy',
 } as const
 
-export const bookingFlugsucheZrhBkk = {
-  familie: 'suche',
-  art: 'flugsuche',
-  suchweg: 'booking',
-  flugArt: 'retour',
-  von: 'ZRH',
-  nach: 'BKK',
-  rueckflugAb: null,
-  hin: '2027-05-20',
-  rueck: '2027-06-03',
-  gaeste: 2,
-  kabine: 'economy',
-  direkt: false,
-  waehrung: 'CHF',
-} as const
-
 export const flugsucheEinfach = {
   ...flugsucheZrhBkk,
   flugArt: 'einfach',
@@ -182,11 +166,6 @@ export const twelveGoKohChang = {
 export const staySuchseiteAlsAngebot = {
   ...konkretesHotel,
   url: 'https://www.stay22.com/embed/gm?address=Zuerich',
-} as const
-
-export const bookingSuchseiteAlsAngebot = {
-  ...konkretesHotel,
-  url: 'https://www.booking.com/searchresults.html?ss=Paris',
 } as const
 
 export const omioStreckeAlsAngebot = {

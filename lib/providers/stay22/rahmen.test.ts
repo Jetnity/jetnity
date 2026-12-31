@@ -1,3 +1,4 @@
+import '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-node'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { installTestBanner } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'

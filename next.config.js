@@ -39,7 +39,7 @@ const PAGE_CSP = [
   // vendor's inline icon backgrounds stretch into full-width bars. No wildcard.
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://app.privacybee.io",
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "font-src 'self' data: https://fonts.gstatic.com https://app.privacybee.io",
   `connect-src 'self' https://${supabaseHost} wss://${supabaseHost} https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com https://maps.gstatic.com https://app.privacybee.io`,
   `frame-src 'self' https://maps.google.com https://www.google.com https://widget.getyourguide.com https://www.viator.com https://widget.discovercars.com https://www.stay22.com https://jetnity-flight-widget.vercel.app${DEV_FLIGHT_FRAME_ORIGIN ? ' ' + DEV_FLIGHT_FRAME_ORIGIN : ''}`,
   "worker-src 'self' blob:",

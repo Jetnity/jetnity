@@ -1,17 +1,18 @@
+import { zweckErfuellt } from '@/lib/privacy/privacybee-cmp/dienste'
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import { subscribeBannerSignals, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { STAY22_SANDBOX } from './suche'
 
 export type Stay22Phase = 'laedt' | 'rahmen' | 'langsam' | 'fehler' | 'datenschutz'
 
-export function stay22DatenschutzErlaubt(api: unknown, erforderlich: boolean): boolean {
+export function stay22DatenschutzErlaubt(api: unknown): boolean {
   const read = readCmpApi(api)
-  return read.status === 'explicit' ? read.optionalSatisfied : !erforderlich && api === undefined && read.reason === 'missing_api'
+  return zweckErfuellt('stay22', read)
 }
 
 function erlaubt(): boolean {
   try {
-    return stay22DatenschutzErlaubt(widgetCmpApi(), true)
+    return stay22DatenschutzErlaubt(widgetCmpApi())
   } catch {
     return false
   }

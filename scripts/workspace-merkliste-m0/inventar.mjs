@@ -60,7 +60,6 @@ const pruefungen = [
   muss('lib/providers/stay22/suche.ts', 'https://www.stay22.com/embed/gm'),
   muss('components/trips/organisieren/fluege/Flugergebnisse.tsx', 'flugRahmen'),
   muss('lib/providers/travelpayouts/suche.ts', "url.searchParams.set('flightSearch'"),
-  muss('components/trips/organisieren/fluege/BookingFlugsuche.tsx', 'BOOKING_FLUG_PARTNERLINK'),
   muss('components/trips/organisieren/omio/OmioVergleich.tsx', "const merkenKey = 'jetnity:verbindungen:v1:'"),
   muss('components/trips/organisieren/omio/OmioVergleich.tsx', 'localStorage.setItem'),
   muss('lib/providers/omio/katalog.ts', 'export function partnerlink'),
@@ -108,7 +107,7 @@ const inventar = {
     },
     fluege: {
       eigeneAngebotsobjekte: false,
-      inhalt: 'Travelpayouts-iFrame oder Booking.com-Linkout; Suchparameter in FlugSuchauftrag',
+      inhalt: 'Travelpayouts-iFrame nach Einwilligung; Suchparameter in FlugSuchauftrag',
     },
     omio: {
       eigeneAngebotsobjekte: 'Katalog-Richtwerte je Modus, keine konkrete Abfahrt',

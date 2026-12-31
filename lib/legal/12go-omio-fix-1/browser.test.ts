@@ -1,8 +1,8 @@
+import { isolierteAnbieter } from '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-browser'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import type { Plugin } from 'esbuild'
 import type { Browser, Page } from 'playwright'
 import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { kontoAttrappe, kuenftigeReise, motorStarten, SPEICHER, werkbankServer } from '@/lib/trips/organisieren/browser-werkbank'
@@ -32,20 +32,11 @@ function reise() {
 
 // Ausschliesslich im isolierten zweiten Test-Bundle. Die erste Montage verwendet
 // den unveränderten Auslieferungszustand. Keine Testschalter in der Anwendung.
-const synthetischeFreigabe: Plugin = {
-  name: 'synthetische-cmp-freigabe',
-  setup(build) {
-    build.onLoad({ filter: /privacybee-cmp[/\\]vertrag\.ts$/ }, ({ path }) => ({
-      loader: 'ts',
-      contents: readFileSync(path, 'utf8').replace(/(CMP_(?:BANNER_)?RELEASE_AUTHORIZED = )false/g, '$1true'),
-    }))
-  },
-}
 let browser: Browser
 let server: Awaited<ReturnType<typeof werkbankServer>>
 before(async () => {
   const [css, original, probe] = await Promise.all([
-    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(false, undefined, [kontoAttrappe, synthetischeFreigabe]),
+    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(false, undefined, [kontoAttrappe, isolierteAnbieter]),
   ])
   server = await werkbankServer(url => dokument(css, url.searchParams.has('probe') ? probe : original))
   browser = await motorStarten('chromium')
@@ -180,7 +171,7 @@ test('O04 Clientseitige Aktivierung über gefälschten Banner, Storage und Query
   try {
     await consent(page, 'ja')
     await suchen(page)
-    await navigation(page, 'Quellfreigaben aus', 'https://12go.asia/')
+    await navigation(page, 'Anbieterfreigabe aus', 'https://12go.asia/')
   } finally { await schliessen() }
 })
 

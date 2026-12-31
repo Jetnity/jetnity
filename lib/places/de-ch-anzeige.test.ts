@@ -9,7 +9,7 @@ import type { OrtZeile } from '@/lib/places/abbildung'
 import { placesSuchen, type PlacesZeilenLesen } from '@/lib/places/suche-lauf'
 import { ortAnzeigeAliasfilter, ortExaktfilter, ortNamensfilter, ortSchluesselfilter } from '@/lib/places/suche'
 import { ortAnzeigeName } from '@/lib/places/titel-name'
-import { bookingHotelSuche } from '@/lib/trips/organisieren/katalog'
+import { stay22Suche } from '@/lib/providers/stay22/suche'
 import { createZieleGraph } from '@/lib/trips/create-stages'
 import { reiseOrte } from '@/lib/trips/reise-orte'
 import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
@@ -254,17 +254,13 @@ describe('de-CH-Anzeige lässt Identität und Abfragen unverändert', () => {
   })
 
   test('Hotel-Suchparameter bleibt der Katalogname', () => {
-    const suche = bookingHotelSuche(
-      { name: 'Lisbon', countryCode: 'PT' },
-      { anreise: '2026-09-12', abreise: '2026-09-17', gaeste: 2, zimmer: 1, waehrung: 'CHF' },
+    const suche = stay22Suche(
+      { ort: { name: 'Lisbon', adresse: 'Lisbon, Portugal' }, anreise: '2026-09-12', abreise: '2026-09-17', erwachsene: 2, kinder: 0, zimmer: 1, waehrung: 'CHF' },
       '2026-09-01',
     )
-    assert.equal('ziel' in suche, true)
-    if ('ziel' in suche) {
-      const url = new URL(suche.ziel)
-      assert.match(url.searchParams.get('ss') ?? '', /Lisbon/)
-      assert.equal(url.searchParams.get('ss')?.includes('Lissabon'), false)
-    }
+    assert.ok('suche' in suche)
+    const url = new URL(suche.suche.url)
+    assert.equal(url.searchParams.get('address'), 'Lisbon, Portugal')
   })
 
   test('KI-Etappe mit Land wird angezeigt, Freitext und fehlendes Land nicht', () => {
