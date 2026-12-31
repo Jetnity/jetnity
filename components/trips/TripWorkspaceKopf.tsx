@@ -6,6 +6,7 @@ import { CalendarDays, MapPin, ShieldCheck, Users, WalletCards } from 'lucide-re
 import { reisezeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import Reisekopf from '@/components/trips/Reisekopf'
+import ReiseTitelflaeche from '@/components/trips/ReiseTitelflaeche'
 import { useKopfDichte } from '@/lib/trips/ux-u1a3-header-density-1-client'
 import { betragLesbar } from '@/lib/trips/bezeichnungen'
 import type { UebersichtAbleitung } from '@/lib/trips/uebersicht'
@@ -93,9 +94,13 @@ export default function TripWorkspaceKopf({
     return <CompactTripBar reise={reise} ansicht={ansicht} gast={gast} aktion={aktion} kopfzeile={kopfzeile} />
   }
 
-  if (workspace) {
+  if (workspace && ansicht === 'organisieren') {
+    return <Reisekopf reise={reise} quelle={quelle} uebersicht={uebersicht} ansicht={ansicht} aktion={aktion} kopfzeile={kopfzeile} />
+  }
+
+  if (workspace && (ansicht === 'uebersicht' || ansicht === 'plan')) {
     return (
-      <Reisekopf
+      <ReiseTitelflaeche
         reise={reise}
         quelle={quelle}
         uebersicht={uebersicht}

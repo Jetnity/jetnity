@@ -56,6 +56,8 @@ async function css() {
     lesen('styles/bildnachweis.css'),
     lesen('components/workspace/workspace.css'),
     lesen('components/workspace/workspace-surfaces.css'),
+    lesen('components/workspace/workspace-niveau.css'),
+    lesen('components/workspace/reise-stil.css'),
     lesen('components/trips/reiseplan/etappen.css'),
     lesen('components/trips/kostenkarte.css'),
     lesen('components/trips/organisieren/auswahl/suchauswahl.css'),

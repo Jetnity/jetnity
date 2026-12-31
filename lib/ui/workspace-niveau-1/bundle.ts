@@ -32,6 +32,7 @@ const CSS_DATEIEN = [
   'components/workspace/workspace.css',
   'components/workspace/workspace-surfaces.css',
   'components/workspace/workspace-niveau.css',
+  'components/workspace/reise-stil.css',
   'styles/white-mint.css',
   'styles/startseite.css',
 ] as const

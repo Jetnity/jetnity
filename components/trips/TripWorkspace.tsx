@@ -1710,6 +1710,7 @@ export default function TripWorkspace({
     <main
       data-workspace-premium="3"
       data-unified-workspace={shell ? "true" : undefined}
+      data-reise-stil={shell && modusBereit && (modus.ansicht === 'uebersicht' || modus.ansicht === 'plan') ? modus.ansicht : undefined}
       className={`bg-surface-75 [overflow-anchor:none] ${shell ? '' : 'min-h-screen pb-[max(5rem,var(--ux-u1a-nav-offset,0px))]'}`}
     >
       <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-10">

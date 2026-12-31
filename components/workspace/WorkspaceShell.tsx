@@ -17,6 +17,7 @@ import useWorkspaceTheme from './useWorkspaceTheme'
 import './workspace.css'
 import './workspace-surfaces.css'
 import './workspace-niveau.css'
+import './reise-stil.css'
 
 const PERSONAL = [
   { label: 'Meine Reisen', href: '/reisen', icon: Luggage, konto: false },

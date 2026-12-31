@@ -7,34 +7,16 @@ import { StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
 import { landName } from '@/lib/country/darstellung'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
-import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
-import { naechteHalboffen } from '@/lib/trips/naechte-abdeckung'
+import { halteAus, naechteText, type Halt } from '@/lib/trips/reise-halte'
 import { ortKurz } from '@/lib/trips/reisetitel'
 import { cn } from '@/lib/utils'
-import type { Trip, TripDay, TripItem, TripStage } from '@/types/trips'
-
-type Halt = { schluessel: string; etappe: TripStage; tage: readonly TripDay[] }
-
-/** Aufenthalte in der Reihenfolge der Reise; ein zweiter Besuch ist ein eigener Halt. Ziele ohne Tage folgen danach. */
-function halteAus(reise: Trip): Halt[] {
-  const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
-  const chronologie = chronologischeLaeufe(reise)
-  const besucht: Halt[] = chronologie.gueltig
-    ? chronologie.laeufe.flatMap((lauf) => {
-      const etappe = lauf.lesart === 'ziel' ? etappen.find((kandidat) => kandidat.id === lauf.stageId) : undefined
-      return etappe ? [{ schluessel: lauf.schluessel, etappe, tage: lauf.tage }] : []
-    })
-    : []
-  const mitTagen = new Set(besucht.map((halt) => halt.etappe.id))
-  return [...besucht, ...etappen.filter((etappe) => !mitTagen.has(etappe.id)).map((etappe) => ({ schluessel: etappe.id, etappe, tage: [] }))]
-}
+import type { Trip, TripItem } from '@/types/trips'
 
 function aufenthaltText(halt: Halt): string {
   const { etappe, tage } = halt
   const zeitraum = etappenZeitraumAnzeigen(tage[0]?.dayDate ?? etappe.arrivalDate, etappe.departureDate ?? tage.at(-1)?.dayDate)
   if (!zeitraum) return tage.length > 0 ? `${tage.length} ${tage.length === 1 ? 'Tag' : 'Tage'}` : 'Dauer noch offen'
-  const naechte = etappe.arrivalDate && etappe.departureDate ? naechteHalboffen(etappe.arrivalDate, etappe.departureDate).length : 0
-  return naechte > 0 ? `${zeitraum} · ${naechte} ${naechte === 1 ? 'Nacht' : 'Nächte'}` : zeitraum
+  return [zeitraum, naechteText(etappe)].filter(Boolean).join(' · ')
 }
 
 /** Ohne Lücke in der letzten Reihe: feste Spalten bis vier und bei sechs Halten, sonst eine Reihe zum Wischen. */
