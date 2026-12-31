@@ -75,6 +75,7 @@ import { PREISZEITPUNKT_GESPERRT, preisnachweisBestand, preisnachweisBestandssch
 import { weitereNutzerpreisAnwenden, weitereNutzerpreisBestandsschutzPruefen, weitereNutzerpreisNachweisbindungPruefen, weitereNutzerpreisSchreibenPruefen, type WeitereNutzerpreiseVertrag } from './weitere-nutzerpreise'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
+import { folgeAnwenden, type Tagesfolge } from '@/lib/trips/rp06-reihenfolge-integration-1/folge'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
 import { ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
 import { istManuellerFlug, manuelleFlugRouteBauen } from '@/lib/trips/flug-manuell'
@@ -810,7 +811,7 @@ export function gastreiseAendern(eingabe: {
    * Manual-only post-pass (B01/B02): trip currency must persist without becoming
    * a KI Modelloperation. Never invent FX or rewrite item prices here.
    */
-  manuelleNacharbeit?: { currency?: string }
+  manuelleNacharbeit?: { currency?: string; tagesfolge?: never } | { currency?: never; tagesfolge: Tagesfolge }
 }): Trip {
   if (!verfuegbar()) throw new SpeicherFehler()
 
@@ -832,7 +833,15 @@ export function gastreiseAendern(eingabe: {
   }
   const nurWaehrung = !!waehrung && waehrung !== aktuell.currency && eingabe.operationen.length === 0
   let basis: Trip
-  if (nurWaehrung) {
+  const folge = eingabe.manuelleNacharbeit?.tagesfolge
+  if (folge !== undefined) {
+    // Ausschliesslich die vorbereitete manuelle Tagesfolge. Keine Kombination
+    // mit Modelloperationen, Ortswechseln oder anderen manuellen Änderungen.
+    if (eingabe.operationen.length || eingabe.orte || eingabe.kennung || waehrung !== undefined) throw new VeralteteFassungFehler()
+    const geordnet = folgeAnwenden(aktuell, folge, eingabe.mutationId)
+    if (!geordnet) throw new VeralteteFassungFehler()
+    basis = geordnet
+  } else if (nurWaehrung) {
     basis = aktuell
   } else {
     const angewandt = operationenAnwenden(aktuell, eingabe.operationen, eingabe.kennung ?? kennungErzeugen)

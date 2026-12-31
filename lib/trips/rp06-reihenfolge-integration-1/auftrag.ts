@@ -17,13 +17,20 @@ const anfrage = z.object({
 }).strict()
 type Anfrage = z.infer<typeof anfrage>
 type Leser = Pick<Parameters<typeof manuellSpeichern>[1], 'lesen'>
-type Speicher = Leser & {
-  schreiben: (graph: Trip, mutation: string, revision: number) => Promise<{ konflikt: boolean }>
-  jetzt?: () => number
+type Schreibantwort = { konflikt: boolean }
+type Wechsel = { id: string; von: number; nach: number }
+type Positionspaket = {
+  trip_id: string; day_id: string; revision: number; seed: string; undo: boolean
+  mutation_id: string; before_hash: string; after_hash: string; changes: Wechsel[]
 }
+type Speicher = Leser & { jetzt?: () => number } & (
+  | { konto: true; schreiben: (paket: Positionspaket) => Promise<Schreibantwort> }
+  | { konto?: false; schreiben: (graph: Trip, mutation: string, revision: number) => Promise<Schreibantwort> }
+)
 
 export type Reisezugriff = Leser & {
-  schreiben: (wunsch: Anfrage) => Promise<{ konflikt: boolean }>
+  konto?: boolean
+  schreiben: (wunsch: Anfrage) => Promise<Schreibantwort>
   jetzt?: () => number
 }
 
@@ -37,7 +44,23 @@ export type Auftrag = {
 const konflikt: Ergebnis = { ok: false, art: 'konflikt', meldung: KONFLIKT }
 const ungewiss: Ergebnis = { ok: false, art: 'ungewiss', meldung: UNGEWISS }
 
-function kennung(a: Anfrage, original = false) {
+function positionen(basis: Trip, ziel: Trip, tagId: string): Wechsel[] {
+  const vorher = new Map(basis.days.find(t => t.id === tagId)!.items.map(p => [p.id, p.position]))
+  return ziel.days.find(t => t.id === tagId)!.items
+    .filter(p => vorher.get(p.id) !== p.position)
+    .map(p => ({ id: p.id, von: vorher.get(p.id)!, nach: p.position }))
+    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
+function kennung(a: Anfrage, delta: Wechsel[] | null, original = false) {
+  // Kontokennungen sind kanonische UUIDs. Die RPC prüft dieselben sortierten
+  // Platzwechsel bis hin zur exakten Inversen. Der Gastvertrag bleibt gleich.
+  if (delta) {
+    const plaetze = delta.map(p => [p.id, original ? p.nach : p.von, original ? p.von : p.nach].join(':'))
+    return fingerprint(['rp06-v1', a.tripId, a.tagId, a.basisRevision - (original ? 1 : 0), a.seed,
+      a.zurueck && !original ? 'undo' : 'move', original ? a.nachher : a.vorher,
+      original ? a.vorher : a.nachher, plaetze.join(',')].join('|'))
+  }
   // Beide Richtungen binden die vollständige Bedeutung beider Graphen.
   return mutationskennung(a.seed, a.tripId, a.basisRevision - (original ? 1 : 0), {
     art: a.zurueck && !original ? 'tagesfolge-zurueck' : 'tagesfolge',
@@ -51,8 +74,7 @@ function fristGueltig(bis: number, jetzt: number) {
   return Number.isFinite(jetzt) && jetzt <= bis && jetzt >= bis - RUECKNAHME_FRIST_MS - 5000
 }
 
-/** Im Eigentümerkontext auszuführen. Nie einen Graphen vom Aufrufer übernehmen.
- * Der isolierte Verbraucher bindet hier nur einen flüchtigen Testspeicher an. */
+/** Im Eigentümerkontext auszuführen. Nie einen Graphen vom Aufrufer übernehmen. */
 export async function positionenSpeichern(roh: unknown, speicher: Speicher) {
   const abgelehnt = { konflikt: true }
   const parsed = anfrage.safeParse(roh)
@@ -63,11 +85,18 @@ export async function positionenSpeichern(roh: unknown, speicher: Speicher) {
     || await fingerprint(kanonisch(basis)) !== a.standHash || await fingerprint(bedeutung(basis)) !== a.vorher) return abgelehnt
   const geplant = neuOrdnen(basis, a.tagId, a.ids)
   if (!geplant || await fingerprint(bedeutung(geplant)) !== a.nachher) return abgelehnt
+  const changes = positionen(basis, geplant, a.tagId)
+  const delta = speicher.konto ? changes : null
+  const mutationId = await kennung(a, delta)
   if (a.zurueck) {
     const bis = Date.parse(basis.updatedAt) + RUECKNAHME_FRIST_MS
-    if (await kennung(a, true) !== basis.lastMutationId || !fristGueltig(bis, speicher.jetzt?.() ?? Date.now())) return abgelehnt
+    if (await kennung(a, delta, true) !== basis.lastMutationId || !fristGueltig(bis, speicher.jetzt?.() ?? Date.now())) return abgelehnt
   }
-  return speicher.schreiben(geplant, await kennung(a), a.basisRevision)
+  if (!speicher.konto) return speicher.schreiben(geplant, mutationId, a.basisRevision)
+  return speicher.schreiben({
+    trip_id: a.tripId, day_id: a.tagId, revision: a.basisRevision, seed: a.seed, undo: a.zurueck,
+    before_hash: a.vorher, after_hash: a.nachher, mutation_id: mutationId, changes,
+  })
 }
 
 /** Die Inverse entsteht ausschliesslich nach bestätigtem Readback. */
@@ -84,6 +113,7 @@ function vorbereiten(basis: Trip, tagId: string, folge: readonly string[], seed:
   if (bis !== null && !Number.isFinite(bis)) return null
   const ursprung = bedeutung(basis)
   const ziel = bedeutung(vorschau)
+  const changes = positionen(basis, vorschau, tagId)
   let versucht = false
 
   let laufend: Promise<Ergebnis> | null = null
@@ -97,7 +127,7 @@ function vorbereiten(basis: Trip, tagId: string, folge: readonly string[], seed:
   async function pruefenUndSchreiben(zugriff: Reisezugriff): Promise<Ergebnis> {
     const [standHash, vorher, nachher] = await Promise.all([stand, ursprung, ziel].map(fingerprint))
     const wunsch = { tripId, tagId, ids: [...ids], basisRevision, seed, zurueck, standHash, vorher, nachher }
-    const mutationId = await kennung(wunsch)
+    const mutationId = await kennung(wunsch, zugriff.konto ? changes : null)
     const erwartet = { tripId, basisRevision, hash: nachher, mutationId }
 
     async function bestaetigen(aktuell: Trip | null): Promise<Ergebnis> {
@@ -119,12 +149,12 @@ function vorbereiten(basis: Trip, tagId: string, folge: readonly string[], seed:
       }
 
       versucht = true
-      let abgelehnt = false
+      let antwort: Schreibantwort | undefined
       try {
-        abgelehnt = (await zugriff.schreiben(wunsch)).konflikt
+        antwort = await zugriff.schreiben(wunsch)
       } catch { /* Nur die unabhängige Lesung entscheidet über eine verlorene Bestätigung. */ }
       const resultat = await bestaetigen(await zugriff.lesen(tripId))
-      return abgelehnt && !resultat.ok ? konflikt : resultat
+      return antwort?.konflikt && !resultat.ok ? konflikt : resultat
     } catch {
       return versucht ? ungewiss : { ok: false, art: 'unverfuegbar', meldung: 'Die Reise lässt sich gerade nicht prüfen. Versuche es erneut.' }
     }

@@ -4,9 +4,9 @@ import { bedeutung, fingerprint } from '@/lib/reiseaenderung/direct/bestaetigung
 import { RUECKNAHME_FRIST_MS } from '@/lib/reiseaenderung/direct/rueckgaengig'
 import { aenderungAlsNutzlast } from '@/lib/reiseaenderung/nutzlast'
 import { tagesTimelineAbleiten } from '@/lib/trips/trip-timeline-core-1'
-import { ordnungsauftrag, positionenSpeichern, type Reisezugriff } from '@/scripts/workspace-rp06-reihenfolge-prep-1/auftrag'
+import { ordnungsauftrag, positionenSpeichern, type Reisezugriff } from '@/lib/trips/rp06-reihenfolge-integration-1/auftrag'
 import { beispiel, testzugriff } from '@/scripts/workspace-rp06-reihenfolge-prep-1/beispiel'
-import { einordnen, neuOrdnen, tagesordnung } from '@/scripts/workspace-rp06-reihenfolge-prep-1/modell'
+import { einordnen, neuOrdnen, tagesordnung } from '@/lib/trips/rp06-reihenfolge-integration-1/modell'
 import type { Trip } from '@/types/trips'
 
 const tag = 'day-3'
