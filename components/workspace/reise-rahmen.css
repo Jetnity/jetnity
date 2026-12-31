@@ -1,0 +1,151 @@
+/* Rahmen von Übersicht und Reiseplan (DESIGN_SYSTEM.md 6.34): Plan links, Karte rechts, eine
+   Tagesnavigation, aufklappbare Bereiche. Regeln für den Inhalt stehen unter `data-reise-stil` und
+   gelten damit nicht für «Organisieren», Vorbereitung und Einreise. Die Navigation der Reise ist
+   in allen fünf Ansichten dieselbe. Tagesfarben kommen aus styles/white-mint.css. */
+
+/* ---- Tage: Wochentag, Datum, Farbstrich ------------------------------------------- */
+.reise-tag {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .0625rem; flex-shrink: 0;
+  min-width: 3.125rem; min-height: 3.25rem; padding: .25rem .375rem .625rem; border-radius: .75rem; color: var(--workspace-ink);
+  font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap;
+}
+.reise-tag::after { content: ""; position: absolute; bottom: .3125rem; left: 50%; width: 1.375rem; height: .1875rem; border-radius: 1rem; background: rgb(var(--tagesfarbe)); transform: translateX(-50%); }
+.reise-tag-wochentag { font-size: .75rem; font-weight: 500; color: var(--workspace-muted); }
+.reise-tag-datum { font-size: .9375rem; font-weight: 750; letter-spacing: -.02em; }
+.reise-tag:hover { background: var(--workspace-soft); }
+.reise-tag[aria-current="date"] { background: rgb(var(--tagesfarbe)); color: rgb(var(--jet-tag-auf)); }
+.reise-tag[aria-current="date"] .reise-tag-wochentag { color: inherit; }
+.reise-tag[aria-current="date"]::after { background: currentColor; }
+.workspace-shell .reise-tag:focus-visible { outline: 3px solid var(--white-mint-ink); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--white-mint-focus-halo); }
+.reise-tag-ansicht { padding: .25rem .875rem; font-size: .9375rem; font-weight: 650; }
+.reise-tag-ansicht::after { content: none; }
+.reise-tag-ansicht[aria-current] { background: var(--white-mint-selected); }
+
+/* Leiste unter der Kopfzeile. Sie klebt, solange die Kopfzeile klebt. */
+.reise-leiste { position: sticky; top: var(--jet-header-h, 0px); z-index: 20; margin-inline: -.75rem; background: var(--white-mint-canvas); }
+.reise-tage-leiste { display: flex; gap: .25rem; overflow-x: auto; overscroll-behavior-x: contain; padding: .375rem .75rem; scrollbar-width: none; }
+.reise-tage-leiste::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) { .reise-leiste { margin-inline: -1.5rem; } .reise-tage-leiste { padding-inline: 1.5rem; } }
+@media (min-width: 64rem) { .reise-leiste { display: none; } }
+.workspace-shell:has(.workspace-header[data-flow="true"]) .reise-leiste { position: static; }
+@media (max-height: 500px) { .reise-leiste { position: static; } }
+
+/* Seitenleiste: Symbol über Text. Die Zeilen sind zu und offen gleich hoch, damit beim Öffnen nichts unter dem Zeiger wegrutscht. */
+.reise-tage-schiene { display: none; }
+@media (min-width: 64rem) {
+  .workspace-trip-navigation .workspace-nav-link { min-height: 3.125rem; }
+  .workspace-sidebar .workspace-trip-group > .workspace-kicker { display: none; }
+  .workspace-shell[data-collapsed="true"] .workspace-sidebar:has(.workspace-trip-navigation:not(:empty)) { padding-inline: .125rem; }
+  .workspace-shell[data-collapsed="true"] .workspace-trip-navigation .workspace-nav-link { flex-direction: column; gap: .1875rem; padding: .25rem 0; }
+  .workspace-shell[data-collapsed="true"] .workspace-trip-navigation .workspace-nav-label {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: .6875rem; line-height: 1.2; letter-spacing: -.01em;
+  }
+  .reise-tage-schiene {
+    display: grid; gap: .125rem; max-height: max(11rem, calc(100dvh - var(--jet-header-h, 72px) - 29rem)); margin-block: .5rem; padding-block: .5rem;
+    overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--workspace-edge); scrollbar-width: none;
+  }
+  .reise-tage-schiene::-webkit-scrollbar { display: none; }
+  .workspace-shell[data-collapsed="false"] .reise-tage-schiene .reise-tag { flex-direction: row; justify-content: flex-start; gap: .625rem; padding-inline: 1.75rem .75rem; }
+  .workspace-shell[data-collapsed="false"] .reise-tage-schiene .reise-tag::after { left: .75rem; bottom: auto; top: 50%; width: .1875rem; height: 1.5rem; transform: translateY(-50%); }
+  .workspace-shell[data-collapsed="false"] .reise-tage-schiene .reise-tag-wochentag { min-width: 1.5rem; }
+}
+
+/* ---- Untere Leiste, einspaltig: Plan, Karte, «Organisieren» ------------------------- */
+.workspace-bottom-nav.workspace-bottom-nav[data-eintraege="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.workspace-bottom-nav.workspace-bottom-nav[data-eintraege="3"] .workspace-nav-link { font-size: .8125rem; line-height: 1.03125rem; }
+/* «true» heisst: dieser Bereich ist offen, auch wenn die Adresse eine andere Ansicht nennt (Karte, Übersicht). */
+.workspace-bottom-nav.workspace-bottom-nav .workspace-nav-link[aria-current="true"] { color: var(--white-mint-accent); font-weight: 650; }
+.workspace-bottom-nav.workspace-bottom-nav[data-flow="true"] .workspace-nav-link[aria-current="true"] { background: var(--white-mint-selected); color: var(--workspace-ink); }
+.workspace-nav-link[aria-current="true"] svg { color: var(--white-mint-accent); stroke-width: 2; }
+.workspace-bottom-nav[data-eintraege="3"] > :last-child:nth-child(odd) { grid-column: auto; }
+@media (max-width: 30rem) {
+  .workspace-bottom-nav.workspace-bottom-nav[data-eintraege="3"][data-flow="true"]:not([data-flow-raster]) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Plan links, Karte rechts --------------------------------------------------------- */
+.workspace-content [data-reise-stil] > div { overflow-x: clip; }
+html:has([data-reise-stil]) { scroll-padding-top: calc(var(--jet-header-h) + env(safe-area-inset-top) + 5rem); }
+.workspace-content [data-reise-stil][data-reise-karte="neben"] { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); align-items: start; }
+.workspace-content [data-reise-stil][data-reise-karte="neben"] > div { width: 100%; max-width: none; padding-bottom: 6rem; }
+[data-reise-stil] > .reise-kartenfeld { position: sticky; top: var(--jet-header-h, 0px); height: calc(100dvh - var(--jet-header-h, 0px) - var(--workspace-bottom-nav-hoehe, 0px)); min-height: 20rem; min-width: 0; }
+[data-reise-stil] > .reise-kartenfeld :is(.et-map, .rk-plan) { position: relative; top: 0; height: 100%; min-height: 0; border: 0; border-radius: 0; }
+[data-reise-stil] > .reise-kartenfeld .rk-plan { overflow-y: auto; overscroll-behavior: contain; }
+[data-reise-stil] > .reise-kartenfeld .rk-plan > div,
+[data-reise-stil] > .reise-kartenfeld .rk-inline { height: 100%; }
+[data-reise-stil] > .reise-kartenfeld .rk-inline .rk-main { min-height: 100%; }
+[data-reise-stil] > .reise-kartenfeld .rk-inline .rk-canvas { flex: 1 0 20rem; height: auto; }
+/* Die Mindesthöhe für Knöpfe verzieht die runden Kartenpunkte; ihre Trefferfläche hat etappen.css. */
+.workspace-content [data-reise-stil] > .reise-kartenfeld .et-pin { min-width: 0; min-height: 0; }
+/* Fusszeile und «Nach oben» bleiben in der Planspalte, die Karte reicht bis unten. */
+.workspace-page:has([data-reise-stil][data-reise-karte="neben"]) .workspace-credit { position: relative; width: 55%; margin: -4.25rem 0 0; }
+.workspace-page:has([data-reise-stil][data-reise-karte="neben"]) [data-back-to-top] { right: calc((100vw - var(--reise-rail, 0px)) * .45 + 1rem); }
+@media (min-width: 64rem) { .workspace-page { --reise-rail: var(--workspace-rail-width); } }
+
+/* ---- Einspaltig: Plan oder Karte. Der Plan bleibt eingehängt, mit seinen Entwürfen. ------- */
+[data-reise-stil][data-reise-karte="zu"] > .reise-kartenfeld { display: none; }
+.workspace-content [data-reise-stil][data-reise-karte="gross"] { min-height: 0; }
+.workspace-content [data-reise-stil][data-reise-karte="gross"] > div { padding-bottom: 0; }
+.workspace-content [data-reise-stil][data-reise-karte="gross"] > div > :not(.reise-leiste) { display: none; }
+[data-reise-stil][data-reise-karte="gross"] > .reise-kartenfeld { position: relative; top: 0; height: calc(100dvh - var(--jet-header-h, 0px) - var(--workspace-bottom-nav-hoehe, 0px) - 4rem); }
+@media (min-width: 64rem) { [data-reise-stil][data-reise-karte="gross"] > .reise-kartenfeld { height: calc(100dvh - var(--jet-header-h, 0px)); } }
+.workspace-page:has([data-reise-stil]:is([data-reise-karte="gross"], [data-reise-karte="neben"])) { padding-bottom: var(--workspace-bottom-nav-hoehe, 0px); }
+.workspace-page:has([data-reise-stil][data-reise-karte="gross"]) :is(.workspace-credit, [data-back-to-top]) { display: none; }
+
+/* ---- Titelkarte, schmal --------------------------------------------------------------- */
+@media (max-width: 40rem) {
+  /* Viele Ziele stehen in einer Reihe zum Wischen statt in mehreren Zeilen. */
+  [data-reise-stil] .reise-titel-route { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -.75rem; padding-inline: .75rem; scrollbar-width: none; }
+  [data-reise-stil] .reise-titel-route::-webkit-scrollbar { display: none; }
+  [data-reise-stil="uebersicht"] .reise-titel-route li { flex: 1 0 auto; min-width: 5.5rem; max-width: min(12rem, 70vw); padding-right: .625rem; }
+  [data-reise-stil="uebersicht"] .reise-titel-route li:last-child { flex-grow: 0; min-width: 0; }
+  [data-reise-stil="plan"] .reise-titel-route { align-items: center; }
+  [data-reise-stil="plan"] .reise-titel-route li { flex-shrink: 0; align-items: center; max-width: min(16rem, 80vw); }
+  /* Ohne Konto sagt es schon die Zeile direkt darunter, mit dem Weg zum Konto. */
+  [data-reise-stil] [data-save-truth="device"] .reise-titel-speicher { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [data-reise-stil="uebersicht"] .reise-titel-band { padding: 1.125rem 0 3.5rem; }
+  [data-reise-stil="uebersicht"] .reise-titel-karte { margin-top: -2.5rem; gap: .75rem; padding: min(1rem, 4vw); }
+  [data-reise-stil="plan"] .reise-titel-band { padding: .875rem 0 2.75rem; }
+  [data-reise-stil="plan"] .reise-titel-karte { margin-top: -2rem; padding-block: .75rem; gap: .5rem; }
+  .workspace-content [data-reise-stil] .reise-titel h1 { font-size: 1.75rem; }
+  .workspace-content [data-reise-stil="plan"] .reise-titel h1 { font-size: 1.375rem; }
+  .workspace-content [data-reise-stil] .reise-titel h1[data-lang] { font-size: 1.25rem; line-height: 1.2; letter-spacing: -.02em; }
+}
+[data-reise-stil] .reise-titel-route:focus-visible { outline: 3px solid rgb(var(--jet-citrus-400)); outline-offset: -3px; }
+.workspace-content [data-reise-stil] .reiseoptionen-knopf { min-width: 2.75rem; justify-content: center; }
+[data-reise-stil] .reiseoptionen-wege { display: grid; margin-bottom: .25rem; padding-bottom: .25rem; border-bottom: 1px solid var(--wn-kante); }
+
+/* ---- Aufklappbare Bereiche --------------------------------------------------------------- */
+[data-reise-stil] [data-workspace-overview] { container: reiseuebersicht / inline-size; }
+/* Sehr schmal oder stark vergrössert: Der Text braucht den Platz der Symbolfläche. */
+@container reiseuebersicht (max-width: 13rem) { [data-reise-stil] .reise-kachel { display: none; } }
+[data-reise-stil] .reise-karten button { overflow-wrap: anywhere; }
+[data-reise-stil] .reise-karten { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+[data-reise-stil] .reise-arten > li { flex: 1 1 5.75rem; }
+[data-reise-stil] :is(.reise-kachel, .reise-arten svg) { color: var(--white-mint-accent); }
+[data-reise-stil] .reise-mehr { display: inline-flex; min-height: 44px; align-items: center; gap: .375rem; margin-top: .25rem; padding-inline: .25rem; font-size: .875rem; font-weight: 650; text-decoration: underline; text-decoration-color: var(--wn-kante); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+[data-reise-stil] .reise-mehr:hover { text-decoration-color: currentColor; }
+[data-reise-stil] .reise-tagesstrich { align-self: stretch; width: .25rem; min-height: 2.5rem; flex-shrink: 0; border-radius: 1rem; background: rgb(var(--tagesfarbe)); }
+.workspace-content [data-reise-stil] [data-workspace-overview] h3 { font-size: 1.0625rem; font-weight: 650; }
+
+/* Jeder offene Schritt ist eine eigene Karte. */
+.workspace-content [data-reise-stil] .reise-schritte { display: grid; gap: .5rem; overflow: visible; background: none; box-shadow: none; }
+[data-reise-stil] .reise-schritte > ul:not([hidden]) { display: grid; gap: .5rem; border: 0; }
+[data-reise-stil] .reise-schritt { border: 0; border-radius: var(--wn-r-card); background: var(--wn-flaeche); padding: .875rem 1rem; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: start; }
+[data-reise-stil] .reise-schritt-wahl { grid-column-start: 2; flex-direction: row; justify-content: flex-start; }
+[data-reise-stil] .reise-schritt > span:first-child { border-radius: var(--wn-r-control); }
+/* Schmal oder stark vergrössert: Knöpfe brechen um, statt ihren Text abzuschneiden. */
+.workspace-content [data-reise-stil] :is(.reise-schritt-wahl, .reise-schritt-wahl button) { min-width: 0; max-width: 100%; }
+.workspace-content [data-reise-stil] .reise-schritt-wahl button { height: auto; white-space: normal; overflow-wrap: anywhere; }
+@container reiseuebersicht (max-width: 16rem) { [data-reise-stil] .reise-schritt-wahl { grid-column: 1 / -1; } }
+@container reiseuebersicht (min-width: 34rem) {
+  [data-reise-stil] .reise-schritt { grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, auto); align-items: center; }
+  [data-reise-stil] .reise-schritt-wahl { grid-column-start: 3; flex-direction: row-reverse; }
+}
+.workspace-content [data-reise-stil] .reise-schritte .als-naechstes-weitere { border: 0; border-radius: 999px; background: var(--wn-flaeche-ruhig); }
+.workspace-content [data-reise-stil] .reise-schritte > [data-reiseschritte-fertig] { border: 0; padding: .25rem; }
+[data-reise-stil] [data-reiseschritte-leer] { border-radius: var(--wn-r-card); background: var(--wn-flaeche); }
+
+@media (forced-colors: active) {
+  .reise-tag::after, .reise-tagesstrich { background: CanvasText; }
+  .reise-tag[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

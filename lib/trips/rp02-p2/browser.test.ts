@@ -126,7 +126,7 @@ describe('RP-02-P2 Tagesnavigation', { timeout: 240_000 }, () => {
     try {
       assert.equal(await page.locator('[data-rp02-route-tage] [data-timeline-tag]').count(), 8)
       assert.equal(await page.locator('[data-in-deiner-reise]').count(), 1)
-      assert.match(await page.locator('[data-in-deiner-reise]').innerText(), /In deiner Reise/)
+      assert.match(await page.locator('[data-in-deiner-reise]').innerText(), /Reservierungen/)
       assert.equal(await page.locator('[data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]').innerText(), 'Noch frei')
       assert.equal(await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-stopp]').count(), 3)
       assert.equal(await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere]').innerText(), '2 weitere')

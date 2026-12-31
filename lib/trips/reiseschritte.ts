@@ -1,6 +1,6 @@
 // lib/trips/reiseschritte.ts
 //
-// «Als Nächstes» in der Reiseübersicht: jeder offene Punkt genau einmal, mit
+// «Noch zu erledigen» in der Reiseübersicht: jeder offene Punkt genau einmal, mit
 // einer direkten Handlung.
 //
 // Die Fachwahrheit bleibt, wo sie ist: Reiseprüfung (`tripAuditV1`), Hinweise

@@ -58,6 +58,7 @@
 [data-reise-stil] .reise-titel-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
 .workspace-content [data-reise-stil] .reise-titel :is(.reise-aendern-knopf, .reiseoptionen-knopf) {
   padding-inline: min(1rem, 3.5vw); border-color: transparent; background: var(--wn-flaeche-ruhig); color: var(--wn-text);
+  overflow-wrap: anywhere; hyphens: auto;
 }
 .workspace-content [data-reise-stil] .reise-titel :is(.reise-aendern-knopf, .reiseoptionen-knopf):hover,
 .workspace-content [data-reise-stil] .reise-titel .reise-aendern-knopf[aria-expanded="true"],
@@ -98,6 +99,10 @@
 .workspace-content [data-reise-stil] [data-reiseschritte-fertig] { background-color: transparent; }
 [data-reise-stil] :is(.et-panel, .et-map) { border-color: transparent; }
 /* Ohne Rand braucht der Inhalt auch schmal Abstand zur Kante; bei sehr grosser Schrift zählt jeder Pixel. */
+/* Auch sehr schmal bleibt ein fester Rand: Text klebt nie an der Kartenkante. */
+[data-reise-stil="plan"] .et-panel { padding: 8px; }
+[data-reise-stil="plan"] .et-stage { overflow-wrap: anywhere; }
+@container reiseplan (max-width: 13rem) { [data-reise-stil="plan"] .et-stage > span:last-child { padding: 8px; } }
 @container reiseplan (min-width: 20.01rem) { [data-reise-stil="plan"] .et-panel { padding: .75rem; } }
 .workspace-content [data-reise-stil="plan"] .et-panel h2.text-title:not([data-workspace-active-domain] *) { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
 /* Karten auf der weissen Planfläche tragen einen ruhigen Grund statt eines Randes. Der Rand einer Überschneidung bleibt. */

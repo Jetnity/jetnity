@@ -40,8 +40,15 @@ async function oeffnen(breite: number, { query = '', thema = 'light', schrift = 
   return { page, fremd }
 }
 
-const wechsel = (page: Page, breite: number, name: string) =>
-  page.locator(`[data-workspace-mode-nav="${breite < 1024 ? 'mobile' : 'sidebar'}"]`).getByRole('button', { name, exact: true }).click()
+/** Einspaltig stehen Übersicht, Vorbereitung und Einreise nicht in der unteren Leiste, sondern in Tagesleiste und Titelkarte. */
+const wechsel = async (page: Page, breite: number, name: string) => {
+  const nav = page.locator(`[data-workspace-mode-nav="${breite < 1024 ? 'mobile' : 'sidebar'}"]`).getByRole('button', { name, exact: true })
+  if (await nav.count()) return nav.click()
+  if (await page.locator('[data-reise-leiste]').count() === 0) await page.locator('[data-workspace-mode-nav="mobile"]').getByRole('button', { name: 'Reiseplan', exact: true }).click()
+  if (name === 'Übersicht') return page.locator('[data-reise-leiste]').getByRole('button', { name, exact: true }).click()
+  await page.locator('.reise-titel .reiseoptionen-knopf').click()
+  await page.locator('.reiseoptionen-feld').getByRole('button', { name, exact: true }).click()
+}
 const passt = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
 const reiseLesen = async (page: Page): Promise<Trip> => JSON.parse(await page.evaluate((key) => localStorage.getItem(key)!, SPEICHER))
 
@@ -144,13 +151,16 @@ test('Reiseoptionen: per Tastatur öffnen, im Bild bleiben, mit Escape schliesse
 
 test('200 % Schrift und langer Reisename: kein seitliches Scrollen, nichts abgeschnitten', { timeout: 90_000 }, async () => {
   const titel = 'Unsere lange Sommerreise mit Donaudampfschifffahrtsgesellschaftskapitän'
-  for (const breite of [320, 390, 900, 1440]) for (const query of ['', '?ansicht=plan']) {
+  // Schriften fallen je Rechner anders breit aus. Etwas mehr Laufweite prüft dieselbe Grenze überall.
+  for (const breite of [320, 390, 900, 1440]) for (const query of ['', '?ansicht=plan']) for (const laufweite of ['0', '.08em']) {
     const { page } = await oeffnen(breite, { query, schrift: 32, thema: 'dark', titel })
     try {
+      await page.addStyleTag({ content: `.reise-titel * { letter-spacing: ${laufweite} !important }` })
       assert.equal(await passt(page), true, `${breite}${query}`)
-      const raus = await page.locator('.reise-titel').evaluate((kopf) => [...kopf.querySelectorAll<HTMLElement>('h1, li, dd, button, summary, .reise-titel-phase')]
-        .filter((el) => el.getClientRects().length && (el.getBoundingClientRect().right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1)).map((el) => el.textContent))
-      assert.deepEqual(raus, [], `${breite}${query}`)
+      // Auf schmalen Geräten ist die Route eine Reihe zum Wischen: Ihre Einträge dürfen aus dem Bild laufen, die Reihe nicht.
+      const raus = await page.locator('.reise-titel').evaluate((kopf) => [...kopf.querySelectorAll<HTMLElement>(innerWidth <= 640 ? 'h1, ol, dd, button, summary, .reise-titel-phase' : 'h1, li, dd, button, summary, .reise-titel-phase')]
+        .filter((el) => el.getClientRects().length && (el.getBoundingClientRect().right > innerWidth + 1 || (el.tagName !== 'OL' && el.scrollWidth > el.clientWidth + 1))).map((el) => el.textContent))
+      assert.deepEqual(raus, [], `${breite}${query} ${laufweite}`)
     } finally { await page.close() }
   }
 })

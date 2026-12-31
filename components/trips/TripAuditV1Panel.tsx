@@ -204,7 +204,7 @@ function CurrentResults({ reise, ungeplantePunkte }: { reise: Trip; ungeplantePu
   return <Results report={tripAuditV1(reise, ungeplantePunkte)} tage={reise.days} />
 }
 
-/** «Reise prüfen»: der ganze Bericht auf Wunsch. Offene Schritte stehen unter «Als Nächstes», nicht hier. */
+/** «Reise prüfen»: der ganze Bericht auf Wunsch. Offene Schritte stehen unter «Noch zu erledigen», nicht hier. */
 export default function TripAuditV1Panel({ reise, ungeplantePunkte, bericht, onAktion, rueckkehrFund }: { rueckkehrFund?: string; bericht?: TripAuditReport; onAktion?: AktionOeffnen; reise: Trip; ungeplantePunkte?: readonly TripItem[] }) {
   const [open, setOpen] = useState(Boolean(rueckkehrFund))
   const controls = useId()

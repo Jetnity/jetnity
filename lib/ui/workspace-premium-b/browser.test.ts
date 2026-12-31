@@ -240,16 +240,23 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
           await page.getByRole('button', { name: 'Zum Reiseplan' }).click()
           await page.locator('[data-u1c-route-lauf]').first().waitFor()
           await reflowPruefen(page, PLAN, `${kontext} Route`)
-          const tabs = page.locator(`${PLAN} .et-mobile-tabs`)
-          if (await tabs.isVisible()) {
-            await tabs.getByRole('button', { name: 'Karte', exact: true }).click()
+          const nav = page.locator('[data-workspace-mode-nav]:visible')
+          const karte = nav.getByRole('button', { name: 'Karte', exact: true })
+          if (await karte.count()) {
+            await karte.click()
             assert.equal(await page.locator(`${PLAN} .et-panel`).isVisible(), false)
-            assert.equal(await page.locator(`${PLAN} .et-map-wrap`).isVisible(), true)
-            await tabs.getByRole('button', { name: 'Liste', exact: true }).click()
+            assert.equal(await page.locator('[data-reise-kartenfeld]').isVisible(), true)
+            await nav.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+          } else {
+            // Ohne «Karte» in der Navigation steht sie daneben, oder die Reise hat keinen Ort mit Position.
+            const lage = await page.locator('[data-unified-workspace]').getAttribute('data-reise-karte')
+            assert.ok(lage === 'neben' || lage === 'ohne', `${kontext}: ${lage}`)
+            assert.equal(await page.locator('[data-reise-kartenfeld]').count(), lage === 'neben' ? 1 : 0)
           }
+          assert.equal(await page.locator(`${PLAN} .et-panel`).isVisible(), true)
           await page.locator('[data-u1c-lauf="stage-bkk"]').click()
           await reflowPruefen(page, PLAN, `${kontext} Etappendetail`)
-          await page.locator('.et-days [data-timeline-tag]').first().click()
+          await page.locator('[data-reise-tag]:visible').first().click()
           await reflowPruefen(page, PLAN, `${kontext} Tagesplan`)
           if (process.env.WORKSPACE_PREMIUM_B_EVIDENCE_DIR && prozent === 100 && breite !== 320) {
             mkdirSync(process.env.WORKSPACE_PREMIUM_B_EVIDENCE_DIR, { recursive: true })
@@ -305,7 +312,7 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
       const { context, page, fremd, fehler } = await oeffnen(name, referenzReise(), 375, 'dark', 100, 'plan')
       try {
         await page.locator('[data-u1c-lauf="stage-bkk"]').click()
-        await page.locator('.et-days [data-timeline-tag]').first().click()
+        await page.locator('[data-reise-tag]:visible').first().click()
         await page.getByRole('button', { name: 'Eintrag hinzufügen', exact: true }).click()
         await page.locator('[data-rp02-p3-art="activity"]').click()
         const form = page.getByRole('form', { name: 'Neuer Eintrag', exact: true })
@@ -317,7 +324,7 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
         await page.locator(UEBERSICHT).waitFor()
         await schriftPruefen(page)
         await page.locator('[data-routenkarten] [data-route-run^="stage-bkk:"]').getByRole('button').click()
-        await page.locator('.et-days [data-timeline-tag]').first().click()
+        await page.locator('[data-reise-tag]:visible').first().click()
         await page.getByText('PR B lokale Testnotiz', { exact: true }).first().waitFor()
         assert.deepEqual(fehler, [])
         assert.deepEqual(fremd, [])

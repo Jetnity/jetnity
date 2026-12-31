@@ -32,7 +32,7 @@ const REISE = '/reisen/trip-white-mint'
 const BROWSER_ARGS = ['--no-sandbox', '--disable-dev-shm-usage']
 
 const ANSICHTEN = [
-  { name: 'uebersicht', suche: '', ueberschrift: 'Als Nächstes' },
+  { name: 'uebersicht', suche: '', ueberschrift: 'Noch zu erledigen' },
   { name: 'plan', suche: '?ansicht=plan', ueberschrift: 'Deine Route' },
   { name: 'plan-karte', suche: '?ansicht=plan', ueberschrift: 'Ziele', klick: 'Karte' },
   { name: 'fluege', suche: '?ansicht=organisieren&kategorie=fluege', ueberschrift: 'Flug suchen' },

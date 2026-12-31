@@ -146,7 +146,7 @@ async function plan(page: Page) {
 }
 
 function shellCss(): string {
-  return ['components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css', 'components/trips/reiseplan/etappen.css', 'components/trips/organisieren/auswahl/suchauswahl.css']
+  return ['components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css', 'components/workspace/reise-rahmen.css', 'components/trips/reiseplan/etappen.css', 'components/trips/organisieren/auswahl/suchauswahl.css']
     .map((datei) => readFileSync(join(process.cwd(), datei), 'utf8'))
     .join('\n')
 }
@@ -343,9 +343,14 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       try {
         await page.goto(`${origin}/reisen/trip-u1c-referenz?ansicht=vorbereitung`)
         await page.locator('[data-workspace-modus="vorbereitung"]').waitFor()
-        const navigation = page.locator(width < 1024 ? '[data-workspace-mode-nav="mobile"]' : '[data-workspace-mode-nav="sidebar"]')
-        assert.deepEqual(await navigation.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label'))), [
-          'Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum',
+        // Auf dem Telefon trägt die untere Leiste drei Ziele, das Menü alle.
+        if (width < 1024) {
+          assert.deepEqual(await page.locator('[data-workspace-mode-nav="mobile"]').getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label'))), ['Übersicht', 'Reiseplan', 'Organisieren'], 'ohne Ort mit Position keine Karte')
+          await page.locator('header [aria-controls="workspace-navigation"]').click()
+        }
+        const navigation = page.locator('[data-workspace-mode-nav="sidebar"]')
+        assert.deepEqual(await navigation.locator('.workspace-nav-link').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')).filter(name => name !== 'Karte')), [
+          'Übersicht', 'Reiseplan', 'Organisieren', 'Budget', 'Notizen', 'Vorbereitung', 'Einreise & Visum',
         ])
         const einreise = navigation.getByRole('button', { name: 'Einreise & Visum' })
         await einreise.focus()
@@ -375,9 +380,10 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
         await page.locator('[data-workspace-modus="vorbereitung"]').waitFor()
         await page.goForward()
         await pruefer.getByRole('heading', { name: 'Einreise und Visum prüfen' }).waitFor()
-        assert.equal(await einreise.getAttribute('aria-current'), 'page')
-        if (width < 1024) assert.equal(await navigation.evaluate(el => el.scrollWidth <= el.clientWidth), true)
-        await navigation.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+        assert.equal(await navigation.locator('[aria-current="page"]').getAttribute('aria-label'), 'Einreise & Visum')
+        const unten = page.locator('[data-workspace-mode-nav="mobile"]')
+        if (width < 1024) assert.equal(await unten.evaluate(el => el.scrollWidth <= el.clientWidth), true)
+        await (width < 1024 ? unten : navigation).getByRole('button', { name: 'Reiseplan', exact: true }).click()
         await page.locator('[data-trip-atlas]').waitFor()
         assert.equal(await pruefer.count(), 0)
       } finally { await page.close() }
@@ -442,7 +448,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
           if(!group.length)continue
           await atlas.locator('[data-u1c-lauf][data-u1c-tage~="'+group[0]+'"]').click()
                     for(const id of group){
-            const chip=atlas.locator('.et-days [data-timeline-tag="'+id+'"]')
+            const chip=page.locator('[data-reise-tag="'+id+'"]:visible')
             await chip.focus(); await page.keyboard.press('Enter')
             assert.equal(await chip.getAttribute('aria-current'),'date')
             assert.equal(new URL(page.url()).searchParams.get('tag'),id)
@@ -451,7 +457,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
             assert(await chip.evaluate(el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===el||el.contains(hit)}))
             visited.add(id)
           }
-          await atlas.getByRole('button',{name:'Ganze Route',exact:true}).click()
+          await atlas.getByRole('button',{name:'Ganze Route',exact:true}).press('Enter')
         }
         assert.deepEqual([...visited].sort(),referenzReise().days.map(d=>d.id).sort())
       }
@@ -677,7 +683,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-probe="gast"]').click()
     await plan(page)
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
-        await page.locator('.et-days [data-timeline-tag="day-11"]').click()
+        await page.locator('[data-reise-tag="day-11"]:visible').click()
     await page.getByRole('button', { name: 'Eintrag hinzufügen' }).click()
     await page.locator('[data-rp02-p3-art="activity"]').click()
     const formular = page.locator('form[aria-label="Neuer Eintrag"]')
@@ -746,7 +752,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-probe="gast"]').click()
     await plan(page)
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
-        await page.locator('.et-days [data-timeline-tag="day-11"]').click()
+        await page.locator('[data-reise-tag="day-11"]:visible').click()
     assert.equal(await page.locator('[data-plan-punkt]').count(), 1)
     await page.getByRole('button', { name: 'QA-Test Tag 11: Aktionen' }).click()
     await page.getByRole('button', { name: 'QA-Test Tag 11 bearbeiten' }).click()
@@ -781,10 +787,10 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-probe="gast"]').click()
     await plan(page)
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
-        await page.locator('.et-days [data-timeline-tag="day-11"]').click()
+        await page.locator('[data-reise-tag="day-11"]:visible').click()
     assert.equal(await page.locator('[data-plan-punkt]').count(), 1)
     await page.getByText('wurde bearbeitet').waitFor()
-    await page.locator('[data-timeline-tag="day-12"]').click()
+    await page.locator('[data-reise-tag="day-12"]:visible').click()
     await page.waitForFunction(() => location.search.includes('tag=day-12'))
     await page.goBack()
     await page.waitForFunction(() => location.search.includes('tag=day-11'))
@@ -792,7 +798,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
 
     await darstellungWaehlen(page, 'dark')
     await page.waitForSelector('[data-workspace-theme="dark"]')
-    const gewaehlt = await page.locator('[data-timeline-tag="day-11"]').evaluate((el) => {
+    const gewaehlt = await page.locator('[data-reise-tag="day-11"]:visible').evaluate((el) => {
       const bevor = getComputedStyle(el, '::before')
       const stil = getComputedStyle(el)
       return {
@@ -803,9 +809,9 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       }
     })
     assert.equal(gewaehlt.current, 'date')
-    const nachbar = await page.locator('[data-timeline-tag="day-12"]').evaluate((el) => getComputedStyle(el).backgroundColor)
+    const nachbar = await page.locator('[data-reise-tag="day-12"]:visible').evaluate((el) => getComputedStyle(el).backgroundColor)
     assert.notEqual(gewaehlt.flaeche, nachbar)
-    const tagText = await textKontrast(page, '.et-days [data-timeline-tag="day-11"]')
+    const tagText = await textKontrast(page, '.reise-leiste [data-reise-tag="day-11"]')
     assert.ok(tagText.wert >= 4.5, JSON.stringify(tagText))
     const lauf = page.locator('[data-u1c-lauf][aria-pressed="true"]')
     if (await lauf.count() > 0 && await lauf.first().isVisible()) {

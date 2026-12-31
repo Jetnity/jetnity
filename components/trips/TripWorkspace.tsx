@@ -102,6 +102,9 @@ import {
   kategorieFuerBereich,
   type WorkspaceModus,
 } from '@/lib/trips/workspace-mode'
+import ReiseKarte, { ReiseRahmenKontext, useKarteMoeglich, type KartenMeldung } from '@/components/trips/reiseplan/ReiseRahmen'
+import Reisetage from '@/components/trips/reiseplan/Reisetage'
+import { BereicheKontext, type ReiseBereich } from '@/components/trips/uebersicht/Klappbereich'
 import FlugBestand, { type FlugrouteAnfrage } from '@/components/trips/FlugBestand'
 import UnterkunftBestand from '@/components/trips/UnterkunftBestand'
 import TripComSuche from '@/components/trips/TripComSuche'
@@ -147,6 +150,7 @@ function abdeckungUnten(): number {
     bandVon(document.querySelector('header')),
     ...[...document.querySelectorAll('[data-workspace-mode-nav]')].map(bandVon),
     bandVon(document.querySelector('nav[aria-label="Reise"]')),
+    bandVon(document.querySelector('[data-reise-leiste]')),
   ].filter(
     (band): band is AbdeckungsBand => band != null,
   )
@@ -197,6 +201,8 @@ function arbeitsflaecheZeigen(el: HTMLElement) {
   }
 }
 
+/** Ab dieser Breite der Arbeitsfläche stehen Plan und Karte nebeneinander. Bei 200 % Schrift wird daraus eine Spalte. */
+const RAHMEN_BREIT_REM = 50
 const RUECKKEHR_RUHE_RAHMEN = 12
 // Gemessen endet die reguläre Rückkehr bei 1280×960 nach etwa 370 ms, die bestehende Beobachtung wartet 1600 ms.
 // 5000 ms liegen darüber und bleiben die letzte Absicherung, nicht der reguläre Abschluss.
@@ -583,10 +589,23 @@ export default function TripWorkspace({
   const planTagRef = React.useRef('')
   const planGesehenRef = React.useRef(false)
   const anordnungBisherRef = React.useRef<U1bAnordnung | null>(null)
+  const breitRef = React.useRef(false)
   const [editorAktiv, setEditorAktiv] = React.useState(false)
   const routeLageRef = React.useRef({ top: 0, windowY: 0, streifenLeft: 0, erfasst: false })
   const routeRueckAnkerRef = React.useRef<RouteRueckkehr | null>(null)
   const splitRef = React.useRef<HTMLDivElement>(null)
+  const mainRef = React.useRef<HTMLElement>(null)
+  // Rahmen von Übersicht und Reiseplan (DESIGN_SYSTEM.md 6.34): eine Karte, eine Tagesnavigation.
+  const [kartenMeldung, setKartenMeldung] = React.useState<KartenMeldung | null>(null)
+  const [breit, setBreit] = React.useState(false)
+  /** Einspaltig: für welchen Stand die Karte statt des Plans gezeigt wird. Ein geöffneter Eintrag schliesst sie. */
+  const [karteFuer, setKarteFuer] = React.useState<string | null>(null)
+  const [bereiche, setBereiche] = React.useState<Partial<Record<ReiseBereich, boolean>>>({})
+  const [bereichZiel, setBereichZiel] = React.useState<{ bereich: ReiseBereich; nummer: number } | null>(null)
+  const tagWahlRef = React.useRef<((id: string) => void) | null>(null)
+  const tagSprungRef = React.useRef(false)
+  const scrollLageRef = React.useRef<number | 'plan'>(0)
+  const karteMoeglich = useKarteMoeglich(reise)
   const setHinweisBeide = React.useCallback((wert: Hinweis | null) => {
     hinweisRef.current = wert
     setAuswahlHinweis((bisher) => hinweisGleich(bisher, wert) ? bisher : wert)
@@ -1000,7 +1019,8 @@ export default function TripWorkspace({
         laufTagIds(el).some((id) => id === anker.id) && darfFokussieren(el)
       ))
       if (lauf) return lauf
-      const knopf = [...route.querySelectorAll<HTMLElement>('[data-timeline-tag]')].find((el) => el.getAttribute('data-timeline-tag') === anker.id && darfFokussieren(el))
+      const knopf = [...route.querySelectorAll<HTMLElement>('[data-timeline-tag]'), ...document.querySelectorAll<HTMLElement>('[data-reise-tag]')]
+        .find((el) => (el.dataset.timelineTag ?? el.dataset.reiseTag) === anker.id && darfFokussieren(el))
       if (knopf) return knopf
     }
     if (anker?.art === 'punkt') {
@@ -1194,7 +1214,7 @@ export default function TripWorkspace({
   const schrittMerken = (ausloeser: HTMLElement, fund?: string) => {
     const knopf = ausloeser.dataset.schrittRueckkehr
     schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund,
-      weitere: Boolean(ausloeser.closest('[data-workspace-attention]')?.querySelector('button[aria-expanded="true"]')) } : null
+      weitere: Boolean(ausloeser.closest('[data-workspace-attention]')?.querySelector('.als-naechstes-weitere[aria-expanded="true"]')) } : null
   }
 
   const onAttention = (aktion: AttentionAktion, ausloeser: HTMLElement, fund?: string) => {
@@ -1213,7 +1233,53 @@ export default function TripWorkspace({
     if (ziel && ziel.art === 'gap') oeffneGap(ziel.domain)
   }
 
+  const rahmenTagId = kartenMeldung?.tagId ?? null
+  const rahmenKontext = React.useMemo(() => shell ? { tagId: rahmenTagId, tagWahl: (waehlen: ((id: string) => void) | null) => { tagWahlRef.current = waehlen }, melden: setKartenMeldung } : null, [shell, rahmenTagId])
+  const bereicheKontext = React.useMemo(() => ({
+    offen: bereiche,
+    setzen: (bereich: ReiseBereich, offen: boolean) => setBereiche((bisher) => ({ ...bisher, [bereich]: offen })),
+  }), [bereiche])
+  const imRahmen = Boolean(shell) && modusBereit && (modus.ansicht === 'uebersicht' || modus.ansicht === 'plan')
+  // Ein offenes Formular hält den Plan auch in anderen Ansichten eingehängt. Dort zählt seine Auswahl nicht.
+  const meldung = modus.ansicht === 'plan' ? kartenMeldung : null
+  const karteDa = karteMoeglich || Boolean(meldung?.setzen)
+  const kartenStand = (itemId = modus.itemId, kanteId = modus.kanteId) => JSON.stringify([itemId ?? '', kanteId ?? '', aenderungOffen, begleiterOffen])
+  const karteGross = imRahmen && karteDa && !breit && (Boolean(meldung?.setzen) || karteFuer === kartenStand())
+  const rahmenTag = meldung?.tagId ?? null
+
+  const karteOeffnen = () => {
+    if (imRahmen) return setKarteFuer(kartenStand())
+    onModus('plan', false)
+    setKarteFuer(kartenStand('', ''))
+  }
+
+  const reiseTagWaehlen = (tagId: string, tastatur: boolean) => {
+    if (modus.ansicht === 'plan') {
+      tagSprungRef.current = true
+      return (tagWahlRef.current ?? tagWechseln)(tagId)
+    }
+    if (!reise.days.some((tag) => tag.id === tagId)) return
+    modusTastaturRef.current = tastatur && !karteGross
+    modusSetzen({ ansicht: 'plan', bereich: null, tagId, urlAnpassen: false }, 'push')
+  }
+
+  /** «Route» in der Tagesleiste: der Reiseplan ohne gewählten Tag. Eine geöffnete Karte bleibt offen. */
+  const ganzeRoute = () => {
+    // Ein Ziel ohne Tage steht nicht in der Adresse; nur sein eigener Rückweg schliesst es.
+    if (meldung?.etappeId && !meldung.tagId) return document.querySelector<HTMLElement>('[data-u1b-zur-route]')?.click()
+    planTagRef.current = ''
+    modusSetzen({ ansicht: 'plan', bereich: null, urlAnpassen: false }, 'push')
+  }
+
+  const bereichOeffnen = (bereich: ReiseBereich) => {
+    setBereiche((bisher) => ({ ...bisher, [bereich]: true }))
+    setBereichZiel((bisher) => ({ bereich, nummer: (bisher?.nummer ?? 0) + 1 }))
+    if (modus.ansicht !== 'uebersicht') onModus('uebersicht', false)
+    setKarteFuer(null)
+  }
+
   const onModus = (ansicht: WorkspaceAnsicht, tastatur: boolean) => {
+    setKarteFuer(null)
     rueckkehrHaltBeenden()
     setSchrittRueckkehr(null)
     schrittAusloeser.current = null
@@ -1558,7 +1624,12 @@ export default function TripWorkspace({
     if (!el) return
     const messen = () => {
       const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const naechste = naechsteAnordnung(anordnungBisherRef.current, el.clientWidth, rootPx)
+      const flaeche = mainRef.current?.clientWidth ?? 0
+      const zweispaltig = Boolean(shell) && flaeche >= (breitRef.current ? RAHMEN_BREIT_REM - 1 : RAHMEN_BREIT_REM) * rootPx
+      breitRef.current = zweispaltig
+      setBreit(zweispaltig)
+      // Neben der Karte ist die Liste schmaler. Für Fokus und Rückweg zählt weiter die ganze Arbeitsfläche.
+      const naechste = naechsteAnordnung(anordnungBisherRef.current, zweispaltig ? Math.max(el.clientWidth, flaeche - 48) : el.clientWidth, rootPx)
       anordnungBisherRef.current = naechste
       setU1bAnordnung((bisher) => bisher === naechste ? bisher : naechste)
       setWurzelSchrift((bisher) => bisher === rootPx ? bisher : rootPx)
@@ -1574,7 +1645,40 @@ export default function TripWorkspace({
       schrift.disconnect()
       window.removeEventListener('resize', messen)
     }
-  }, [])
+  }, [shell])
+
+  // Einspaltig verdeckt die Karte den Plan. Beim Zurückwechseln steht die Seite wieder dort, wo sie war.
+  const karteWarGross = React.useRef(false)
+  React.useLayoutEffect(() => {
+    if (karteGross) {
+      karteWarGross.current = true
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
+    if (karteWarGross.current) {
+      karteWarGross.current = false
+      const lage = scrollLageRef.current
+      if (typeof lage === 'number') window.scrollTo({ top: lage, behavior: 'instant' })
+      else {
+        const flaeche = document.querySelector('[data-plan-rahmen]')
+        if (flaeche instanceof HTMLElement) window.scrollTo({ top: Math.max(0, flaeche.getBoundingClientRect().top + window.scrollY - abdeckungUnten() - 8), behavior: 'instant' })
+      }
+    }
+    const merken = () => { scrollLageRef.current = window.scrollY }
+    merken()
+    window.addEventListener('scroll', merken, { passive: true })
+    return () => window.removeEventListener('scroll', merken)
+  }, [karteGross])
+
+  // Die Tagesleiste klebt oben: Ein anderer Tag beginnt wieder an seinem Anfang.
+  React.useLayoutEffect(() => {
+    if (!tagSprungRef.current) return
+    tagSprungRef.current = false
+    const flaeche = document.querySelector('[data-plan-rahmen]')
+    if (!(flaeche instanceof HTMLElement) || flaeche.getClientRects().length === 0) return
+    const oben = flaeche.getBoundingClientRect().top - abdeckungUnten() - 8
+    if (oben < 0) window.scrollTo({ top: Math.max(0, window.scrollY + oben), behavior: 'instant' })
+  }, [modus.tagId])
 
   React.useEffect(() => {
     if (!detailOffen && !(modus.ansicht === 'vorbereitung' && historyEltern)) return
@@ -1684,6 +1788,16 @@ export default function TripWorkspace({
     arbeitsflaecheZeigen(fokus)
   }, [modus, modusBereit, preparationAnfrage])
 
+  // «Budget» und «Notizen» in der Navigation führen zu ihrem Bereich in der Übersicht.
+  React.useLayoutEffect(() => {
+    if (!bereichZiel || modus.ansicht !== 'uebersicht') return
+    const knopf = document.querySelector<HTMLElement>(`[data-reise-bereich="${bereichZiel.bereich}"] h2 button`)
+    setBereichZiel(null)
+    if (!knopf || !darfFokussieren(knopf)) return
+    knopf.focus({ preventScroll: true })
+    window.scrollTo({ top: Math.max(0, knopf.getBoundingClientRect().top + window.scrollY - abdeckungUnten() - 12), behavior: 'instant' })
+  }, [bereichZiel, modus.ansicht])
+
   const identitaet = (
     <TripWorkspaceKopf
       reise={reise}
@@ -1703,14 +1817,26 @@ export default function TripWorkspace({
       workspace={Boolean(shell)}
       uebersichtAktiv={modusBereit && modus.ansicht === 'uebersicht'}
       ansicht={modus.ansicht}
+      onAnsicht={(ansicht) => onModus(ansicht, true)}
     />
   )
 
+  const kartenAktion = (ausfuehren: () => void) => {
+    if (karteGross) scrollLageRef.current = 'plan'
+    setKarteFuer(null)
+    ausfuehren()
+  }
+  const einspaltig = imRahmen && !breit
+
   return (
+    <ReiseRahmenKontext.Provider value={rahmenKontext}>
+    <BereicheKontext.Provider value={bereicheKontext}>
     <main
+      ref={mainRef}
       data-workspace-premium="3"
       data-unified-workspace={shell ? "true" : undefined}
       data-reise-stil={shell && modusBereit && (modus.ansicht === 'uebersicht' || modus.ansicht === 'plan') ? modus.ansicht : undefined}
+      data-reise-karte={imRahmen ? (!karteDa ? 'ohne' : breit ? 'neben' : karteGross ? 'gross' : 'zu') : undefined}
       className={`bg-surface-75 [overflow-anchor:none] ${shell ? '' : 'min-h-screen pb-[max(5rem,var(--ux-u1a-nav-offset,0px))]'}`}
     >
       <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-10">
@@ -1721,6 +1847,19 @@ export default function TripWorkspace({
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Meine Reisen
         </Link>
+
+        {imRahmen ? (
+          <nav className="reise-leiste" data-reise-leiste aria-label="Tage der Reise">
+            <Reisetage reise={reise} form="leiste" gewaehlt={rahmenTag} onTag={reiseTagWaehlen} vorne={einspaltig ? (
+              <>
+                <button type="button" className="reise-tag reise-tag-ansicht" aria-current={modus.ansicht === 'uebersicht' ? 'page' : undefined}
+                  onClick={(ereignis) => { const offen = karteGross; onModus('uebersicht', ereignis.detail === 0 && !offen); if (offen) setKarteFuer(kartenStand('', '')) }}>Übersicht</button>
+                <button type="button" className="reise-tag reise-tag-ansicht" aria-current={modus.ansicht === 'plan' && !rahmenTag && !meldung?.etappeId ? 'page' : undefined}
+                  onClick={ganzeRoute}>Route</button>
+              </>
+            ) : null} />
+          </nav>
+        ) : null}
 
         {modusBereit ? (
           <div className="workspace-trip-kopf">
@@ -1736,7 +1875,13 @@ export default function TripWorkspace({
               ansicht={modus.ansicht}
               kompakt={kompakt}
               detailOffen={detailOffen}
-              onWechsel={onModus}
+              onWechsel={(ansicht, tastatur) => karteGross && ansicht === 'plan' && !meldung?.setzen ? setKarteFuer(null) : onModus(ansicht, tastatur)}
+              reise={reise}
+              tagId={rahmenTag}
+              onTag={reiseTagWaehlen}
+              onBereich={bereichOeffnen}
+              karte={karteMoeglich && !breit ? { offen: karteGross, onOeffnen: karteOeffnen } : null}
+              breit={breit}
             />
             <div data-workspace-ansicht={modus.ansicht} data-workspace-bereich={modus.bereich ?? ''}>
               <WorkspacePortal><TripWorkspaceBegleiter
@@ -1778,6 +1923,14 @@ export default function TripWorkspace({
                 attention={attention}
                 destinationEssentials={destinationEssentials}
                 onItem={(itemId) => oeffneItem(itemId)}
+                onKategorie={(kategorie) => {
+                  merkeAusloeser()
+                  modusTastaturRef.current = false
+                  modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie, urlAnpassen: false }, 'push', true)
+                }}
+                onEintragen={eintragOeffnen}
+                onVorbereitung={() => onModus('vorbereitung', true)}
+                aktiverTag={aktiverTag}
                 onAttention={onAttention}
                 onSchritt={onSchritt}
                 onBudget={aenderung ? () => aenderungOeffnen('grunddaten') : undefined}
@@ -1874,6 +2027,15 @@ export default function TripWorkspace({
 
         </div>
       </div>
+      {imRahmen && karteDa ? (
+        <section className="reise-kartenfeld" data-reise-kartenfeld aria-label="Karte der Reise">
+          <ReiseKarte reise={reise} ohneTag={ungeplantePunkte}
+            meldung={meldung ? { ...meldung, onAuswahl: (id) => kartenAktion(() => meldung.onAuswahl(id)) } : null}
+            onZiel={(_etappeId, tagId) => kartenAktion(() => modusSetzen({ ansicht: 'plan', bereich: null, ...(tagId && { tagId }), urlAnpassen: false }, 'push'))} />
+        </section>
+      ) : null}
     </main>
+    </BereicheKontext.Provider>
+    </ReiseRahmenKontext.Provider>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
-import { CalendarDays, ChevronDown, ShieldCheck, Users } from 'lucide-react'
+import { BookUser, CalendarDays, ChevronDown, ClipboardCheck, MoreHorizontal, ShieldCheck, Users } from 'lucide-react'
 
 import { useGeraetekalendertag } from '@/components/account/account-home-export-1/useGeraetekalendertag'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
@@ -10,6 +10,7 @@ import { halteAus, naechteText } from '@/lib/trips/reise-halte'
 import { reisephaseAbleiten } from '@/lib/trips/reisephase'
 import { ortKurz, reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import type { UebersichtAbleitung } from '@/lib/trips/uebersicht'
+import { WORKSPACE_ANSICHT_LABEL, type WorkspaceAnsicht } from '@/lib/trips/workspace-mode'
 import type { Trip, TripSource } from '@/types/trips'
 
 type Routenpunkt = { schluessel: string; name: string; zusatz: string | null }
@@ -43,6 +44,7 @@ export default function ReiseTitelflaeche({
   aktion,
   kopfzeile,
   reiseoptionen,
+  onAnsicht,
 }: {
   reise: Trip
   quelle: TripSource
@@ -54,12 +56,14 @@ export default function ReiseTitelflaeche({
   /** Speicherfehler. Solange einer ansteht, steht er anstelle der Speichernotiz. */
   kopfzeile?: ReactNode
   reiseoptionen?: ReactNode
+  onAnsicht?: (ansicht: WorkspaceAnsicht) => void
 }) {
   const gast = quelle === 'guest'
   const phase = reisephaseAbleiten(reise, useGeraetekalendertag())
   const route = routeAus(reise)
   const voll = ansicht === 'uebersicht'
   const { anzahl, text } = uebersicht.personen
+  const titel = reiseTitelAnzeigen(reise)
 
   return (
     <section
@@ -72,7 +76,7 @@ export default function ReiseTitelflaeche({
     >
       <div className="reise-titel-band">
         {route.length > 0 ? (
-          <ol className="reise-titel-route" aria-label="Route">
+          <ol className="reise-titel-route" aria-label="Route" tabIndex={route.length > 4 ? 0 : undefined}>
             {route.map((punkt) => (
               <li key={punkt.schluessel}>
                 <span className="reise-titel-ort">{punkt.name}</span>
@@ -84,8 +88,8 @@ export default function ReiseTitelflaeche({
       </div>
       <div className="reise-titel-karte">
         <div className="reise-titel-inhalt">
-          <h1 tabIndex={-1} data-workspace-modus-heading={uebersichtAktiv ? '' : undefined} className="outline-none">
-            {reiseTitelAnzeigen(reise)}
+          <h1 tabIndex={-1} data-workspace-modus-heading={uebersichtAktiv ? '' : undefined} data-lang={titel.length > 32 || undefined} className="outline-none">
+            {titel}
           </h1>
           {phase.heute ? <p className="reise-titel-heute">{phase.heute}</p> : null}
           <div className="reise-titel-angaben">
@@ -105,10 +109,24 @@ export default function ReiseTitelflaeche({
             </p>
           )}
         </div>
-        {aktion || (voll && reiseoptionen) ? (
+        {aktion || reiseoptionen || onAnsicht ? (
           <div className="reise-titel-aktionen">
             {aktion}
-            {voll && reiseoptionen ? <Reiseoptionen>{reiseoptionen}</Reiseoptionen> : null}
+            {reiseoptionen || onAnsicht ? (
+              <Reiseoptionen klein={!voll}>
+                {onAnsicht ? (
+                  <div className="reiseoptionen-wege">
+                    {([['vorbereitung', ClipboardCheck], ['einreise', BookUser]] as const).map(([ziel, Symbol]) => (
+                      <button key={ziel} type="button" data-reiseoptionen-weg={ziel} onClick={() => onAnsicht(ziel)}
+                        className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-control px-3 py-2 text-left text-sm font-semibold text-foreground hover:bg-muted">
+                        <Symbol className="h-4 w-4 shrink-0" aria-hidden="true" />{WORKSPACE_ANSICHT_LABEL[ziel]}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {reiseoptionen}
+              </Reiseoptionen>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -117,7 +135,7 @@ export default function ReiseTitelflaeche({
 }
 
 /** Klappt auf und schliesst mit Escape oder einem Tipp daneben, wie jedes andere Menü. */
-function Reiseoptionen({ children }: { children: ReactNode }) {
+function Reiseoptionen({ klein, children }: { klein: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const daneben = (ereignis: PointerEvent) => {
@@ -139,7 +157,9 @@ function Reiseoptionen({ children }: { children: ReactNode }) {
         ref.current.querySelector('summary')?.focus()
       }}
     >
-      <summary className="reiseoptionen-knopf">Reiseoptionen<ChevronDown aria-hidden="true" /></summary>
+      <summary className="reiseoptionen-knopf">
+        {klein ? <><MoreHorizontal aria-hidden="true" /><span className="sr-only">Reiseoptionen</span></> : <>Reiseoptionen<ChevronDown aria-hidden="true" /></>}
+      </summary>
       <div className="reiseoptionen-feld">{children}</div>
     </details>
   )

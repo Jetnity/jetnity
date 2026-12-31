@@ -358,7 +358,7 @@ for (const name of browserNamen) test(`${name}: Original bearbeiten, Audit-Ziel 
     const schreibversuche = (seite: Page) => seite.evaluate(() => Number(sessionStorage.getItem('test:aktive-schreibversuche')))
     const uebersicht = origin + '/reisen/' + reise.id + '?ansicht=uebersicht'
     await page.goto(uebersicht)
-    const weiter = page.getByRole('region', { name: 'Als Nächstes', exact: true })
+    const weiter = page.getByRole('region', { name: 'Noch zu erledigen', exact: true })
     assert.match(await weiter.locator('[data-reiseschritt]').first().innerText(), /Ort und Reisetag/)
     const audit = page.getByRole('region', { name: 'Reise prüfen', exact: true })
     await audit.getByRole('button', { name: 'Reise prüfen', exact: true }).click()

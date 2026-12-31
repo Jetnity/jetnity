@@ -97,7 +97,7 @@ test('Kopf, Warteschlange und Bereiche erfinden keinen Status', () => {
   assert.match(kopf, /label="Budget"/)
   assert.match(kopf, /Noch offen/)
   assert.match(kopf, /data-workspace-identity/)
-  assert.match(schritte, /Als Nächstes/)
+  assert.match(schritte, /Noch zu erledigen/)
   assert.equal(schritte.includes('text-red'), false)
   assert.equal(schritte.includes('bg-red'), false)
   // Die fünf Blöcke der Übersicht, jeder genau einmal.

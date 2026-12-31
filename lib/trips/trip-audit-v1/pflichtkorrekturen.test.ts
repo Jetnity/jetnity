@@ -134,7 +134,7 @@ function flugAbHeimat() {
 test('F3 Nachreview · Ergänzende Hin- und Rückkante binden beide lokalen Grenzdaten', () => {
   const { r } = flugAbHeimat()
   assert.match(mobilitaet(r).detail, /2 Strecken geplant/)
-  // Derselbe Nachweis erledigt die An- und Rückreise unter «Als Nächstes».
+  // Derselbe Nachweis erledigt die An- und Rückreise unter «Noch zu erledigen».
   assert.ok(!schritteAus(r).schritte.some(s => s.id === 'schritt:anreise'))
   assert.ok(schritteAus(r).fertig.some(f => f.id === 'anreise' && f.text === 'Hin- und Rückreise'))
 })
@@ -264,5 +264,5 @@ test('F4 · Kritische Sicherheitswarnung steht zuerst und bleibt vor den eingekl
   assert.match(html, /1 weiteren Schritt anzeigen/)
   const [erster] = [...html.matchAll(/<li data-reiseschritt="([^"]+)"/g)]
   assert.equal(erster![1], 'kritisch')
-  assert.match(html.slice(0, html.indexOf('aria-expanded')), /Kritische Testwarnung/)
+  assert.match(html.slice(0, html.indexOf('als-naechstes-weitere')), /Kritische Testwarnung/)
 })

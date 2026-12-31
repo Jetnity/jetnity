@@ -353,7 +353,7 @@ describe('UX U1-A2 navigation geometry', { timeout: 180_000 }, () => {
       { name: '768', width: 768, height: 1000 },
     ]) {
       const { page, fehler } = await oeffnen(viewport.width, viewport.height)
-      await page.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+      await page.locator('nav').getByRole('button', { name: 'Reiseplan', exact: true }).click()
       await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
       const atlas = page.locator('[data-trip-atlas]')
       const etappenKnoepfe = atlas.locator('[data-u1c-lauf]')
@@ -414,7 +414,7 @@ describe('UX U1-A2 navigation geometry', { timeout: 180_000 }, () => {
 
   test('mode switches keep history, focus and a single nav', async () => {
     const { page, fehler } = await oeffnen(1440, 1000)
-    const plan = page.getByRole('button', { name: 'Reiseplan', exact: true })
+    const plan = page.locator('nav').getByRole('button', { name: 'Reiseplan', exact: true })
     await plan.click()
     await page.waitForFunction(() => location.search.includes('ansicht=plan'))
     await page.getByRole('button', { name: 'Übersicht', exact: true }).click()
@@ -596,7 +596,7 @@ describe('UX U1-A2 navigation geometry', { timeout: 180_000 }, () => {
     const { page, fehler } = await oeffnen(1440, 1000)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.waitForFunction(() => document.querySelector('[data-workspace-mode-nav]')?.getAttribute('data-shell-nav') === 'bottom')
-    await page.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+    await page.locator('nav').getByRole('button', { name: 'Reiseplan', exact: true }).click()
     await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
     const stand = await geometrie(page)
     assert.equal(stand.suchfelder, 0)

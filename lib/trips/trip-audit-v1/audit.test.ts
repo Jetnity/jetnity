@@ -356,7 +356,7 @@ test('T09: closed panel is accessible and does not even read Trip before user in
   assert.doesNotMatch(html, /<details|Geprüft|Das prüft Jetnity nicht/)
 })
 
-test('T09/T10: guest and account use common Workspace; the full report follows after «Als Nächstes»', () => {
+test('T09/T10: guest and account use common Workspace; the full report follows after «Noch zu erledigen»', () => {
   const source = (path: string) => readFileSync(path, 'utf8')
   const overview = source('components/trips/TripWorkspaceUebersicht.tsx')
   const workspace = source('components/trips/TripWorkspace.tsx')

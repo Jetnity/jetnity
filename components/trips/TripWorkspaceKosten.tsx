@@ -49,7 +49,7 @@ export default function TripWorkspaceKosten({ bild, onItem, onBudget }: {
       className="kosten-behaelter flex min-w-0 flex-col rounded-card border border-border bg-card p-5 sm:p-6"
     >
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-4">
-        <h2 id="reise-kosten-titel" className="text-title text-foreground">Kosten</h2>
+        <h3 id="reise-kosten-titel" className="text-title text-foreground">Kosten</h3>
         {onBudget ? (
           <button type="button" onClick={onBudget} className="-mx-3 -my-1.5 inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-foreground hover:bg-muted">
             {bild.budget ? 'Budget ändern' : 'Budget festlegen'}

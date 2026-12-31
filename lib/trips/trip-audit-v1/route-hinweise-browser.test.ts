@@ -22,7 +22,7 @@ const TIPPFLAECHE_FLOAT_TOLERANZ_CSS_PX = 0.0001
 let browser: Browser
 let html: string
 
-/** Die Dezember-Fixture liegt hinter dem 25.12.2026. «Als Nächstes» gilt nur für eine noch bevorstehende Reise. */
+/** Die Dezember-Fixture liegt hinter dem 25.12.2026. «Noch zu erledigen» gilt nur für eine noch bevorstehende Reise. */
 function inZukunft<T>(reise: T): T {
   return JSON.parse(JSON.stringify(reise).replaceAll('2026-12-', '2027-12-')) as T
 }
@@ -44,7 +44,7 @@ function lueckeReise() {
   return reise
 }
 
-/** Mehr als vier Schritte, damit «Als Nächstes» den Aufklappknopf zeigt. */
+/** Mehr als vier Schritte, damit «Noch zu erledigen» den Aufklappknopf zeigt. */
 function tippflaecheReise() {
   const reise = inZukunft(aufenthaltFixture())
   for (const tag of reise.days) tag.items = []
@@ -93,7 +93,7 @@ async function oeffnen(reise: ReturnType<typeof aufenthaltFixture>, width: numbe
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(origin + ziel)
-  await page.getByRole('region', { name: 'Als Nächstes', exact: true }).waitFor()
+  await page.getByRole('region', { name: 'Noch zu erledigen', exact: true }).waitFor()
   await page.evaluate((n) => document.documentElement.style.setProperty('font-size', n + '%', 'important'), font)
   return { context, page, extern, writes, errors, api }
 }
@@ -105,8 +105,8 @@ test('H/J: Routekarte und Auditbericht unterscheiden Rückkehr, Speicher bleibt 
   assert.ok(fund?.aktion)
   const { context, page, extern, writes, errors, api } = await oeffnen(reise, 390, 900, 'light', 100)
   try {
-    const hinweise = page.getByRole('region', { name: 'Als Nächstes', exact: true })
-    await hinweise.getByRole('heading', { name: 'Als Nächstes' }).waitFor()
+    const hinweise = page.getByRole('region', { name: 'Noch zu erledigen', exact: true })
+    await hinweise.getByRole('heading', { name: 'Noch zu erledigen' }).waitFor()
     const bestand = await page.evaluate((k) => localStorage.getItem(k), key)
     const vor = api.length
     const routeKnopf = hinweise.locator('[data-reiseschritt]').filter({ hasText: 'Ort und Reisetag passen nicht zusammen' }).getByRole('button', { name: 'Eintrag ansehen' })
@@ -141,7 +141,7 @@ test('G/Sicht: mehr als drei Hinweise, Hell/Dunkel, 320/390/1280, 100/200 %, kei
   for (const width of [320, 390, 1280]) for (const height of width === 1280 ? [680, 960] : [900]) for (const theme of ['light', 'dark'] as const) for (const font of [100, 200]) {
     const { context, page, errors } = await oeffnen(reise, width, height, theme, font)
     try {
-      const hinweise = page.getByRole('region', { name: 'Als Nächstes', exact: true })
+      const hinweise = page.getByRole('region', { name: 'Noch zu erledigen', exact: true })
       await hinweise.waitFor()
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width}x${height} ${theme} ${font}%`)
       const weitere = hinweise.getByRole('button', { name: /weitere Schritte anzeigen|weiteren Schritt anzeigen/ })
@@ -189,7 +189,7 @@ test('Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimm
   const { context, page, extern, writes, errors, api } = await oeffnen(reise, 390, 900, 'light', 100)
   try {
     const hinweise = page.locator('[data-workspace-attention="integrated"]')
-    await hinweise.getByRole('heading', { name: 'Als Nächstes' }).waitFor()
+    await hinweise.getByRole('heading', { name: 'Noch zu erledigen' }).waitFor()
     const panel = page.getByRole('region', { name: 'Reise prüfen', exact: true })
     await panel.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
     for (const bereich of await panel.locator('[data-audit-bereich]').all()) {
@@ -205,7 +205,7 @@ test('Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimm
     const geoeffneterTag = async () => {
       await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
       assert.equal(new URL(page.url()).searchParams.get('tag'), 'day-5')
-      const aktiv = page.locator('[data-timeline-tag="day-5"][aria-current="date"]').first()
+      const aktiv = page.locator('[data-reise-tag="day-5"][aria-current="date"]:visible').first()
       await aktiv.waitFor()
       assert.match(await aktiv.innerText(), /13/)
       assert.match(await aktiv.getAttribute('aria-label') ?? '', /Tag 5/)
@@ -727,13 +727,13 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
       await fund.getByRole('button', { name: 'Eintrag ansehen' }).click()
       await page.waitForURL((url) => Boolean(url.searchParams.get('punkt') || url.searchParams.get('item')))
       await page.goBack()
-      await page.getByRole('region', { name: 'Als Nächstes', exact: true }).waitFor()
+      await page.getByRole('region', { name: 'Noch zu erledigen', exact: true }).waitFor()
       const routeProben = await rueckkehrBeobachten(page, '[data-reiseschritt] [data-schritt-rueckkehr]:focus')
       assert.ok((routeProben.at(-1)?.hinweise ?? 0) > 0)
 
       await auditTagOeffnen(page, false)
       await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
-      assert.match(await page.locator('[data-timeline-tag="day-5"][aria-current="date"]').first().innerText(), /13/)
+      assert.match(await page.locator('[data-reise-tag="day-5"][aria-current="date"]:visible').first().innerText(), /13/)
       await page.goBack()
       const auditProben = await rueckkehrBeobachten(page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
       assert.equal(auditProben.at(-1)?.text, 'Reisetag öffnen')
@@ -913,7 +913,7 @@ test('Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück', { t
     await abbruch.page.goBack()
     await abbruch.page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]').waitFor()
     assert.equal(await abbruch.page.locator('[data-rueckkehr-sicht-halten]').count(), 1)
-    await abbruch.page.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+    await abbruch.page.locator('[data-workspace-mode-nav]:visible').getByRole('button', { name: 'Reiseplan', exact: true }).click()
     await browserWiederherstellungAbwarten(abbruch.page)
     await rueckkorrekturBleibtAus(abbruch.page)
     assert.deepEqual(abbruch.errors, [])
@@ -967,7 +967,7 @@ async function oeffnenRueckkehr(reise: ReturnType<typeof aprilHarnessReise>, wid
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(origin + ziel)
-  await page.getByRole('region', { name: 'Als Nächstes', exact: true }).waitFor()
+  await page.getByRole('region', { name: 'Noch zu erledigen', exact: true }).waitFor()
   await page.evaluate((n) => document.documentElement.style.setProperty('font-size', n + '%', 'important'), font)
   return { context, page, errors }
 }

@@ -18,6 +18,8 @@ import { massstabBreite } from '@/lib/trips/massstab-breite'
 
 type Leaflet = typeof import('leaflet')
 type Atlas = { L: Leaflet; map: LeafletMap }
+const imFeinenRelief = ({ lat, lng }: KartenPosition) => lat >= -1 && lat <= 26 && lng >= 89 && lng <= 114
+
 type Anreise = { ort: string; position: KartenPosition | null; hinweis?: string }
 
 function geografienAnzeigen({ L, map }: Atlas, signal: AbortSignal) {
@@ -77,6 +79,7 @@ function geografienAnzeigen({ L, map }: Atlas, signal: AbortSignal) {
 export default function Etappenkarte({
   reise,
   auswahl,
+  tagesfarbe,
   verbindung,
   onAuswahl,
   setzen,
@@ -85,6 +88,8 @@ export default function Etappenkarte({
 }: {
   reise: Trip
   auswahl: string | null
+  /** Farbe des gewählten Tages für das Ziel dieses Tages. Ohne Tag bleiben alle Ziele neutral. */
+  tagesfarbe?: string
   verbindung?: KartenVerbindung | null
   onAuswahl: (id: string) => void
   setzen: boolean
@@ -267,6 +272,10 @@ export default function Etappenkarte({
           iconAnchor: [15, 15],
         }),
       }).addTo(layer)
+      if (aktiv && tagesfarbe && !strecke) {
+        const pin = marker.getElement()
+        if (pin) Object.assign(pin.style, { background: tagesfarbe, color: '#fff' })
+      }
       const text = document.createElement('span')
       text.textContent = s.name
       marker.bindTooltip(text, {
@@ -284,7 +293,8 @@ export default function Etappenkarte({
         map.fitBounds(L.latLngBounds(rahmen.map(koordinaten)), {
           paddingTopLeft: [40, 70],
           paddingBottomRight: [40, 65],
-          maxZoom: 6.5,
+          // Nur Südostasien liegt in feiner Auflösung vor. Anderswo würde das Relief beim Vergrössern unscharf.
+          maxZoom: rahmen.every((p) => imFeinenRelief(p)) ? 6.5 : 5.75,
           animate: false,
         })
     }
@@ -298,7 +308,7 @@ export default function Etappenkarte({
       layer.remove()
       fitRef.current = () => {}
     }
-  }, [atlas, stops, start, strecke, etappe, reise.origin, auswahl, kontext, mitAnreise])
+  }, [atlas, stops, start, strecke, etappe, reise.origin, auswahl, tagesfarbe, kontext, mitAnreise])
 
   let titel = etappe?.name ?? ''
   let detail = etappe && !etappe.position ? 'Dieses Ziel hat noch keine Position auf der Karte.' : ''

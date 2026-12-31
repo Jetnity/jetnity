@@ -7,6 +7,7 @@ import { betragLesbar } from '@/lib/trips/bezeichnungen'
 import { kalendertagNummer } from '@/lib/trips/datum-anzeige'
 import { reisehinweisText, type QuerMitternachtHinweis } from '@/lib/trips/n12-chronology-1/laeufe'
 import { eintraegeText } from '@/lib/trips/reiseplan'
+import { tagesfarbeStil } from '@/lib/trips/tagesfarbe'
 import type { gespeicherteKosten } from '@/lib/trips/trip-plan-integrated/day'
 import type { TagesTimelineGruppe } from '@/lib/trips/trip-timeline-core-1'
 import type { PlanTagNavigator } from '@/lib/trips/trip-plan-premium-experience-4'
@@ -43,11 +44,11 @@ export default function Tagesansicht({ tag, navigator, gruppen, ankuenfte, koste
   ].filter(Boolean).join(' · ')
 
   return (
-    <div id="plan-tag-kontext" data-plan-tag-kontext>
+    <div id="plan-tag-kontext" data-plan-tag-kontext className="et-tag" style={tagesfarbeStil(tag.dayIndex)}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-72 items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 data-plan-tag-datum className="text-title text-foreground [overflow-wrap:anywhere]">{titel}</h3>
+            <h3 data-plan-tag-datum className="et-tag-titel text-title text-foreground [overflow-wrap:anywhere]">{titel}</h3>
             {umfang ? <p data-plan-tag-zaehler className="mt-0.5 text-meta text-muted-foreground [overflow-wrap:anywhere]">{umfang}</p> : null}
           </div>
           {navigator && navigator.gesamt > 1 ? (

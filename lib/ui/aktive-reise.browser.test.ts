@@ -117,7 +117,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       assert.equal(await flaeche('.workspace-sidebar'), farbe)
     }
     const wechsel = async (name: string) => {
-      await nav.getByRole('button', { name, exact: true }).click()
+      const unten = nav.getByRole('button', { name, exact: true })
+      if (await unten.count()) await unten.click()
+      else {
+        await page.locator('header [aria-controls="workspace-navigation"]').click()
+        await page.getByRole('dialog', { name: 'Workspace-Navigation' }).getByRole('button', { name, exact: true }).click()
+      }
       await wieStartseite(grund)
     }
     let grund: string
@@ -138,7 +143,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       if (mobil) {
         await page.locator('header [aria-controls="workspace-navigation"]').click()
         await page.getByRole('dialog', { name: 'Workspace-Navigation' }).waitFor()
-        assert.equal(await page.locator('.workspace-trip-group').isVisible(), false)
+        // Das Menü führt auch zu Vorbereitung und Einreise, die unten nicht stehen.
+        for (const name of ['Übersicht', 'Vorbereitung', 'Einreise & Visum']) assert.equal(await page.locator('.workspace-trip-group').getByRole('button', { name, exact: true }).isVisible(), true)
+        assert.equal(await page.locator('[data-reise-tage="schiene"]').isVisible(), false, 'nur eine Tagesnavigation')
         assert.equal(await page.getByRole('navigation', { name: 'Mein Bereich' }).isVisible(), true)
         await layout(page, 'drawer')
         await page.keyboard.press('Escape')
@@ -148,14 +155,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await page.locator('.et-stage').first().waitFor()
       await layout(page, 'plan')
       assert.equal(await page.locator('.reise-titel').isVisible(), true)
-      if (mobil) await page.locator('.et-mobile-tabs').getByText('Karte').click()
+      if (mobil) await wechsel('Karte')
       await page.locator('.leaflet-container').first().waitFor()
       await layout(page, 'karte')
-      if (mobil) await page.locator('.et-mobile-tabs').getByText('Liste').click()
+      if (mobil) await wechsel('Reiseplan')
       else {
         const liste = await page.locator('.et-panel').boundingBox()
-        const karte = await page.locator('.et-map-wrap').boundingBox()
-        assert.ok(liste && karte && Math.abs(liste.y - karte.y) < 2 && liste.x + liste.width <= karte.x)
+        const karte = await page.locator('[data-reise-kartenfeld]').boundingBox()
+        assert.ok(liste && karte && liste.x + liste.width <= karte.x && Math.abs(karte.x + karte.width - viewport.width) < 1 && karte.y + karte.height >= viewport.height - 1)
       }
 
       await wechsel('Organisieren')

@@ -1,19 +1,22 @@
 'use client'
 
-import { useContext, useMemo, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ListTree, Map as Karte } from 'lucide-react'
 
 import PlanKartenplatz, { PlanKartenKontext } from '@/components/trips/reisekarte/PlanKartenplatz'
-import { tripMapStops } from '@/lib/maps/trip-map'
 import type { KartenPosition, KartenVerbindung } from '@/lib/maps/etappen-kartenauswahl'
 import type { PlanStrecke } from '@/lib/trips/reiseplan'
 import type { RouteZeile } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
 import type { Trip } from '@/types/trips'
 import Etappenkarte from './Etappenkarte'
+import { hatKartenorte, ReiseRahmenKontext } from './ReiseRahmen'
 
 /**
  * Links der Plan, rechts die Karte. Ohne eine einzige Kartenposition gibt es keine Karte,
  * und der Plan nimmt die ganze Breite.
+ *
+ * Im Arbeitsbereich gehört die Karte zum Rahmen der Reise (`ReiseRahmen`): Übersicht und
+ * Reiseplan teilen sie. Der Plan meldet ihr dann nur seine Auswahl.
  */
 export default function PlanRahmen({ reise, route, strecken, etappeId, tagId, verbindung, umschalten, setzen, onAbbrechen, onAuswahl, onEdge, onSuche, onPosition, children }: {
   reise: Trip
@@ -35,14 +38,33 @@ export default function PlanRahmen({ reise, route, strecken, etappeId, tagId, ve
 }) {
   const [gewaehlt, setGewaehlt] = useState<'liste' | 'karte'>('liste')
   const anbieterKarte = useContext(PlanKartenKontext) !== null
-  const hatOrte = useMemo(() => tripMapStops(reise).some((stop) => stop.position), [reise])
-  const karte = hatOrte || anbieterKarte || setzen
+  const hatOrte = useMemo(() => hatKartenorte(reise), [reise])
+  const rahmen = useContext(ReiseRahmenKontext)
+  const karte = !rahmen && (hatOrte || anbieterKarte || setzen)
   const zeigt = karte && (setzen || (umschalten && gewaehlt === 'karte')) ? 'karte' : 'liste'
   const auswaehlen = (id: string) => {
     setGewaehlt('liste')
     const lauf = route.find((zeile) => zeile.art === 'lauf' && zeile.stageId === id)
     onAuswahl(id, lauf?.art === 'lauf' ? lauf.tagIds[0] : undefined)
   }
+
+  const melden = rahmen?.melden
+  const aktionen = useRef({ onAuswahl: auswaehlen, onEdge, onSuche, onPosition, onAbbrechen })
+  useLayoutEffect(() => { aktionen.current = { onAuswahl: auswaehlen, onEdge, onSuche, onPosition, onAbbrechen } })
+  const von = verbindung?.vonId
+  const nach = verbindung?.nachId
+  useLayoutEffect(() => {
+    if (!melden) return
+    melden({
+      etappeId, tagId, setzen, verbindung: von && nach ? { vonId: von, nachId: nach } : undefined,
+      onAuswahl: (id) => aktionen.current.onAuswahl(id),
+      onEdge: (id, tag) => aktionen.current.onEdge?.(id, tag),
+      onSuche: (kategorie, id) => aktionen.current.onSuche?.(kategorie, id),
+      onPosition: (position) => aktionen.current.onPosition(position),
+      onAbbrechen: () => aktionen.current.onAbbrechen(),
+    })
+    return () => melden(null)
+  }, [melden, etappeId, tagId, setzen, von, nach])
 
   return (
     <div className="et-atlas" data-trip-atlas data-workspace-plan-layout="premium-b">

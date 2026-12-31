@@ -75,6 +75,7 @@ export default function TripWorkspaceKopf({
   workspace = false,
   uebersichtAktiv = false,
   ansicht = 'uebersicht',
+  onAnsicht,
 }: {
   reise: Trip
   quelle: TripSource
@@ -86,6 +87,8 @@ export default function TripWorkspaceKopf({
   workspace?: boolean
   uebersichtAktiv?: boolean
   ansicht?: WorkspaceAnsicht
+  /** Wege zu «Vorbereitung» und «Einreise & Visum» im Menü der Titelkarte. */
+  onAnsicht?: (ansicht: WorkspaceAnsicht) => void
 }) {
   const gast = quelle === 'guest'
   const dichte = useKopfDichte()
@@ -109,6 +112,7 @@ export default function TripWorkspaceKopf({
         aktion={aktion}
         kopfzeile={kopfzeile}
         reiseoptionen={reiseoptionen}
+        onAnsicht={onAnsicht}
       />
     )
   }

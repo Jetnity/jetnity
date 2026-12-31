@@ -49,7 +49,7 @@ test('RP-01: In deiner Reise gruppiert Bestand und unterscheidet geplant von geb
   ])
   const before = structuredClone(reise)
   const html = renderToStaticMarkup(createElement(InDeinerReise, { reise, ohneTag: reise.ohneTag, onItem: () => {} }))
-  assert.match(html, /In deiner Reise/)
+  assert.match(html, /Reservierungen/)
   assert.match(html, /aria-expanded="false"/)
   assert.match(html, /id="[^"]+-inhalt" hidden/)
   assert.doesNotMatch(readFileSync('components/trips/reiseplan/InDeinerReise.tsx', 'utf8'), /hidden=\{!offen\}[^>]*\bgrid\b/)

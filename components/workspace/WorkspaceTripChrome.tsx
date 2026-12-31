@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { LayoutDashboard, Route, BriefcaseBusiness, ClipboardCheck, BookUser } from 'lucide-react'
+import { LayoutDashboard, Route, BriefcaseBusiness, ClipboardCheck, BookUser, Map as MapIcon, StickyNote, Wallet } from 'lucide-react'
+import Reisetage from '@/components/trips/reiseplan/Reisetage'
 import TripWorkspaceModeNavigation from '@/components/trips/TripWorkspaceModeNavigation'
 import { WORKSPACE_ANSICHTEN, WORKSPACE_ANSICHT_LABEL, type WorkspaceAnsicht } from '@/lib/trips/workspace-mode'
+import type { Trip } from '@/types/trips'
 import { useWorkspaceShell } from './WorkspaceContext'
 
 const ICONS = { uebersicht: LayoutDashboard, plan: Route, organisieren: BriefcaseBusiness, vorbereitung: ClipboardCheck, einreise: BookUser }
@@ -15,11 +17,22 @@ export function WorkspacePortal({ children }: { children: ReactNode }) {
   return target ? createPortal(children, target) : children
 }
 
-export default function WorkspaceTripChrome(props: {
+/**
+ * Navigation einer geöffneten Reise. Ab 64 rem die Seitenleiste mit den Reisetagen, darunter die
+ * untere Leiste: einspaltig Plan, Karte und «Organisieren», neben der Karte alle fünf Ansichten.
+ */
+export default function WorkspaceTripChrome({ ansicht, kompakt, detailOffen, onWechsel, reise, tagId, onTag, onBereich, karte, breit }: {
   ansicht: WorkspaceAnsicht
   kompakt: boolean
   detailOffen: boolean
   onWechsel: (ansicht: WorkspaceAnsicht, tastatur: boolean) => void
+  reise: Trip
+  tagId: string | null
+  onTag: (tagId: string, tastatur: boolean) => void
+  onBereich: (bereich: 'budget' | 'notizen') => void
+  /** `null`, wenn die Karte schon daneben steht oder es keine gibt. */
+  karte: { offen: boolean; onOeffnen: () => void } | null
+  breit: boolean
 }) {
   const shell = useWorkspaceShell()
   const bottomRef = useRef<HTMLElement>(null)
@@ -71,26 +84,51 @@ export default function WorkspaceTripChrome(props: {
     }
   }, [shell?.mobile])
 
-  if (!shell) return <TripWorkspaceModeNavigation {...props} />
-  const buttons = (rail: boolean) => WORKSPACE_ANSICHTEN.map((view) => {
-    const Icon = ICONS[view]
-    const label = WORKSPACE_ANSICHT_LABEL[view]
-    const button = <button type="button" className="workspace-nav-link" aria-label={label}
-      aria-current={props.ansicht === view ? 'page' : undefined}
-      onClick={(e) => {
-        props.onWechsel(view, e.detail === 0)
-        if (props.ansicht === view && !props.detailOffen) shell.closeNavigation()
-        else shell.finishNavigation()
-      }}>
-      <Icon aria-hidden="true" /><span className={rail ? 'workspace-nav-label' : undefined}>{!rail && (!flow || raster === 'fuenf') && view === 'einreise' ? 'Einreise' : label}</span>
-    </button>
-    return <div key={view}>{button}</div>
-  })
+  if (!shell) return <TripWorkspaceModeNavigation ansicht={ansicht} kompakt={kompakt} detailOffen={detailOffen} onWechsel={onWechsel} />
+  const gewaehlt = (nochmal: boolean) => nochmal ? shell.closeNavigation() : shell.finishNavigation()
+  const punkt = ({ schluessel, Icon, label, name = label, aktuell, onClick }: {
+    schluessel: string
+    Icon: ComponentType<{ 'aria-hidden': 'true' }>
+    /** Sichtbarer Text. Der volle Name (`name`) enthält ihn immer. */
+    label: string
+    name?: string
+    aktuell?: 'page' | 'true'
+    onClick: (tastatur: boolean) => void
+  }, rail: boolean) => (
+    <div key={schluessel}>
+      <button type="button" className="workspace-nav-link" aria-label={name} aria-current={aktuell} onClick={(e) => onClick(e.detail === 0)}>
+        <Icon aria-hidden="true" /><span className={rail ? 'workspace-nav-label' : undefined}>{label}</span>
+      </button>
+    </div>
+  )
+  // Mit drei Einträgen gehört die Übersicht zum Bereich «Plan». So zeigt die Leiste immer, wo man ist.
+  const imBereich = (view: WorkspaceAnsicht, rail: boolean) => !rail && !breit && Boolean(karte) && view === 'plan' && ansicht === 'uebersicht'
+  const weg = (view: WorkspaceAnsicht, rail: boolean, kurz?: string) => punkt({
+    schluessel: view, Icon: ICONS[view], label: kurz ?? WORKSPACE_ANSICHT_LABEL[view], name: WORKSPACE_ANSICHT_LABEL[view],
+    aktuell: karte?.offen ? undefined : ansicht === view ? 'page' : imBereich(view, rail) ? 'true' : undefined,
+    onClick: (tastatur) => { onWechsel(view, tastatur); gewaehlt(ansicht === view && !detailOffen) },
+  }, rail)
+  const karteWeg = (rail: boolean) => karte ? punkt({
+    schluessel: 'karte', Icon: MapIcon, label: 'Karte', aktuell: karte.offen ? 'true' : undefined,
+    onClick: () => { karte.onOeffnen(); shell.finishNavigation() },
+  }, rail) : null
+  const bereich = (ziel: 'budget' | 'notizen', label: string, Icon: typeof MapIcon) => punkt({
+    schluessel: ziel, Icon, label, onClick: () => { onBereich(ziel); shell.finishNavigation() },
+  }, true)
+  const einreise = !flow || raster === 'fuenf' ? 'Einreise' : undefined
+
   return <>
-    {shell.navigation && createPortal(<nav aria-label="Reiseplanung" data-workspace-mode-nav="sidebar">{buttons(true)}</nav>, shell.navigation)}
-    {shell.mobile && createPortal(<>
-      <nav ref={bottomRef} aria-label="Reisebereiche" className="workspace-bottom-nav"
-        data-flow={flow} data-flow-raster={raster ?? undefined} data-shell-nav={flow ? 'flow' : 'bottom'} data-workspace-mode-nav="mobile">{buttons(false)}</nav>
-    </>, shell.mobile)}
+    {shell.navigation && createPortal(<nav aria-label="Reiseplanung" data-workspace-mode-nav="sidebar">
+      {weg('uebersicht', true)}{weg('plan', true)}{karteWeg(true)}{weg('organisieren', true)}
+      <Reisetage reise={reise} form="schiene" gewaehlt={tagId} onTag={(id, tastatur) => { onTag(id, tastatur); shell.finishNavigation() }} />
+      {bereich('budget', 'Budget', Wallet)}{bereich('notizen', 'Notizen', StickyNote)}{weg('vorbereitung', true)}{weg('einreise', true, 'Einreise')}
+    </nav>, shell.navigation)}
+    {shell.mobile && createPortal(
+      <nav ref={bottomRef} aria-label="Reisebereiche" className="workspace-bottom-nav" data-eintraege={breit ? 5 : 3}
+        data-flow={flow} data-flow-raster={raster ?? undefined} data-shell-nav={flow ? 'flow' : 'bottom'} data-workspace-mode-nav="mobile">
+        {breit
+          ? WORKSPACE_ANSICHTEN.map((view) => weg(view, false, view === 'einreise' ? einreise : undefined))
+          : <>{karte ? null : weg('uebersicht', false)}{weg('plan', false, 'Plan')}{karteWeg(false)}{weg('organisieren', false)}</>}
+      </nav>, shell.mobile)}
   </>
 }

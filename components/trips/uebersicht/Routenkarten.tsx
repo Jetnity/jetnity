@@ -19,19 +19,9 @@ function aufenthaltText(halt: Halt): string {
   return [zeitraum, naechteText(etappe)].filter(Boolean).join(' · ')
 }
 
-/** Ohne Lücke in der letzten Reihe: feste Spalten bis vier und bei sechs Halten, sonst eine Reihe zum Wischen. */
-function rasterKlasse(anzahl: number): string {
-  if (anzahl === 1) return 'grid'
-  if (anzahl === 2) return 'grid gap-3 sm:grid-cols-2 sm:gap-4'
-  if (anzahl === 3) return 'grid gap-3 lg:grid-cols-3 sm:gap-4'
-  if (anzahl === 4) return 'grid gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-4'
-  if (anzahl === 6) return 'grid gap-3 lg:grid-cols-3 sm:gap-4'
-  return 'grid gap-3 sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto sm:overscroll-x-contain sm:pb-2 sm:[&>li]:w-64 sm:[&>li]:shrink-0 sm:[&>li]:snap-start'
-}
-
 /**
  * «Deine Route»: wo du wann bist. Nur, was feststeht. Offene Strecken und Nächte
- * stehen unter «Als Nächstes» und werden hier nicht wiederholt.
+ * stehen unter «Noch zu erledigen» und werden hier nicht wiederholt.
  */
 export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
   reise: Trip
@@ -52,7 +42,7 @@ export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
     <section aria-labelledby="deine-route-titel" data-routenkarten="" className="min-w-0">
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <h2 id="deine-route-titel" className="text-title text-foreground">Deine Route</h2>
+          <h3 id="deine-route-titel" className="text-title text-foreground">Deine Route</h3>
           {umfang ? <p className="mt-1 text-body text-muted-foreground">{umfang}</p> : null}
         </div>
         <button type="button" onClick={() => onRoute()} className="-mx-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-foreground hover:bg-muted">
@@ -63,7 +53,7 @@ export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
       {halte.length === 0 ? (
         <p className="mt-4 rounded-card border border-dashed border-input p-6 text-body text-muted-foreground">Noch kein Ziel. Im Reiseplan fügst du deinen ersten Stopp hinzu.</p>
       ) : (
-        <ol className={cn('mt-4 min-w-0', rasterKlasse(halte.length))} tabIndex={halte.length > 6 || halte.length === 5 ? 0 : undefined}>
+        <ol className="reise-karten mt-4 grid min-w-0 gap-2">
           {halte.map((halt, index) => (
             <Haltkarte key={halt.schluessel} halt={halt} nummer={index + 1} ungeplant={ungeplant} onOeffnen={() => onRoute(halt.tage[0]?.id)} />
           ))}
