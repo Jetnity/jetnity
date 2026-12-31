@@ -96,7 +96,7 @@ export default function Stay22Ergebnisse({ suche, ort, schliessen }: { suche: St
         {phase === 'laedt' ? <p>Stay22 wird geöffnet …</p> : null}
         {phase === 'langsam' ? <p>Die Anzeige braucht länger. Du kannst sie erneut laden.</p> : null}
         {phase === 'fehler' ? <p>Die Hotelanzeige konnte nicht geöffnet werden. Bitte versuche es erneut.</p> : null}
-        {phase === 'datenschutz' ? <p>Deine Datenschutzeinstellungen verhindern das Laden von Stay22.</p> : null}
+        {phase === 'datenschutz' ? <p>Die externe Karte von Stay22 ist derzeit nicht verfügbar.</p> : null}
       </div>
       <div hidden={blockiert} className="stay22-hostrahmen">
         {phase === 'laedt' ? <Ladeflaeche className="absolute inset-0 z-[1]" /> : null}

@@ -1,9 +1,10 @@
 // Source-owned production policy table. DiscoverCars stays null. The 12Go row is
-// the selected record behind the false release. Known origin and artifact
+// the selected record behind the closed vendor gate. Known origin and artifact
 // literals are not a second policy.
 
 import type { WidgetConsentProviderId } from '@/lib/privacy/widget-consent/vertrag'
 
+import { DIENSTE } from './dienste'
 import { CMP_OPTIONAL_CATEGORIES } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 export const CMP_PARENT_ORIGIN = 'https://jetnity.com'
@@ -42,9 +43,9 @@ export type ProductionPolicyRecord = {
   readonly sandbox: string
 }
 
-const TWELVEGO_REQUIRED = Object.freeze(['ANALYTICS_STORAGE'])
+const TWELVEGO_REQUIRED = DIENSTE.twelveGoWidget
 
-/** Selected 12Go record. DiscoverCars stays null. The release constant stays false. */
+/** Selected 12Go record. DiscoverCars stays null. The vendor gate stays closed. */
 const TWELVEGO_PRODUCTION_POLICY: ProductionPolicyRecord = Object.freeze({
   providerId: 'twelvego',
   policyId: 'twelvego-general-chf-20261031-r1',

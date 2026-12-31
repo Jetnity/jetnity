@@ -89,7 +89,7 @@ export default function TripWorkspaceKopf({
   const gast = quelle === 'guest'
   const dichte = useKopfDichte()
 
-  if (workspace && ansicht !== 'uebersicht' && ansicht !== 'plan') {
+  if (workspace && ansicht !== 'uebersicht' && ansicht !== 'plan' && ansicht !== 'organisieren') {
     return <CompactTripBar reise={reise} ansicht={ansicht} gast={gast} aktion={aktion} kopfzeile={kopfzeile} />
   }
 

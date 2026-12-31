@@ -55,7 +55,7 @@ export const ANBIETER_RAHMEN = 'http://localhost:3999'
 
 /** `mitAnbieter`: Flugvergleich mit Anbieterrahmen (Production-Pfad); sonst die Flugsuche ohne Anbieter.
  * `flugReleaseTest`: nur isolierte Test-Builds dürfen die Flug-Release-Freigabe simulieren. */
-export async function bundeln(mitAnbieter: boolean, entry = HARNESS, zuerst: esbuild.Plugin[] = [], flugReleaseTest = false) {
+export async function bundeln(mitAnbieter: boolean, entry = HARNESS, zuerst: esbuild.Plugin[] = [], flugReleaseTest?: boolean) {
   const wurzel = process.cwd()
   const gebaut = await esbuild.build({
     absWorkingDir: wurzel,
@@ -73,11 +73,11 @@ export async function bundeln(mitAnbieter: boolean, entry = HARNESS, zuerst: esb
     plugins: [
       ...zuerst,
       atlasServerActions,
-      ...(flugReleaseTest ? [{
+      ...(flugReleaseTest !== undefined ? [{
         name: 'flug-inline-p2-release-test',
         setup(build: esbuild.PluginBuild) {
           build.onLoad({ filter: /[\\/]lib[\\/]providers[\\/]travelpayouts[\\/]freigabe\.ts$/ }, () => ({
-            contents: 'export const FLUG_INLINE_P2_RELEASE_AUTHORIZED = true\n',
+            contents: `export const FLUG_INLINE_P2_RELEASE_AUTHORIZED = ${flugReleaseTest}\n`,
             loader: 'ts' as const,
           }))
         },

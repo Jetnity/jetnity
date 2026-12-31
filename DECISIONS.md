@@ -1,5 +1,7 @@
 # Jetnity – Entscheidungsprotokoll
 
+> 30.12.2026 · Der [Flug-Widget-Host](widgets/travelpayouts/README.md) behält für die Umstellung den originbasierten Rahmenvertrag beider App-Versionen. Eine direkt geöffnete Widget-URL darf keine Anbieteranfrage auslösen. Die explizite Einwilligung prüft die koordinierte App vor dem Einbetten.
+
 > 18.11.2026: Flugziele entdecken uses official provider cards without extracting prices. Airport selection changes only the transient destination, preserving dates/passengers; country names find airports, not country-wide live fares. [Decision and evidence](docs/FLIGHT_DISCOVERY_2026-11-18.md).
 
 Alle wichtigen technischen und produktnahen Entscheidungen. Neueste Einträge unten anfügen. Format je Entscheidung: Datum, Entscheidung, Kontext, Alternativen, Begründung, Konsequenzen ([AGENTS.md](AGENTS.md) Regel 6).
@@ -7261,3 +7263,21 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Umsetzung** Die Oberfläche verwendet gemeinsame Auswahlleisten. Eine Landangabe in der Flugsuche führt zu wählbaren Flughäfen. Der Belegungsvorschlag für die Unterkunft lässt sich ändern und zurücksetzen. Die Personenzahl allein ist kein Altersnachweis. Ein zusätzliches Zielland oder ein entfernter Pass gilt nur für den eingebetteten Prüfer. Die Auskunft startet weiterhin erst auf ausdrückliche Aktion. Für die Länderwahl steht das vorhandene Radix-Menü mit einer durchsuchbaren Liste bereit. Das separate Radix-Paket für Collapsible ist im Projekt nicht installiert. Die Hinweise nutzen deshalb das native Element `details` mit `summary`.
 
 **Folgen** Die Darstellung von Daten und Beträgen ändert keine gespeicherten Werte. Buchungen benötigen die Bestätigung des Anbieters. Hinweise zur Provision, zur behördlichen Verbindlichkeit und der EDA-Verweis bleiben erhalten. Die Änderung erteilt keine Anbieter-, CMP- oder Produktionsfreigabe.
+
+## ADR-0283 – Eine Einwilligungsquelle für optionale Reiseanbieter (30.12.2026)
+
+**Entscheidung** Der PO beendet die Vermittlung über Booking.com und CJ. In Jetnity entfallen die aktiven Verweise und das zweite Flugformular. Gespeicherte Nutzerdaten bleiben bestehen. PrivacyBee verwaltet die optionale Einwilligung.
+
+**Kontext und Alternativen** Eigene Zustimmungsfelder für einzelne Funktionen könnten nach einem Widerruf veraltete Freigaben anzeigen. Eine pauschale Anbieterfreigabe würde die fachlichen Voraussetzungen und die technischen Sperren vermischen.
+
+**Folgen** Die [Anbieter-Matrix](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) trennt die ausdrückliche Einwilligung von den technischen Freigaben. Eine Änderung der Einwilligung startet keine Flugsuche. Für Karte und Wetter ist das automatische Laden im geöffneten Bereich vorbereitet, bis zum Nachweis der jeweiligen Bannerentscheidung aber gesperrt. Frühere Merklisteneinträge behalten ihre Angaben ohne stillgelegte Vermittlungslinks.
+
+**Nachtrag 30.12.2026, 19:30 CET** Work R3 bestätigt, dass die optionale Auswahl für Karte und Wetter im bestehenden Konto fehlt. Der Verzeichniseintrag und die mit Werbung gekoppelte Personalisierung bleiben ohne Wirkung auf beide Funktionen. Eine gemeinsame optionale Wahl erfordert eine verständliche Erklärung der passenden Zwecke und eine von Werbung unabhängige Entscheidung. Die Freigabe des koordinierten Live-Tests bleibt offen.
+
+**Verbindliche PO-Ausnahme 30.12.2026, 19:36 CET** Die zwei Funktionen Google-Reisekarte und Reisewetter dürfen vorläufig unabhängig vom Banner mit einem eigenen Klick und lokaler Widerrufsmöglichkeit genutzt werden. Die Zustimmung bleibt auf die jeweilige Ansicht beschränkt. Alle übrigen optionalen Dienste bleiben bei PrivacyBee und ihren technischen Sperren. Eine Freigabe per Werbeeinwilligung oder notwendiger Kategorie ist ausgeschlossen. Sobald die geeignete unabhängige Auswahl in PrivacyBee belegt ist, wird auf die gemeinsame Oberfläche umgestellt. Die Live-Abnahme erfolgt erst nach einem getrennt freigegebenen Deployment.
+
+## ADR-0284 – Aktive Reise und Einwilligung nach der Live-Abnahme (31.12.2026)
+
+Der PO hat am 31.12. um 01:45 CET entschieden, dass nur «Organisieren» wieder das frühere Layout erhält. Übersicht, Reiseplan, Vorbereitung, Einreise und mobiles Menü behalten den Stand aus #1430. Die späteren Fach- und Schutzverträge aus #1432 und #1435 bleiben wirksam. Das betrifft auch die Fokusübergabe bei der Länderauswahl, die mobile Flughafenwahl und die vollständigen Anbieterhinweise.
+
+Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-Anfragen. Bis zum Endnachweis bieten wir im Vergleich nur Economy und Business an. Eine geänderte Bannerwahl entwertet offene fremde Dokumente. Eine neue Suche erfordert eine aktuelle, ausdrückliche PrivacyBee-Wahl und eine neue Nutzeraktion. Für Karte und Wetter gilt die Ausnahme aus ADR-0283. Die [Einzelheiten](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) halten die externe Kartensperre und die Auslieferungsreihenfolge fest.

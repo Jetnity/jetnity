@@ -148,7 +148,7 @@ function rahmenStand(t: { after: (fn: () => void) => void }) {
   installTestBanner(t)
   const phases: FlugRahmenPhase[] = []
   const host = { replaceChildren: (frame: Frame) => { current = frame } } as unknown as HTMLElement
-  const stop = flugRahmen(host, `${origin}/`, phase => phases.push(phase))
+  const stop = flugRahmen(host, `${origin}/?flightSearch=ZRH1511BKK2`, phase => phases.push(phase))
   const frame = current as Frame | null
   assert.ok(frame, 'Ergebnisrahmen fehlt')
   const senden = (data: unknown, patch: { origin?: string; source?: Window | null } = {}) => {

@@ -32,10 +32,10 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich] = await Promise.all([
+  const [css, ohneRahmen, vergleich] = await Promise.all([
     projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
   ])
-  server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking))
+  server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : ohneRahmen))
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
 }, { timeout: 120_000 })
 after(async () => {
@@ -272,19 +272,19 @@ async function hinweisPruefen(page: Page, key: Kategorie, kontext: string) {
     return { border: s.borderTopWidth, bg: s.backgroundColor, vorher: el.previousElementSibling?.tagName ?? '' }
   })
   assert.equal(stil.border, '0px', `${kontext}: kein Rahmen`)
-  assert.equal(stil.vorher, 'DIV', `${kontext}: Hinweis steht unter der Suchkarte`)
+  assert.equal(stil.vorher, 'H2', `${kontext}: Hinweis steht bei der Suchüberschrift`)
   const lage = await suche.evaluate(root => {
     const hinweisEl = root.querySelector('[data-externe-angebote]')
     const titel = root.querySelector('h2')
     const karteEl = root.querySelector('.org-karte')
-    if (!hinweisEl || !titel || !karteEl) return { unterKarte: false, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    if (!hinweisEl || !titel || !karteEl) return { beiTitel: false, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
     return {
-      unterKarte: karteEl.getBoundingClientRect().top >= titel.getBoundingClientRect().bottom - 1
-        && hinweisEl.getBoundingClientRect().top >= karteEl.getBoundingClientRect().bottom - 1,
+      beiTitel: hinweisEl.getBoundingClientRect().top >= titel.getBoundingClientRect().bottom - 1
+        && hinweisEl.getBoundingClientRect().bottom <= karteEl.getBoundingClientRect().top + 1,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }
   })
-  assert.equal(lage.unterKarte, true, `${kontext}: Hinweis unter der Suchkarte`)
+  assert.equal(lage.beiTitel, true, `${kontext}: Hinweis bei der Suchüberschrift`)
   assert.ok(lage.overflow <= 0, `${kontext}: horizontaler Überlauf ${lage.overflow}px`)
 }
 
@@ -346,7 +346,7 @@ async function ergebnisSichtbar(page: Page, kontext: string) {
 
 describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () => {
   for (const name of MOTOREN) {
-    test(`${name}: fünf Reiter zeigen denselben kompakten Hinweis unter der Suche, ohne Anbieterabruf`, async () => {
+    test(`${name}: fünf Reiter zeigen denselben kompakten Hinweis vor der Suche, ohne Anbieterabruf`, async () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { rahmen: true })
       try {
         for (const [key] of REITER) {
@@ -375,7 +375,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         const erste = await suche.locator('iframe.flug-frame').getAttribute('src')
         assert.ok(erste && erste.startsWith(ANBIETER_RAHMEN), String(erste))
         assert.equal(await page.evaluate(() => {
-          const wrap = document.querySelector('[data-flug-ergebnisse]')?.closest('[tabindex="-1"]')
+          const wrap = document.querySelector('[data-organisieren-suche="fluege"] [tabindex="-1"]')
           return Boolean(wrap && (wrap === document.activeElement || wrap.contains(document.activeElement)))
         }), true, 'Fokus liegt im Ergebnisbereich')
 
@@ -394,7 +394,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         assert.notEqual(zweite, erste, 'Aktualisieren lädt die geänderte Suche')
         assert.equal(await suche.locator('iframe.flug-frame').count(), 1)
         assert.equal(await page.evaluate(() => {
-          const wrap = document.querySelector('[data-flug-ergebnisse]')?.closest('[tabindex="-1"]')
+          const wrap = document.querySelector('[data-organisieren-suche="fluege"] [tabindex="-1"]')
           return Boolean(wrap && (wrap === document.activeElement || wrap.contains(document.activeElement)))
         }), true, 'Fokus nach Aktualisieren')
 
@@ -413,7 +413,21 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       const fehlerfall = await oeffnen(name, { rahmen: true, modus: 'fehler' })
       try {
         const suche = suchbereich(fehlerfall.page, 'fluege')
-        await ladenAusloesen(fehlerfall.page, () => suche.locator('button.org-go').click())
+        // The failure fixture removes the frame again after 40 ms. Observe
+        // the actual child navigation before clicking, even if React has
+        // already removed both the loader and frame when click() resolves.
+        await Promise.all([
+          fehlerfall.page.waitForEvent('framenavigated', {
+            timeout: 30_000,
+            predicate: frame => {
+              if (frame.parentFrame() !== fehlerfall.page.mainFrame()) return false
+              const url = new URL(frame.url())
+              return url.origin === ANBIETER_RAHMEN && !!url.searchParams.get('flightSearch')
+            },
+          }),
+          suche.locator('button.org-go').click(),
+        ])
+        assert.equal(fehlerfall.abgefangen.length, 1)
         await suche.getByRole('status').filter({ hasText: 'konnte nicht geöffnet werden' }).waitFor()
         assert.equal(await suche.locator('iframe.flug-frame').count(), 0, 'Fehler entfernt den Rahmen')
         fehlerfall.steuerung.modus = 'bereit'
@@ -435,20 +449,20 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       } finally { await langsam.context.close() }
     })
 
-    test(`${name}: Premium Economy und First Class im geladenen Ergebnis`, async () => {
+    test(`${name}: Nur Economy und Business im geladenen Ergebnis`, async () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { rahmen: true, breite: 1280, hoehe: 800 })
       try {
         const suche = suchbereich(page, 'fluege'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
-        for (const [klasse, code] of [['Premium Economy', 'w'], ['First Class', 'f']] as const) {
+        for (const [klasse, code] of [['Economy', ''], ['Business', 'c']] as const) {
           await ausloeser.click()
           await fenster.waitFor()
           await fenster.getByRole('button', { name: klasse, exact: true }).click()
           await fenster.getByRole('button', { name: 'Übernehmen', exact: true }).click()
-          assert.equal(await page.locator('iframe.flug-frame').count(), klasse === 'Premium Economy' ? 0 : 1)
+          assert.equal(await page.locator('iframe.flug-frame').count(), klasse === 'Economy' ? 0 : 1)
           await ladenAusloesen(page, () => suche.locator('button.org-go').click())
           await bereitWarten(page, klasse)
           const src = await suche.locator('iframe.flug-frame').getAttribute('src')
-          assert.match(new URL(src!).searchParams.get('flightSearch')!, new RegExp(code + '\\d+$'))
+          assert.match(new URL(src!).searchParams.get('flightSearch')!, new RegExp('[A-Z0-9]' + code + '\\d+$'))
           assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), new RegExp(klasse))
           await angebotBedienen(page, klasse)
           await ergebnissePruefen(page, `${name}-${klasse}-geladen`)
@@ -458,16 +472,17 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       } finally { await context.close() }
     })
 
-    test(`${name}: Booking-Fallback ohne Anbieterrahmen, Datenschutzsperre und Widerruf`, async () => {
-      const booking = await oeffnen(name, { rahmen: false })
+    test(`${name}: Native Eingabe ohne Anbieterrahmen, Datenschutzsperre und Widerruf`, async () => {
+      const ohneRahmen = await oeffnen(name, { rahmen: false })
       try {
-        const suche = suchbereich(booking.page, 'fluege')
-        await hinweisPruefen(booking.page, 'fluege', `${name}-booking`)
-        assert.equal(await suche.getByRole('button', { name: 'Auf Booking.com suchen, neuer Tab' }).isVisible(), true)
-        assert.equal(await booking.page.locator('iframe.flug-frame').count(), 0)
-        assert.deepEqual(booking.abgefangen.map(String), [])
-        assert.deepEqual(booking.fehler, [])
-      } finally { await booking.context.close() }
+        const suche = suchbereich(ohneRahmen.page, 'fluege')
+        await hinweisPruefen(ohneRahmen.page, 'fluege', `${name}-ohneRahmen`)
+        assert.equal(await suche.getByRole('button', { name: 'Suchen', exact: true }).isVisible(), true)
+        assert.equal(await suche.locator('form[action], input[name="url"], a[target="_blank"][rel~="sponsored"]').count(), 0)
+        assert.equal(await ohneRahmen.page.locator('iframe.flug-frame').count(), 0)
+        assert.deepEqual(ohneRahmen.abgefangen.map(String), [])
+        assert.deepEqual(ohneRahmen.fehler, [])
+      } finally { await ohneRahmen.context.close() }
 
       const gesperrt = await oeffnen(name, { rahmen: true, cmp: 'deny' })
       try {
@@ -530,7 +545,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
             assert.deepEqual(fehler, [])
           } finally { await context.close() }
         }
-        for (const [klasse, breite, thema] of [['Premium Economy', 1440, 'light'], ['First Class', 390, 'dark']] as const) {
+        for (const [klasse, breite, thema] of [['Business', 1440, 'light'], ['Business', 390, 'dark']] as const) {
           const { context, page, fehler } = await oeffnen(name, { rahmen: true, breite, hoehe: breite === 390 ? 844 : 900, thema })
           try {
             const suche = suchbereich(page, 'fluege')

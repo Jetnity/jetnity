@@ -61,11 +61,17 @@ describe('cmp bruecke und bootstrap', () => {
   test('Produktions-Bootstrap verweigert zuerst und ruft keine Schreib-API', () => {
     const text = productionBootstrapSource(undefined)
     assert.equal(text.includes('root.booted'), true)
-    assert.equal(text.includes('false!==true'), true)
+    assert.match(text, /root\.phase="denied"/)
+    assert.equal(text.includes('true!==true'), true)
+    assert.match(productionBootstrapSource('aus'), /if\(true===true\)return/)
     assert.equal(text.indexOf('addEventListener') < text.indexOf('createElement'), true)
     assert.equal(text.includes('acceptAll'), false)
     assert.equal(text.includes('setAllConsents'), false)
-    assert.equal(text.includes('localStorage'), false)
+    assert.match(text, /key="jetnity:cmp:revision:1"/)
+    assert.deepEqual(text.match(/localStorage\.setItem\(.*$/gm), [
+      'localStorage.setItem(key,"1");', 'localStorage.setItem(key,String(next));',
+    ])
+    assert.doesNotMatch(text, /sessionStorage|localStorage\[/)
     assert.equal(text.includes('document.cookie'), false)
     assert.equal(text.includes(CMP_BANNER_SRC), true)
     assert.equal(text.includes(CMP_WEBSITE_ID), true)
