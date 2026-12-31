@@ -262,7 +262,10 @@ function Editor({ reise, tagId, zugriff, onBestaetigt, plan }: Props & { plan: T
               <Check size={18} aria-hidden="true" /> Übernehmen
             </button>
           </>
-        ) : ruecknahme && <button type="button" disabled={wartet} onClick={() => ausfuehren(ruecknahme)}>
+        ) : ruecknahme && <button type="button" disabled={wartet} onClick={event => {
+          // Nach schnellem Readback trifft der zweite Klick auf „Übernehmen“ schon diesen Knopf.
+          if (event.detail <= 1) void ausfuehren(ruecknahme)
+        }}>
           <Undo2 size={17} aria-hidden="true" /> Rückgängig
         </button>}
       </footer>
