@@ -7304,3 +7304,24 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 **Alternativen** Den gemeinsamen Reisekopf für alle Ansichten umbauen (verändert «Organisieren»); den Code des Prototyps übernehmen (Beispieldaten, eigene Farben); das Foto im Kopf behalten (verdeckt die Route und braucht eine Bildabfrage). Verworfen.
 
 **Folgen** `ReiseTitelflaeche` zeigt Übersicht und Reiseplan, `Reisekopf` nur noch «Organisieren». Alle neuen Regeln stehen in `components/workspace/reise-stil.css` unter `data-reise-stil`; ein Test hält diese Grenze fest. Der Kopf der beiden Ansichten fragt kein Foto mehr ab. Adressen, Speicherwege und Bearbeitung sind unverändert, ebenso Datenbank, Anmeldung und Anbieter. RP-06 und RP-07 bleiben gesperrt.
+
+## ADR-0286 – Tagesfarben, Karte neben dem Plan, drei Bereiche auf dem Handy und aufklappbare Abschnitte (31.12.2026)
+
+**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-02, Schritte 2 bis 5, START-GO vom 31.12.2026.
+
+**Entscheidung** Diese ADR gibt die Punkte frei, die ADR-0285 als «spätere Freigabe nötig» führt (E2, E4, E5, E6), soweit unten beschrieben. Alles Übrige aus ADR-0285 gilt weiter.
+
+| Punkt | Inhalt |
+|---|---|
+| E2 | Übersicht und Reiseplan teilen Titelfläche, Tagesleiste und Karte. Beide behalten ihre Adresse und ihren Inhalt; `?ansicht=uebersicht`, `?ansicht=plan`, `tag`, `punkt` und `kante` funktionieren unverändert. |
+| E4 | Unter 50 rem Inhaltsbreite zeigt die untere Leiste Plan, Karte und Organisieren. Übersicht steht in der Tagesleiste, Vorbereitung und Einreise stehen in der Titelkarte und im Menü. |
+| E5 | Acht Tagesfarben mit eigenen Werten für Hell und Dunkel. Ab Tag 9 beginnt die Reihe von vorn. |
+| E6 | Die Karte zeigt die ganze Reise mit neutralen Pins. Nur das Ziel des gewählten Tages trägt dessen Farbe. |
+
+**Kontext** Der Plan zeigte zwei Tagesleisten, die Karte stand mitten im Text und verschwand beim Scrollen. Auf dem Handy teilten sich fünf Bereiche die untere Leiste.
+
+**Aufteilung** Zwei Spalten gibt es ab 50 rem Inhaltsbreite, gemessen in der Schriftgrösse der Person, nicht nach Gerät. Grosse Schrift führt darum von selbst zu einer Spalte. Ohne eine einzige gespeicherte Position und ohne zugestimmte Anbieterkarte gibt es keine Kartenfläche und keinen Kartenknopf. Die Jetnity-Karte braucht keine Zustimmung; die Google-Karte lädt weiter erst danach.
+
+**Alternativen** Übersicht und Plan zu einer langen Seite verschmelzen (bricht Adressen und Rückkehrpunkte, bei 21 Tagen sehr lang); Umbruch nach Fensterbreite (quetscht bei grosser Schrift); zweite Karte je Ansicht (lädt doppelt, verliert den Ausschnitt); Farben aus dem Prototyp (zu wenig Kontrast in Dunkel). Verworfen.
+
+**Folgen** `TripWorkspace` hält Rahmen, Karte und Tagesleiste, `WorkspaceTripChrome` die Navigation. `TripWorkspacePlan` und `PlanEintrag` sind unverändert, damit [#1436](https://github.com/Jetnity/jetnity/pull/1436) und [#1439](https://github.com/Jetnity/jetnity/pull/1439) nicht berührt sind. Die Navigation ist in allen Ansichten dieselbe; der Inhalt von «Organisieren», Vorbereitung und Einreise ist unverändert. Speicherwege, Datenbank, Anmeldung und Anbieter sind unverändert, es gibt keinen neuen externen Abruf. RP-06 und RP-07 bleiben gesperrt.

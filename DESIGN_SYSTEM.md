@@ -682,6 +682,37 @@ Gilt nur für `?ansicht=uebersicht` und `?ansicht=plan` und ersetzt dort die Ang
 - **Überschriften.** Reisename 2 rem, ab 40 rem 2.75 rem (Reiseplan 1.625 und 1.875 rem), Gewicht 800. Abschnitte 1.5 rem, Gewicht 750.
 - **Farben.** Keine neuen. Hell und Dunkel folgen denselben Tokens, die Titelfläche ist in beiden Brand-800.
 
+### 6.34 Tagesfarben, Karte, Navigation und Abschnitte der Reise (31.12.2026, ADR-0286)
+
+Ergänzt 6.33. Regeln für den Inhalt stehen in `components/workspace/reise-rahmen.css` unter `data-reise-stil`; nur Navigation und Tagesleiste gelten in jeder Ansicht der Reise.
+
+**Tagesfarben.** Quelle ist `lib/trips/tagesfarbe.ts`, die Tokens heissen `--jet-tag-1` bis `--jet-tag-8`. Tag 9 hat wieder die Farbe von Tag 1. Das Kontrastminimum gilt für Hell gegen Weiss, Seitengrund und ruhige Fläche, für Dunkel gegen Karte, Navigation, Seitengrund und Auswahl.
+
+| Tag | Hell | Kontrast mindestens | Dunkel | Kontrast mindestens |
+|---|---|---|---|---|
+| 1 | `#1d715e` | 5.2 | `#5fc3a5` | 6.0 |
+| 2 | `#b4532a` | 4.4 | `#f2996f` | 5.8 |
+| 3 | `#7a6410` | 5.1 | `#d9bd4e` | 6.9 |
+| 4 | `#12372c` | 11.6 | `#b9c9c0` | 7.4 |
+| 5 | `#9a3e5c` | 5.8 | `#ec94b3` | 5.8 |
+| 6 | `#0f766e` | 4.9 | `#53cbd2` | 6.6 |
+| 7 | `#8a4b12` | 6.0 | `#dda66b` | 5.9 |
+| 8 | `#4d7124` | 5.0 | `#a4cb70` | 6.9 |
+
+- Die Farbe trägt Striche, Punkte und den Kartenpin, nie Fliesstext. Auf einer gefüllten Tagesfarbe steht `--jet-tag-auf`; Weiss auf den hellen Werten erreicht mindestens 4.9.
+- Datum oder Tagesnummer steht immer daneben. Die Farbe allein sagt nie, welcher Tag gemeint ist.
+- Die Karte ist in Hell und Dunkel hell und nimmt immer den hellen Wert. Ohne gewählten Tag sind alle Pins neutral.
+
+**Aufteilung.** Ab 50 rem Inhaltsbreite Plan links, Karte rechts über die ganze verfügbare Höhe; die Karte bleibt beim Scrollen und beim Wechsel zwischen Übersicht und Plan stehen. Darunter eine Spalte mit Umschalter. Die Grenze rechnet in rem, damit 200 % Schrift von selbst zu einer Spalte führt. Ohne Position keine Kartenfläche.
+
+**Eine Tagesnavigation.** Mit Seitenleiste stehen die Tage dort, sonst in der Leiste unter der Kopfzeile. Nie beides und nie zusätzlich im Plan. Tage laufen in ihrer Leiste seitlich, die Seite nie.
+
+**Navigation.** Seitenleiste: Übersicht, Reiseplan, Karte (nur einspaltig), Organisieren, Tage, Budget, Notizen, Vorbereitung, Einreise. Untere Leiste: Plan, Karte, Organisieren; ohne Karte Übersicht statt Karte. In der Übersicht ist «Plan» als Bereich markiert. Die Beschriftungen der schmalen Seitenleiste sind 11 px, eine Ausnahme von der kleinsten Schriftgrösse, weil Symbol, Name für Screenreader und ausgeklappte Leiste daneben stehen.
+
+**Abschnitte** (`Klappbereich`). Weisse Karte oder Kartenliste ohne Rand, Überschrift 1.5 rem als Knopf mit `aria-expanded`, rechts höchstens ein Wert. Alle sind anfangs offen; der Stand bleibt beim Ansichtswechsel, nicht über einen Neustart. Reihenfolge: Noch zu erledigen, Reservierungen, Entdecken, Budget, Notizen, Reiseplan, Einreise und Vorbereitung. Ein leerer Abschnitt sagt, was fehlt, und bietet den vorhandenen Weg an. Er zeigt nie Beispielangebote.
+
+**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite.
+
 ## 7. Responsive-Regeln
 
 Verbindlich für alle V2-Oberflächen. Referenzbreiten: **280, 320, 360, 375, 390, 430, 768, 1280 px**, dazu Landscape (844×390 und 667×375).
