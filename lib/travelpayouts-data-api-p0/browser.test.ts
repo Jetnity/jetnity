@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import type { Browser } from 'playwright'
 import { motorStarten } from '@/lib/trips/organisieren/browser-werkbank'
-import { beispiel, einfach, retour, stand, zeile } from '@/scripts/travelpayouts-data-api-p0/beispiele'
+import { beispiel, einfach, probe, pruefadapter, retour, stand, zeile } from '@/scripts/travelpayouts-data-api-p0/beispiele'
 import { ausgewaehltesDatum, vorschau } from '@/scripts/travelpayouts-data-api-p0/vorschau'
 import { auswerten, type Auswahl } from './vertrag'
 
@@ -47,7 +47,7 @@ for (const [width, dark, a] of faelle) {
     assert.equal(await tage.count(), 7)
     assert.equal(await tage.nth(4).isDisabled(), true)
     assert.deepEqual(await wert(), [[a.feld, a.feld === 'hin' ? a.hin : a.rueck]])
-    assert.match(await seite.locator('footer').innerText(), /09:16/)
+    assert.match(await seite.locator('footer').innerText(), /09:16 · 19 Min\. alt.*Aviasales Data API · Simulierte Richtwerte/s)
     assert.equal(await seite.getByText('Kein Wert').count(), 1)
     assert.equal(await seite.getByText('−56 CHF').count(), 1)
     const tag = a.feld === 'hin' ? '2027-04-13' : '2027-04-20'
@@ -104,10 +104,15 @@ test('Leere, abgelaufene und gesperrte Ansichten bieten weder Preis noch Auswahl
   const e = await beispiel(einfach)
   const texte = ['deaktiviert', 'ungueltig', 'fehler', 'limit', 'leer', 'veraltet'] as const
   const seiten = texte.map(status => vorschau({ status }, stand))
-  assert.equal(new Set(seiten).size, texte.length)
-  for (const html of [...seiten, vorschau(e, stand + 6 * 3600_000)]) {
-    assert.match(html, /role="status"/)
-    assert.doesNotMatch(html, /<input|\d+ CHF|<small>CHF/)
+  for (const html of [...seiten, vorschau(e, stand + 6 * 3600_000)]) assert.equal(html, '')
+})
+
+test('Kein Preishinweis bei fehlender CH/CHF-Abdeckung trotz plausibler Richtwerte', async () => {
+  for (const herkunft of [{ markt: undefined }, { markt: 'DE' }, { waehrung: 'EUR' }]) {
+    const p = pruefadapter(async () => ({ ...probe([zeile()]), ...herkunft }), () => stand)
+    const e = await p.lesen(einfach)
+    assert.equal(vorschau(e, stand), '')
+    assert.equal(ausgewaehltesDatum(e, einfach.hin, stand), null)
   }
 })
 

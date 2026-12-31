@@ -14,13 +14,10 @@ const lang = (tag: string) => tagText(tag, { weekday: 'long', day: 'numeric', mo
 const zeit = (ms: number) => new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 }).format(ms)
-const meldung = {
-  deaktiviert: 'Die Preisorientierung ist ausgeschaltet.',
-  ungueltig: 'Bitte prüfe Strecke und Reisedaten.',
-  fehler: 'Die Preise konnten nicht zuverlässig geprüft werden.',
-  limit: 'Die Preisorientierung ist vorübergehend pausiert.',
-  leer: 'Für diese Reisetage liegen keine vergleichbaren Preise vor.',
-  veraltet: 'Die Preisangaben sind abgelaufen.',
+function fundzeit(ms: number, jetzt: number) {
+  const minuten = Math.floor((jetzt - ms) / 60_000)
+  const alter = minuten ? minuten + ' Min. alt' : 'weniger als 1 Min. alt'
+  return zeit(ms) + ' · ' + alter
 }
 
 function aktuell(e: Ergebnis, jetzt: number) {
@@ -42,11 +39,14 @@ function differenz(p: Tagespreis, basis?: Tagespreis) {
   return (delta < 0 ? '−' : '+') + chf(Math.abs(delta)) + ' CHF'
 }
 
-function Vergleich({ ergebnis: e, jetzt }: { ergebnis: Ergebnis; jetzt: number }) {
-  if (e.status !== 'orientierung') return <p role="status">{meldung[e.status]}</p>
-  const preise = aktuell(e, jetzt)
-  if (!preise.length) return <p role="status">{meldung.veraltet}</p>
-  const a = e.auswahl
+type VergleichProps = {
+  ergebnis: Extract<Ergebnis, { status: 'orientierung' }>
+  jetzt: number
+  preise: readonly Tagespreis[]
+}
+
+function Vergleich({ ergebnis, jetzt, preise }: VergleichProps) {
+  const a = ergebnis.auswahl
   const tage = reisetage(a, jetzt)
   const basis = preise.find(p => p.tag === wunschtag(a))
   const maximum = Math.max(...preise.map(p => p.rappen))
@@ -73,14 +73,14 @@ function Vergleich({ ergebnis: e, jetzt }: { ergebnis: Ergebnis; jetzt: number }
             <label className="tag" data-guenstig={guenstiger || undefined}>
               <input type="radio" name={a.feld} value={tag} disabled={!p} defaultChecked={basis?.tag === tag}
                 aria-label={lang(tag) + (p ? ', ' + chf(p.rappen) + ' CHF' + (delta ? ', ' + delta : '') +
-                  (fundzeiten.size > 1 ? ', gefunden am ' + zeit(p.gefunden) : '') : ', kein Richtwert')}
+                  (fundzeiten.size > 1 ? ', gefunden am ' + fundzeit(p.gefunden, jetzt) : '') : ', kein Richtwert')}
                 aria-describedby="erklaerung"/>
               <span className="datum"><b>{tagText(tag, { weekday: 'short' })}</b> {kurz(tag)}</span>
               <span className="diagramm" aria-hidden="true">{p && <span style={{ height: 100 * p.rappen / maximum + '%' }}/>}</span>
               {p ? <>
                 <span className="preis">{chf(p.rappen)} <small>CHF</small></span>
                 <span className="abstand">{delta ?? '—'}</span>
-                {fundzeiten.size > 1 && <small>{zeit(p.gefunden)}</small>}
+                {fundzeiten.size > 1 && <small>{fundzeit(p.gefunden, jetzt)}</small>}
               </> : <span className="luecke">Kein Wert</span>}
             </label>
             {p && <div className="auswahl">
@@ -95,20 +95,23 @@ function Vergleich({ ergebnis: e, jetzt }: { ergebnis: Ergebnis; jetzt: number }
     <p className="grenze">Nur das Datum ändert sich. Deine Reise bleibt unverändert und es startet keine Suche.</p>
     <footer>
       <strong>{a.art === 'retour' ? 'Hin- und Rückflug zusammen' : 'Einfache Strecke'}</strong>
-      {' · '}{fundzeiten.size === 1 ? 'Gefunden am ' + zeit(preise[0]!.gefunden) : 'Fundzeit je Tag'} (Schweizer Zeit)
-      <p>Richtwerte aus früheren Suchen. Preise und Verfügbarkeit können sich ändern. Die Zahlungswährung kann von CHF abweichen.</p>
+      {' · '}{fundzeiten.size === 1 ? 'Gefunden am ' + fundzeit(preise[0]!.gefunden, jetzt) : 'Fundzeit je Tag'} (Schweizer Zeit)
+      <p>Aviasales Data API · Simulierte Richtwerte aus früheren Suchen. Preise und Verfügbarkeit können sich ändern. Die Zahlungswährung kann von CHF abweichen.</p>
     </footer>
   </React.Fragment>
 }
 
 export function vorschau(ergebnis: Ergebnis, jetzt: number, dunkel = false) {
+  if (ergebnis.status !== 'orientierung') return ''
+  const preise = aktuell(ergebnis, jetzt)
+  if (!preise.length) return ''
   const css = readFileSync('styles/white-mint.css', 'utf8').split('html:has(')[0] // Farben des Arbeitsbereichs
   const stil = readFileSync('scripts/travelpayouts-data-api-p0/vorschau.css', 'utf8')
   const inhalt = renderToStaticMarkup(<main>
     <header><span className="marke">Jetnity <span> / Flüge</span></span><span className="probe">Beispieldaten</span></header>
     <section>
       <h1>Günstigere Reisetage</h1>
-      <form autoComplete="off"><Vergleich ergebnis={ergebnis} jetzt={jetzt}/></form>
+      <form autoComplete="off"><Vergleich ergebnis={ergebnis} jetzt={jetzt} preise={preise}/></form>
     </section>
   </main>)
   return '<!doctype html><html lang="de-CH" data-workspace-theme="' + (dunkel ? 'dark' : 'light') +

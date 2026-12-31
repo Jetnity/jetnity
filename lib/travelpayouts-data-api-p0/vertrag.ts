@@ -31,22 +31,25 @@ export function wunschtag(a: Auswahl) {
   return a.feld === 'hin' ? a.hin : a.rueck
 }
 
-// Nur Methode, Pfad und dokumentierte Parameter. Kein Host, kein Token, kein Identitätskontext.
+// Markt als zwingende interne Auflage. Kein unbelegter V2-Parameter und kein impliziter Standardmarkt.
 type Basis = { origin: Auswahl['von']; destination: string; currency: 'chf'; show_to_affiliates: true }
-export type Anfrage =
-  | { methode: 'GET'; pfad: '/v2/prices/latest'; parameter: Basis & {
+export type Anfrage = { methode: 'GET'; markt: 'CH' } & (
+  | { pfad: '/v2/prices/latest'; parameter: Basis & {
       one_way: true; period_type: 'month'; beginning_of_period: string; limit: 100; page: 1
     } }
-  | { methode: 'GET'; pfad: '/v2/prices/week-matrix'; parameter: Basis & { depart_date: string; return_date: string } }
+  | { pfad: '/v2/prices/week-matrix'; parameter: Basis & { depart_date: string; return_date: string } }
+)
 
 export function anfrage(a: Auswahl): Anfrage {
   const basis: Basis = { origin: a.von, destination: a.nach, currency: 'chf', show_to_affiliates: true }
   if (a.art === 'einfach') {
-    return { methode: 'GET', pfad: '/v2/prices/latest', parameter: {
+    return { methode: 'GET', markt: 'CH', pfad: '/v2/prices/latest', parameter: {
       ...basis, one_way: true, period_type: 'month', beginning_of_period: a.hin.slice(0, 8) + '01', limit: 100, page: 1,
     } }
   }
-  return { methode: 'GET', pfad: '/v2/prices/week-matrix', parameter: { ...basis, depart_date: a.hin, return_date: a.rueck } }
+  return { methode: 'GET', markt: 'CH', pfad: '/v2/prices/week-matrix', parameter: {
+    ...basis, depart_date: a.hin, return_date: a.rueck,
+  } }
 }
 
 export function reisetage(a: Auswahl, jetzt: number) {

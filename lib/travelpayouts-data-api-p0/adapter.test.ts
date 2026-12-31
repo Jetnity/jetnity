@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { einfach, probe, retour, stand, zeile } from '@/scripts/travelpayouts-data-api-p0/beispiele'
-import { preisorientierung, pruefadapter } from './adapter'
+import { einfach, probe, pruefadapter, retour, stand, zeile } from '@/scripts/travelpayouts-data-api-p0/beispiele'
+import { preisorientierung } from './adapter'
 import { anfrage, auswerten, pruefeAuswahl, reisetage, type Auswahl, type Antwort } from './vertrag'
 
 function lese(data: unknown, a: Auswahl = einfach) {
@@ -28,11 +28,11 @@ for (const von of ['ZRH', 'GVA', 'BSL'] as const) {
       const auswahl = { ...a, von }
       const basis = { origin: von, destination: 'LIS', currency: 'chf', show_to_affiliates: true }
       const ziel = a.art === 'einfach' ? {
-        methode: 'GET', pfad: '/v2/prices/latest', parameter: {
+        methode: 'GET', markt: 'CH', pfad: '/v2/prices/latest', parameter: {
           ...basis, one_way: true, beginning_of_period: '2027-04-01', period_type: 'month', page: 1, limit: 100,
         },
       } : {
-        methode: 'GET', pfad: '/v2/prices/week-matrix', parameter: { ...basis, depart_date: a.hin, return_date: a.rueck },
+        methode: 'GET', markt: 'CH', pfad: '/v2/prices/week-matrix', parameter: { ...basis, depart_date: a.hin, return_date: a.rueck },
       }
       assert.deepEqual(anfrage(auswahl), ziel)
       const p = pruefadapter(async (request) => {
@@ -54,6 +54,7 @@ test('Eingabe streng beschränkt, kein Kontingent und keine personenbezogenen Fe
   const p = pruefadapter(async () => { n++; return probe([]) }, () => stand)
   for (const delta of [
     { von: 'BER' }, { nach: 'lis' }, { nach: 'ZRH' }, { nach: 'LIS?user=x' }, { hin: '2027-02-29' },
+    { nach: 'BER' }, { hin: '2027-04-16' }, // Formal gültig, aber ausserhalb des Testkatalogs.
     { hin: '2027-04-06' }, { hin: '2029-04-07' }, { feld: 'rueck' }, { art: 'gabel' },
     { rueck: '2027-04-14' }, { art: 'retour', rueck: '2027-04-14' },
     { teilnehmer: 2 }, { reiseId: 'synthetisch' }, { konto: {} }, { email: 'probe@example.invalid' }, { market: 'US' },
@@ -180,11 +181,38 @@ test('Ein Wiederholungsversuch bei temporärem Status, auch Fehlversuche belaste
   assert.equal(n, 8)
 })
 
-test('429 pausiert alle Strecken und wird nicht wiederholt', async () => {
+test('429 ohne eindeutige Freigabe sperrt alle Strecken dauerhaft und wird nicht wiederholt', async () => {
+  for (const retryAfter of [undefined, 'unbekannt', '-1', '1.2']) {
+    let n = 0, zeit = stand
+    const p = pruefadapter(async () => { n++; return { status: 429, retryAfter } }, () => zeit)
+    assert.equal((await p.lesen(einfach)).status, 'limit')
+    zeit += 86_400_000
+    assert.equal((await p.lesen(retour)).status, 'limit')
+    assert.equal(n, 1)
+  }
+})
+
+test('429 beachtet Retry-After in Sekunden oder als HTTP-Datum und eine Mindestpause', async () => {
+  for (const retryAfter of ['120', new Date(stand + 120_000).toUTCString(), '1']) {
+    let n = 0, zeit = stand
+    const p = pruefadapter(async () => ++n === 1 ? { status: 429, retryAfter } : probe([]), () => zeit)
+    assert.equal((await p.lesen(einfach)).status, 'limit')
+    zeit += (retryAfter === '1' ? 60_000 : 120_000) - 1
+    assert.equal((await p.lesen(retour)).status, 'limit')
+    assert.equal(n, 1)
+    zeit++
+    assert.equal((await p.lesen(retour)).status, 'leer')
+    assert.equal(n, 2)
+  }
+})
+
+test('Eine angeordnete Pause verhindert auch Sofort-Retry bei 503 und die Anzeige aus dem Cache', async () => {
   let n = 0
-  const p = pruefadapter(async () => { n++; return { status: 429 } }, () => stand)
-  for (const a of [einfach, retour]) assert.equal((await p.lesen(a)).status, 'limit')
-  assert.equal(n, 1)
+  const p = pruefadapter(async () => ++n === 1 ? probe([zeile()]) : { status: 503, retryAfter: '180' }, () => stand)
+  assert.equal((await p.lesen(einfach)).status, 'orientierung')
+  assert.equal((await p.lesen(retour)).status, 'limit')
+  assert.equal((await p.lesen(einfach)).status, 'limit')
+  assert.equal(n, 2)
 })
 
 test('Kill-Switch beendet laufende und zusammengefasste Aufträge auch bei nicht reagierender Quelle', async () => {

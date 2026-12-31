@@ -1,10 +1,18 @@
 import 'server-only'
-import { pruefadapter } from '@/lib/travelpayouts-data-api-p0/adapter'
+import { erstellePruefadapter, type Quelle } from '@/lib/travelpayouts-data-api-p0/adapter'
 import { reisetage, type Auswahl, type Preiszeile } from '@/lib/travelpayouts-data-api-p0/vertrag'
 
 export const stand = Date.parse('2027-04-07T07:35:00Z')
 export const einfach = { von: 'ZRH', nach: 'LIS', hin: '2027-04-15', art: 'einfach', feld: 'hin' } satisfies Auswahl
 export const retour = { ...einfach, art: 'retour', rueck: '2027-04-22', feld: 'hin' } satisfies Auswahl
+
+const katalog = (['ZRH', 'GVA', 'BSL'] as const).flatMap((von): Auswahl[] => [
+  { ...einfach, von }, { ...retour, von }, { ...retour, von, feld: 'rueck' },
+])
+
+export function pruefadapter(fixture: Quelle, jetzt: () => number) {
+  return erstellePruefadapter(katalog, fixture, jetzt)
+}
 
 export function zeile(a: Auswahl = einfach): Preiszeile {
   return {
