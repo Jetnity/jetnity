@@ -73,7 +73,15 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
 
   async function bangkokIdeen(page: Page) {
     const etappe = page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').first()
-    await etappe.selectOption({ label: 'Bangkok' }).catch(async () => { await etappe.selectOption('stage-bkk') })
+    await etappe.selectOption({ label: 'Bangkok' })
+  }
+
+  async function verbindungenVergleichen(page: Page) {
+    const suche = page.locator('[data-organisieren-suche="verbindungen"]')
+    // Der Testkatalog enthält nur die thailändischen Orte, nicht den Reisebeginn in Zürich.
+    const strecken = suche.getByRole('group', { name: 'Strecken deiner Reise' })
+    await strecken.getByRole('button', { name: /Bangkok → Ko Chang/ }).click()
+    await suche.locator('.ov-list [data-merkherz]').first().waitFor()
   }
 
   async function mietwagenSuchen(page: Page) {
@@ -254,8 +262,15 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
         if (key === 'aktivitaeten') await bangkokIdeen(page)
         else if (key === 'mietwagen') await mietwagenSuchen(page)
         else {
-          await page.locator('.ov-search fieldset:not(:disabled)').waitFor()
-          await page.locator('.ov-search button.org-go').click()
+          // Keine geplante Teilstrecke. Beide Orte manuell wählen und explizit suchen.
+          const suche = page.locator('.ov-search')
+          await suche.locator('fieldset:not(:disabled)').waitFor()
+          for (const [name, ort] of [['Von', 'Bangkok'], ['Nach', 'Phuket']]) {
+            await suche.getByRole('combobox', { name }).fill(ort)
+            await suche.getByRole('option', { name: new RegExp(ort) }).first().click()
+          }
+          await suche.locator('button.org-go').click()
+          await page.locator('.ov-list [data-merkherz]').first().waitFor()
         }
         await page.addStyleTag({ content: 'html{font-size:200% !important}' })
         const herz = page.locator(`[data-organisieren-suche="${key}"] article [data-merkherz]:not([aria-busy])`).first()
@@ -371,18 +386,13 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
     const { context, page, fehler } = await kategorie(name, 'verbindungen', { konto: null })
     try {
       const suche = page.locator('[data-organisieren-suche="verbindungen"]')
-      const vergleichen = async () => {
-        await suche.locator('.ov-search').waitFor()
-        await suche.locator('.ov-legs button').first().click()
-        await suche.locator('.ov-list [data-merkherz]').first().waitFor()
-      }
-      await vergleichen()
+      await verbindungenVergleichen(page)
       const herz = suche.locator('.ov-list [data-merkherz]').first()
       assert.equal(await herz.getAttribute('aria-pressed'), 'false')
       await herz.click()
       assert.equal(await herz.getAttribute('aria-pressed'), 'true')
       await herz.scrollIntoViewIfNeeded(); await beleg(page, `${name}-verbindung-gemerkt`)
-      await page.reload(); await vergleichen()
+      await page.reload(); await verbindungenVergleichen(page)
       assert.equal(await herz.getAttribute('aria-pressed'), 'true')
       await herz.click()
       assert.equal(await herz.getAttribute('aria-pressed'), 'false')

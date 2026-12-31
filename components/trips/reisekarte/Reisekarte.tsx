@@ -287,8 +287,9 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
             fokusAnfordern.current = true
             widerrufen()
           }}>Kartenzustimmung widerrufen</button>}
-          <div className="rk-canvas">
-          {granted && <div><iframe title="Interaktive Google-Reisekarte" ref={frame} src="/embed/trip-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin" /></div>}
+          {/* Der Container wird samt einem eventuell fremd ersetzten Rahmen abgebaut. */}
+          <div className="rk-canvas" key={granted ? 'karte' : 'hinweis'}>
+          {granted && <iframe title="Interaktive Google-Reisekarte" ref={frame} src="/embed/trip-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin" />}
           {!granted && <div className="rk-consent"><MapIcon aria-hidden size={32} />
             {plan && abschnitte.length > 0 && <ul className="rk-vorschau" aria-label="Geplante Abschnitte">
               {abschnitte.filter(s => !aktiveKante || s.aktiv).map((s,i) => <li key={i}>{orte[s.von].name} → {orte[s.nach].name}</li>)}

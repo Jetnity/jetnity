@@ -353,7 +353,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         assert.equal(await bestand.locator('.org-bestand-zeile').count(), 3)
         await bestand.getByRole('button', { name: 'Alle 4 anzeigen' }).click()
         assert.equal(await bestand.locator('.org-bestand-zeile').count(), 4)
-        assert.deepEqual(await bestand.locator('[data-preis]').allTextContents(), ['CHF 1’234’567.89', 'CHF 0.00', 'JPY 15’800.00'])
+        assert.deepEqual(await bestand.locator('[data-preis]').allTextContents(), ['CHF 1\u0027234\u0027567.89', 'CHF 0.00', 'JPY 15\u0027800.00'])
         assert.equal(await bestand.locator('[data-w3-leistungsstand="vom_nutzer_markiert"]').count(), 1)
         await bestand.getByRole('button', { name: 'Weniger anzeigen' }).click()
         await page.locator('[data-workspace-mode-nav]:visible').first().getByRole('button', { name: 'Organisieren', exact: true }).click()
