@@ -49,6 +49,17 @@
   --thema-ring: var(--jet-brand-600);
   --thema-destructive: 166 43 34;
   --thema-destructive-ink: 255 255 255;
+
+  /* Tagesfarben (DESIGN_SYSTEM.md 6.34), gleich wie lib/trips/tagesfarbe.ts. `auf` ist die Schrift darauf. */
+  --jet-tag-1: 29 113 94;
+  --jet-tag-2: 180 83 42;
+  --jet-tag-3: 122 100 16;
+  --jet-tag-4: 18 55 44;
+  --jet-tag-5: 154 62 92;
+  --jet-tag-6: 15 118 110;
+  --jet-tag-7: 138 75 18;
+  --jet-tag-8: 77 113 36;
+  --jet-tag-auf: 255 255 255;
 }
 
 html[data-workspace-theme="dark"],
@@ -101,6 +112,17 @@ html[data-workspace-theme="dark"],
   --jet-status-neutral-soft: 40 47 44;
   --jet-status-neutral-line: 76 86 81;
   --jet-status-neutral: 204 212 208;
+
+  /* Tagesfarben: aufgehellt, dunkle Schrift darauf. */
+  --jet-tag-1: 95 195 165;
+  --jet-tag-2: 242 153 111;
+  --jet-tag-3: 217 189 78;
+  --jet-tag-4: 185 201 192;
+  --jet-tag-5: 236 148 179;
+  --jet-tag-6: 83 203 210;
+  --jet-tag-7: 221 166 107;
+  --jet-tag-8: 164 203 112;
+  --jet-tag-auf: 15 32 27;
 }
 
 html:has(:is([data-white-mint="home"], .workspace-shell)) {
