@@ -60,9 +60,10 @@ function budgetAusRpc(rpc: BudgetRpc): GemeinsamesBudget {
     },
     async sendungSchliessen(kennung) {
       const antwort = await rpc('unsplash_budget_sendung_schliessen', { kennung })
-      if (!antwort || typeof antwort !== 'object' || (antwort as { ok?: unknown }).ok !== true) {
+      if (!antwort || typeof antwort !== 'object' || !('ok' in antwort) || typeof antwort.ok !== 'boolean') {
         throw new Error('sendung')
       }
+      return antwort.ok
     },
     async anbieterLimit(sekunden, kennung) {
       const antwort = await rpc('unsplash_budget_sperren', { sekunden: Math.max(1, Math.ceil(sekunden)), kennung })
@@ -96,7 +97,8 @@ function budgetAusUmgebung(umgebung: Umgebung, zugang: string | undefined): Geme
       : name === 'unsplash_budget_sendung_schliessen'
         ? client.rpc('unsplash_budget_sendung_schliessen', { sendungs_kennung: argumente?.kennung })
         : client.rpc('unsplash_budget_freigeben')
-    const { data, error } = await anfrage.abortSignal(AbortSignal.timeout(RPC_ZEITLIMIT_MS))
+    // Alle Wiederholungen sind an die jeweilige Operation im Budgetmodul gebunden.
+    const { data, error } = await anfrage.retry(false).abortSignal(AbortSignal.timeout(RPC_ZEITLIMIT_MS))
     if (error) throw new Error('budget')
     return data
   })

@@ -69,6 +69,7 @@ function netzMocken(t: TestContext, antwort: (adresse: URL) => Response | Promis
 
 const lesen = async (): Promise<OrtLesung> => ({ art: 'ort', ort: baliOrt })
 const dynamisch = async () => undefined
+const absichern = () => undefined
 
 beforeEach(() => {
   budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
@@ -90,8 +91,8 @@ test('SEITENORTE deckt genau die Orte der Reiseideen ab, mit dem richtigen Land,
 test('ohne Zugang (Production oder kein Schlüssel) gibt es kein Foto und keinen Aufruf: die Seite bleibt beim neutralen Motiv', async (t) => {
   const aufrufe = netzMocken(t, () => suchantwort([treffer('Abc123')]))
   const anfragen = [{ schluessel: 'hero', place: HERO_ZIEL_ID }]
-  const production = await seitenfotos(anfragen, { lesen, dynamisch, umgebung: { ...MIT_SCHLUESSEL, VERCEL_ENV: 'production' } })
-  const ohne = await seitenfotos(anfragen, { lesen, dynamisch, umgebung: { VERCEL_ENV: 'preview' } })
+  const production = await seitenfotos(anfragen, { lesen, dynamisch, absichern, umgebung: { ...MIT_SCHLUESSEL, VERCEL_ENV: 'production' } })
+  const ohne = await seitenfotos(anfragen, { lesen, dynamisch, absichern, umgebung: { VERCEL_ENV: 'preview' } })
   assert.equal(production.size, 0)
   assert.equal(ohne.size, 0)
   assert.equal(aufrufe.length, 0)
@@ -104,6 +105,7 @@ test('mit Zugang, aber ohne gemeinsames Budget: die Seite wird zur Laufzeit geba
   const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], {
     lesen,
     dynamisch: async () => { dynamischAufgerufen += 1 },
+    absichern,
     umgebung: { ...MIT_SCHLUESSEL, NODE_ENV: 'production' },
   })
   assert.equal(dynamischAufgerufen, 1, 'sonst bliebe die Startseite für immer eine statische Seite mit Motiv, auch wenn der Speicher später angeschlossen wird')
@@ -127,7 +129,7 @@ test('mit Zugang bekommt jede Anfrage ihr Foto; Hero (nr 1) und Karte (nr 0) zei
       { schluessel: 'hero', place: 'geonames:1650535', nr: 1 },
       { schluessel: 'geonames:1650535', place: 'geonames:1650535' },
     ],
-    { lesen, dynamisch, umgebung: MIT_SCHLUESSEL },
+    { lesen, dynamisch, absichern, umgebung: MIT_SCHLUESSEL },
   )
   const suchen = aufrufe.filter((adresse) => adresse.pathname === '/search/photos')
   assert.equal(suchen.length, 1, 'Zwischenspeicher: eine Suche für beide Stellen')
@@ -146,7 +148,7 @@ test('ein Ort ausserhalb der Reiseideen bekommt kein Foto, nie eine Suche und ni
       { schluessel: 'b', place: '__proto__' },
       { schluessel: 'c', place: 'constructor' },
     ],
-    { lesen, dynamisch, umgebung: MIT_SCHLUESSEL },
+    { lesen, dynamisch, absichern, umgebung: MIT_SCHLUESSEL },
   )
   assert.equal(fotos.size, 0)
   assert.equal(aufrufe.length, 0)
@@ -154,25 +156,25 @@ test('ein Ort ausserhalb der Reiseideen bekommt kein Foto, nie eine Suche und ni
 
 test('ein Ausfall des Anbieters wirft nie und macht nichts leer: es gibt schlicht kein Foto', async (t) => {
   netzMocken(t, () => new Response('{}', { status: 500 }))
-  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, absichern, umgebung: MIT_SCHLUESSEL })
   assert.equal(fotos.size, 0)
   unsplashZuruecksetzen()
   netzMocken(t, () => Promise.reject(new Error('Netz weg')))
-  const ohneNetz = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
+  const ohneNetz = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, absichern, umgebung: MIT_SCHLUESSEL })
   assert.equal(ohneNetz.size, 0)
 })
 
 test('eine langsame Antwort hält die Seite höchstens die Frist auf; was fehlt, bleibt das neutrale Motiv', async (t) => {
   netzMocken(t, () => new Promise<Response>(() => undefined))
   const start = Date.now()
-  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL, frist: 40 })
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, absichern, umgebung: MIT_SCHLUESSEL, frist: 40 })
   assert.equal(fotos.size, 0)
   assert.ok(Date.now() - start < 1000, 'die Seite wartet nicht auf den Anbieter')
 })
 
 test('Server-Aufrufe verbrauchen kein Kontingent eines Besuchers und der Schlüssel taucht in keinem Foto auf', async (t) => {
   netzMocken(t, () => suchantwort([treffer('Eins111')]))
-  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, absichern, umgebung: MIT_SCHLUESSEL })
   assert.equal(fotos.size, 1)
   const roh = JSON.stringify([...fotos.entries()])
   assert.ok(!roh.includes(SCHLUESSEL))
@@ -188,4 +190,55 @@ test('die Datei ist server-only und nimmt den Schlüssel nie in den Client', () 
   const quelle = readFileSync(join(process.cwd(), 'lib/travel-images/seiten.ts'), 'utf8')
   assert.match(quelle, /^import 'server-only'/)
   assert.doesNotMatch(quelle, /process\.env|UNSPLASH_ACCESS_KEY/)
+})
+
+test('Anzeigefrist: dieselbe Arbeit bleibt bis zum Abschluss gebunden, spätere Seiten nutzen das Foto', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger()
+  const antwortFreigeben = Promise.withResolvers<Response>()
+  const imAbschluss = Promise.withResolvers<void>()
+  const abschlussFreigeben = Promise.withResolvers<void>()
+  const aufrufe = netzMocken(t, () => antwortFreigeben.promise)
+  let laufzeit: Promise<unknown> | undefined
+  let beendet = false
+  const registrieren = (arbeit: Promise<unknown>) => {
+    assert.equal(aufrufe.length, 0)
+    laufzeit = arbeit.then(() => { beendet = true })
+  }
+  budgetAnschliessen({
+    ...port,
+    async sendungSchliessen(kennung) {
+      imAbschluss.resolve()
+      await abschlussFreigeben.promise
+      await port.sendungSchliessen(kennung)
+    },
+  })
+  const anfragen = [{ schluessel: 'hero', place: HERO_ZIEL_ID }]
+  const erste = await seitenfotos(anfragen, { lesen, dynamisch, absichern: registrieren, umgebung: MIT_SCHLUESSEL, frist: 1 })
+  assert.ok(laufzeit)
+  assert.equal(erste.size, 0)
+  assert.equal(port.reserviert(), 1)
+  assert.equal(beendet, false)
+  antwortFreigeben.resolve(suchantwort([treffer('Eins111')]))
+  await imAbschluss.promise
+  assert.equal(beendet, false)
+  abschlussFreigeben.resolve()
+  await laufzeit
+  assert.equal(beendet, true)
+  assert.equal(erste.size, 0, 'die bereits ausgelieferte Seite wird nicht nachträglich verändert')
+  const zweite = await seitenfotos(anfragen, { lesen, dynamisch, absichern, umgebung: MIT_SCHLUESSEL })
+  assert.equal(zweite.size, 1)
+  assert.equal(aufrufe.length, 1)
+  assert.equal((await port.freigeben()).ok, true)
+})
+
+test('Keine Laufzeitabsicherung verfügbar: vor der Freigabe beim Motiv bleiben', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger()
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => suchantwort([treffer('Eins111')]))
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], {
+    lesen, dynamisch, umgebung: MIT_SCHLUESSEL, absichern: () => { throw new Error('keine Laufzeit') },
+  })
+  assert.equal(fotos.size, 0)
+  assert.equal(port.reserviert(), 0)
+  assert.equal(aufrufe.length, 0)
 })

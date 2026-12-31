@@ -23,7 +23,7 @@ const zermattItem = { entryId: ZERMATT_REDAKTION, revision: '1', publishedAt: CM
   content: { entryId: ZERMATT_REDAKTION, locale: 'de', name: 'Zermatt', country: 'Schweiz', image: '/images/zermatt.jpg',
     beschreibung: 'Berge, Wandern und Ruhe in einem veröffentlichten Text.', idea: zermattIdea, themen: ['natur'] } }
 const zermattResult: CmsPortResult = { ok: true, value: { schema: 1, items: [zermattItem] } }
-type Fixture = { enabled: boolean; publicPreview?: boolean; calls: number; connections: number; result: CmsPortResult }
+type Fixture = { enabled: boolean; publicPreview?: boolean; calls: number; connections: number; afterCalled?: boolean; result: CmsPortResult }
 type Pages = { HomePage(): Promise<ReactNode>; EntdeckenSeite(props: { searchParams?: Promise<Record<string, string>> }): Promise<ReactNode> }
 let pages: (fixture: Fixture) => Pages
 
@@ -41,7 +41,7 @@ before(async () => {
       builder.onLoad({ filter: /.*/, namespace: 'cms-public' }, args => ({ contents:
         args.path === 'server-only' ? 'export {}'
           : args.path === 'next/link' ? "export default 'a'"
-            : args.path === 'next/server' ? 'export async function connection(){__publicCms.connections++}'
+            : args.path === 'next/server' ? 'export async function connection(){__publicCms.connections++} export function after(){__publicCms.afterCalled=true}'
               : args.path.endsWith('hosted-runtime-activation') ? 'export function isAdminHostedRuntimeEnabled(){return __publicCms.enabled}'
                 : args.path.endsWith('cms-preview-read') ? 'export function isCmsPreviewReadEnabled(){return __publicCms.publicPreview===true}'
                 : 'export async function readCmsPublished(signal){if(!(signal instanceof AbortSignal))throw Error("missing deadline");__publicCms.calls++;return __publicCms.result}',
@@ -168,6 +168,7 @@ test('closed Dev gate preserves the four original public cards and performs no r
   assert.deepEqual(explorer.ziele, ENTDECKEN_ZIELE)
   assert.deepEqual((home.ziele as Array<{ href: string }>).map(row => row.href), ENTDECKEN_ZIELE.map(row => row.href))
   assert.equal(f.calls, 0); assert.equal(f.connections, 0)
+  assert.equal(f.afterCalled, undefined, 'no background work without enabled photo access')
 })
 
 test('errors, timeouts and untrusted drafts fall back only to the known catalogue without claiming empty publication', async () => {
