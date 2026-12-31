@@ -208,3 +208,37 @@ test('200 % Schrift, breitere Zeichen: Titelkarte und geöffnetes Menü bleiben 
     } finally { await page.close() }
   }
 })
+
+test('200 % Schrift: Tag, Einträge und Verschiebe-Vorschau sind ganze Wörter breit und nicht abgeschnitten', { timeout: 60_000 }, async () => {
+  for (const breite of [320, 390]) {
+    const { page } = await oeffnen(breite, { query: '?ansicht=plan', schrift: 32 })
+    try {
+      const ziel = await page.evaluate((key) => {
+        const trip = JSON.parse(localStorage.getItem(key)!)
+        const [punkt] = trip.ohneTag.length ? trip.ohneTag : trip.days.flatMap((t: { items: unknown[] }) => t.items)
+        const tag = trip.days[2]
+        tag.items = [{ ...punkt, id: 'grosse-schrift', kind: 'activity', dayId: tag.id, stageId: tag.stageId ?? null, title: 'Abendessen im Viertel', note: 'Früh hingehen, weniger Leute', startTime: '19:00' }]
+        localStorage.setItem(key, JSON.stringify(trip))
+        return tag.id as string
+      }, SPEICHER)
+      await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=plan&tag=${ziel}`)
+      const eintrag = page.locator('[data-plan-punkt="grosse-schrift"]')
+      const vorher = await reiseLesen(page)
+      // Das längste Wort des Titels steht in einer Zeile. Früher lief er Buchstabe für Buchstabe nach unten.
+      assert.ok(await eintrag.locator('strong').first().evaluate((el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) * 3.1), `${breite}: Titel lesbar`)
+      await page.getByRole('button', { name: 'Abendessen im Viertel: Aktionen' }).click()
+      await page.getByRole('button', { name: 'Abendessen im Viertel verschieben' }).click()
+      const wahl = page.locator('[data-plan-verschieben]')
+      await wahl.locator('select').selectOption({ index: 1 })
+      await wahl.locator('dl').waitFor()
+      const raus = await eintrag.evaluate((el) => {
+        const rand = el.lastElementChild!.getBoundingClientRect()
+        return [...el.querySelectorAll<HTMLElement>('strong, span, dl, dt, dd, p, button, select')]
+          .filter((teil) => teil.getClientRects().length && !teil.classList.contains('sr-only') && teil.getBoundingClientRect().right > rand.right + 1).map((teil) => teil.textContent)
+      })
+      assert.deepEqual(raus, [], `${breite}`)
+      assert.equal(await passt(page), true, `${breite}`)
+      assert.deepEqual(await reiseLesen(page), vorher, 'die Vorschau speichert nichts')
+    } finally { await page.close() }
+  }
+})

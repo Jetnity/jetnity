@@ -118,6 +118,21 @@
   [data-reise-stil="plan"] .et-zeile::before { display: none; }
   [data-reise-stil="plan"] .et-marke { width: max-content; margin-bottom: .25rem; }
   [data-reise-stil="plan"] .et-zeile button svg:last-child { display: none; }
+  /* Tag: Dieselbe Regel. Uhrzeit, Symbol und «…» stehen über dem Text, der die ganze Breite nutzt. */
+  [data-reise-stil="plan"] .et-tag > div:first-child > div:first-child { flex-wrap: wrap; }
+  [data-reise-stil="plan"] .et-thumb.detail { width: 2.5rem; height: 2.5rem; flex-basis: 2.5rem; }
+  [data-reise-stil="plan"] .et-achse-zeile { display: block; }
+  [data-reise-stil="plan"] .et-achse-punkt { display: none; }
+  [data-reise-stil="plan"] [data-plan-punkt] > :last-child > :first-child { position: relative; }
+  [data-reise-stil="plan"] [data-plan-punkt] > :last-child > :first-child > :first-child { flex-direction: column; gap: 8px; padding: 12px; }
+  [data-reise-stil="plan"] [data-plan-punkt] > :last-child > :first-child > :first-child > :last-child { width: 100%; }
+  [data-reise-stil="plan"] [data-plan-punkt] > :last-child > :first-child > button[aria-expanded] { position: absolute; top: 4px; right: 4px; margin: 0; }
+  [data-reise-stil="plan"] [data-plan-punkt] div:has(> :is([data-plan-verschieben], [data-plan-entfernen-frage])) { padding: 12px; }
+  [data-reise-stil="plan"] [data-plan-verschieben] [role="status"] > div { padding: 8px; }
+  [data-reise-stil="plan"] [data-plan-verschieben] dl { grid-template-columns: minmax(0, 1fr); }
+  [data-reise-stil="plan"] [data-plan-verschieben] select { padding-left: 8px; }
+  [data-reise-stil="plan"] :is([data-plan-verschieben], [data-plan-entfernen-frage]) button, .workspace-content [data-reise-stil="plan"] [data-plan-hinzufuegen] { gap: 8px; padding-inline: 16px; }
+  [data-reise-stil="plan"] [data-plan-hinzufuegen] svg { flex-shrink: 0; }
 }
 @container reiseplan (min-width: 20.01rem) { [data-reise-stil="plan"] .et-panel { padding: .75rem; } }
 .workspace-content [data-reise-stil="plan"] .et-panel h2.text-title:not([data-workspace-active-domain] *) { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }

@@ -29,7 +29,7 @@ Der Eintrag in `ROADMAP.md` fehlt bewusst: [#1440](https://github.com/Jetnity/je
 
 ## Unverändert
 
-- `components/trips/TripWorkspacePlan.tsx` und `components/trips/reiseplan/PlanEintrag.tsx`
+- `components/trips/TripWorkspacePlan.tsx`; `components/trips/reiseplan/PlanEintrag.tsx` genau wie in `main` nach #1436
 - Inhalt von «Organisieren», Vorbereitung und Einreise sowie die Flugsuche
 - Datenbank, Anmeldung, Zugriffsrechte, Umgebungswerte, Einwilligung, Anbieter und Schutzpin
 - RP-06 und RP-07 bleiben gesperrt. Keine Routenberechnung.
@@ -47,6 +47,14 @@ Der Eintrag in `ROADMAP.md` fehlt bewusst: [#1440](https://github.com/Jetnity/je
 - Die Route in der Titelfläche bricht bei grosser Schrift um. Schritt 4 hatte dort eine Reihe zum Wischen eingeführt und den Test dafür gelockert. Der Originaltest gilt jetzt wieder wortgleich.
 
 **Absicherung.** Neuer Test bei 320 und 390 px, 200 % Schrift, Übersicht und Reiseplan, mit normaler und breiterer Laufweite: nichts abgeschnitten, Menü per Tastatur öffnen, jeder Eintrag im Fokus sichtbar, Rückfrage beim Löschen, Escape und Fokus zurück auf dem Knopf.
+
+## Tagesansicht bei 200 % Schrift
+
+Beim Nachprüfen fiel auf: Titel und Notizen der Einträge liefen bei 320 und 390 px Buchstabe für Buchstabe nach unten, und bei 320 px war «Verschieben» abgeschnitten. Das war schon auf `788b0cb9` so. Uhrzeit, Symbol und «…» stehen dort jetzt über dem Text. Nur CSS im Reiseplan, `PlanEintrag.tsx` bleibt wie in `main`.
+
+## Abgleich mit main
+
+`main` `bd1c073a` (mit [#1434](https://github.com/Jetnity/jetnity/pull/1434) und [#1436](https://github.com/Jetnity/jetnity/pull/1436)) ist lokal übernommen, ohne Konflikt. Jede Datei, die `main` seit der Basis geändert hat, ist unverändert enthalten. Die Verschiebe-Vorschau zeigt im neuen Plan «Bisher» und «Neu» und speichert erst nach Bestätigung. RP-06-Reihenfolge und RP-07 bleiben aus.
 
 ## Offen
 
