@@ -1,5 +1,19 @@
 # Jetnity – Architektur
 
+## 01.01.2027 – Reiseplan: Rahmen, Ablauf und Ideen
+
+Übersicht und Reiseplan teilen sich einen Rahmen. «Organisieren», Vorbereitung und Einreise liegen ausserhalb und sind davon unabhängig.
+
+| Baustein | Aufgabe |
+|---|---|
+| `components/trips/TripWorkspace.tsx`, `ReiseRahmenKontext` | Hält Ansicht, Karte und Tagesleiste. Die Markierung `data-reise-stil` begrenzt alle Stile auf diese zwei Ansichten (`components/workspace/reise-*.css`). |
+| `components/trips/reiseplan/Reiseablauf.tsx` | Zeigt Ziele, Tage und offene Strecken. Liest `routeModell`, `planStrecken` und `offenInReise`, leitet nichts selbst ab. |
+| `components/trips/reiseplan/useOrtHinzufuegen.ts` | Ein Speichervorgang zur Zeit, Entwurf je Tag, gleiche `clientRef` beim Wiederholen. Schreibt über den bestehenden Weg `onPunktAnlegen` für Gast und Konto. |
+| `lib/trips/reiseideen.ts` | Ideen je Ziel über die Ortskennung. Statisch, ohne Abruf. Thailand kommt aus `lib/trips/organisieren/katalog.ts`. |
+| `docs/REISEIDEEN_QUELLEN.md` | Quelle und Prüfdatum je Idee. `lib/trips/reiseideen.test.ts` verlangt Wortgleichheit. |
+
+Keine neue API, Tabelle oder Anbieteranbindung (ADR-0285, ADR-0286, ADR-0288, ADR-0289).
+
 ## 31.12.2026 – Widerruf bei mehreren geöffneten Reisen
 
 Vor dem Banner richtet der [CMP-Start](lib/privacy/privacybee-cmp/bootstrap.ts) auf dem lizenzierten Ursprung eine gemeinsame Änderungsnummer ein. Sie sperrt veraltete Dokumente. Ausschliesslich die geprüfte PrivacyBee-API kann die zweckgebundene Freigabe bestätigen. Suchauftrag und Ausführung müssen dieselbe gültige Nummer sehen. Für Karte und Wetter gilt weiterhin die eigenständige, flüchtige Zustimmung. Die [Abnahme](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) trennt die lokalen Prüfungen von der offenen Kontofrage.

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
+import type { Plugin } from 'esbuild'
 import type { Browser, Page } from 'playwright'
 
 import { kontoAttrappe, kuenftigeReise, motorStarten, SPEICHER, werkbankServer } from '@/lib/trips/organisieren/browser-werkbank'
@@ -9,9 +12,11 @@ import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundl
 import type { Trip, TripDay, TripStage } from '@/types/trips'
 
 let browser: Browser
+let css: string
 let server: Awaited<ReturnType<typeof werkbankServer>>
 before(async () => {
-  const [css, js] = await Promise.all([projektCss(), bundeln(false, undefined, [kontoAttrappe])])
+  const [stil, js] = await Promise.all([projektCss(), bundeln(false, undefined, [kontoAttrappe])])
+  css = stil
   const html = dokument(css, js)
   server = await werkbankServer(() => html)
   browser = await motorStarten('chromium')
@@ -196,4 +201,73 @@ test('320 und 390 px bei 200 % Schrift, hell und dunkel: Ideen sind ganz lesbar 
       } finally { await page.close() }
     }
   }
+})
+
+/** Die echte Kontoansicht. Ersetzt sind nur die Serveraktionen; gespeichert wird je Kennung genau einmal. */
+const kontoIdeen: Plugin = {
+  name: 'konto-ideen',
+  setup(bau) {
+    bau.onResolve({ filter: /^ideen-konto$/ }, () => ({ path: 'ideen-konto', namespace: 'ideen-konto' }))
+    bau.onLoad({ filter: /.*/, namespace: 'ideen-konto' }, () => ({ loader: 'tsx', resolveDir: process.cwd(), contents: `
+      import { createRoot } from 'react-dom/client'
+      import WorkspaceShell from '@/components/workspace/WorkspaceShell'
+      import KontoArbeitsbereich from '@/components/trips/KontoArbeitsbereich'
+      createRoot(document.getElementById('root')).render(<WorkspaceShell><KontoArbeitsbereich reise={JSON.parse(localStorage.getItem('pruef-konto'))} ohneTag={[]} officialEvaluations={[]} /></WorkspaceShell>)` }))
+    // Wie Next: Dateien mit 'use server' kommen nie ins Bündel.
+    bau.onResolve({ filter: /^(@\/|\.)/ }, (args) => {
+      const stamm = args.path.startsWith('@/') ? join(process.cwd(), args.path.slice(2)) : join(args.resolveDir, args.path)
+      const datei = [`${stamm}.ts`, `${stamm}.tsx`].find((pfad) => existsSync(pfad))
+      if (!datei || !/^(?:\s|\/\/.*\n|\/\*[\s\S]*?\*\/)*['"]use server['"]/.test(readFileSync(datei, 'utf8'))) return undefined
+      return { path: datei, namespace: 'konto-ideen' }
+    })
+    bau.onLoad({ filter: /.*/, namespace: 'konto-ideen' }, (args) => {
+      const namen = [...readFileSync(args.path, 'utf8').matchAll(/^export async function (\w+)/gm)].map((treffer) => treffer[1]!)
+      return { loader: 'js', contents: namen.map((name) => name !== 'planpunktAnlegen'
+        ? `export async function ${name}() { return { ok: false, meldung: 'nicht Teil dieser Prüfung', message: '' } }`
+        : `export async function planpunktAnlegen(eingabe) {
+            (window.__rufe ??= []).push(eingabe)
+            await new Promise((weiter) => setTimeout(weiter, 300))
+            if (window.__rufe.length === 1) return { ok: false, meldung: 'Der Punkt konnte nicht gespeichert werden.' }
+            const reise = JSON.parse(localStorage.getItem('pruef-konto')), tag = reise.days.find((t) => t.id === eingabe.dayId), id = 'item-' + eingabe.clientRef
+            if (!tag.items.some((p) => p.id === id)) tag.items.push({ ...window.__vorlage, id, dayId: tag.id, kind: eingabe.kind, title: eingabe.title, startsOn: eingabe.startsOn ?? null })
+            localStorage.setItem('pruef-konto', JSON.stringify(reise))
+            return { ok: true, wert: reise }
+          }`).join('\n') }
+    })
+  },
+}
+
+test('Kontoreise: Eine Idee steht nach Doppelklick, Absage und neuem Versuch genau einmal am Tag, auch nach dem Neuladen', { timeout: 90_000 }, async () => {
+  const html = dokument(css, await bundeln(false, 'ideen-konto', [kontoIdeen, kontoAttrappe]))
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'de-CH', reducedMotion: 'reduce' })
+  page.setDefaultTimeout(8000)
+  const reise = japan()
+  const name = TOKIO[1]!.name
+  const idee = () => flaeche(page).locator('li', { hasText: name }).getByRole('button')
+  const amTag = () => page.evaluate(() => (JSON.parse(localStorage.getItem('pruef-konto')!) as Trip).days.map((tag) => tag.items.map((punkt) => punkt.title)))
+  try {
+    await page.route('**/*', (route) => route.request().resourceType() === 'document' ? route.fulfill({ contentType: 'text/html', body: html }) : new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort())
+    await page.addInitScript(({ trip, vorlage }) => {
+      if (!localStorage.getItem('pruef-konto')) localStorage.setItem('pruef-konto', JSON.stringify(trip))
+      Object.assign(window, { __vorlage: vorlage })
+    }, { trip: reise, vorlage: n12Punkt({ id: 'vorlage', kind: 'activity', title: 'Vorlage', dayId: 'tyo-2', position: 1, priceAmount: null, priceCurrency: null }) })
+    await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=plan`)
+    await ortKnopf(page, 'tyo-2').click()
+    await idee().dblclick()
+    await page.locator('[data-ort-fehler]').waitFor()
+    assert.deepEqual((await amTag()).flat(), [])
+    await idee().dblclick()
+    await flaeche(page).waitFor({ state: 'detached' })
+    const punkte = page.locator('[data-ablauf-tag="tyo-2"] [data-plan-punkt]')
+    await punkte.waitFor()
+    const refs = await page.evaluate(() => (window as unknown as { __rufe: { clientRef: string }[] }).__rufe.map((ruf) => ruf.clientRef))
+    assert.deepEqual([refs.length, new Set(refs).size], [2, 1], 'ein Ruf je Versuch, beide mit derselben Kennung')
+    assert.deepEqual(await amTag(), [[], [name], [], [], [], []])
+    await page.reload()
+    await punkte.waitFor()
+    assert.equal(await punkte.count(), 1)
+    await ortKnopf(page, 'tyo-1').click()
+    await flaeche(page).waitFor()
+    assert.equal(await idee().count(), 0, 'geplant heisst nicht mehr vorgeschlagen')
+  } finally { await page.close() }
 })
