@@ -164,24 +164,27 @@ export default function Reiseablauf({ reise, route, strecken, luecken, gewaehlt,
 
 const abschnittVon = (wurzel: ParentNode | null, tagId: string) => wurzel?.querySelector<HTMLElement>(`[data-ablauf-tag="${CSS.escape(tagId)}"]`) ?? null
 
-const EINGABEN = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 let halten: (() => void) | null = null
 
 /** Direkt nach dem Öffnen ordnet sich die Seite noch. Der Tag bleibt dabei oben, bis jemand etwas tut oder eine Sekunde um ist. */
 function obenHalten(abschnitt: HTMLElement) {
   halten?.()
+  const eingabe = new AbortController()
   const beobachter = new ResizeObserver(() => {
-    if (abschnitt.getClientRects().length === 0) return halten?.()
+    if (abschnitt.getClientRects().length === 0) return ende()
     abschnitt.scrollIntoView({ block: 'start', behavior: 'instant' })
   })
-  const ende = () => {
+  const uhr = window.setTimeout(() => ende(), 1000)
+  // Die Scrollposition taugt nicht als Zeichen: Auch der Browser verschiebt sie, wenn sich die Seitenhöhe ändert.
+  for (const art of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    document.addEventListener(art, ende, { capture: true, passive: true, signal: eingabe.signal })
+  }
+  function ende() {
     beobachter.disconnect()
     window.clearTimeout(uhr)
-    for (const art of EINGABEN) window.removeEventListener(art, ende, true)
-    halten = null
+    eingabe.abort()
+    if (halten === ende) halten = null
   }
-  const uhr = window.setTimeout(ende, 1000)
-  for (const art of EINGABEN) window.addEventListener(art, ende, { capture: true, passive: true })
   beobachter.observe(document.body)
   halten = ende
 }
