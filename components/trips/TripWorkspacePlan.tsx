@@ -562,7 +562,6 @@ export default function TripWorkspacePlan({
   React.useImperativeHandle(aktionen, () => ({ bearbeiten, verschieben, loeschen: (punkt) => void entfernen(punkt) }))
 
   const aufenthaltOeffnen = (stageId: string, tagDesLaufs?: string) => {
-    if (durchgehend && tagDesLaufs) return springen(tagDesLaufs)
     if (tagDesLaufs) {
       setUeberblickTag(stageId ? tagDesLaufs : null)
       onTagWechseln(tagDesLaufs)
@@ -794,8 +793,9 @@ export default function TripWorkspacePlan({
       <PlanRahmen reise={reise} route={route.zeilen} strecken={strecken} etappeId={etappe?.id ?? null} tagId={tag?.id} setzen={platzieren}
         verbindung={kanteWahl.art === 'eindeutig' ? kanteWahl.zeile : undefined} umschalten={ansicht === 'route' && !planVerborgen} onAuswahl={(id, tagDesLaufs) => {
           setZielForm(null)
-          // Liegt der gewählte Tag schon an diesem Ziel, bleibt er gewählt.
-          aufenthaltOeffnen(id, durchgehend && tag && lauf?.stageId === id ? tag.id : tagDesLaufs)
+          // Von der Karte zum Tag. Liegt der gewählte schon an diesem Ziel, bleibt er gewählt.
+          if (durchgehend && tagDesLaufs) springen(tag && lauf?.stageId === id ? tag.id : tagDesLaufs)
+          else aufenthaltOeffnen(id, tagDesLaufs)
         }} ablauf={ablauf && !planVerborgen}
         onEdge={onKanteWaehlen} onSuche={onEtappensuche} onAbbrechen={() => setPlatzieren(false)} onPosition={(punkt) => { setPosition(punkt); setPlatzieren(false) }}>
         <div ref={panel} data-u1b-route tabIndex={-1} className="min-w-0 outline-none">
