@@ -4,8 +4,11 @@
 
 /* Die Planfläche löst sich auf: weisse Karten stehen frei auf dem Seitengrund. */
 [data-reise-stil="plan"] .et-panel[data-ablauf] { padding: 0; border-color: transparent; border-radius: 0; background: none; }
-/* Karten und Knöpfe reichen bis an den Rand. Vier Pixel Luft, damit der Fokusrahmen seitlich nicht abgeschnitten wird. */
-[data-reise-stil="plan"] :is(section, .et-atlas):has(.et-panel[data-ablauf]) { margin-inline: -4px; padding-inline: 4px; max-width: none; }
+/* Platz für den breiteren Tageskopf und vier Pixel Fokusrahmen. Die Planbreite bleibt gleich. */
+[data-reise-stil="plan"] :is(section, .et-atlas):has(.et-panel[data-ablauf]) {
+  --tagkopf-rand: .375rem;
+  margin-inline: calc(-4px - var(--tagkopf-rand)); padding-inline: calc(4px + var(--tagkopf-rand)); max-width: none;
+}
 [data-reise-stil="plan"] .et-panel[data-ablauf] { overflow-x: visible; }
 [data-reise-stil] .ablauf-route { margin-bottom: 2.5rem; padding: min(1.25rem, 4vw); border-radius: var(--wn-r-panel); background: var(--wn-flaeche); }
 [data-reise-stil] .ablauf { min-width: 0; }
@@ -45,12 +48,16 @@
 [data-reise-stil] .ablauf-gewaehlt { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: rgb(var(--tagesfarbe)); color: rgb(var(--jet-tag-auf)); }
 /* Stark vergrössert: Der Wochentag bekommt die ganze Breite unter dem Datum, statt zwischen den Buchstaben umzubrechen. */
 @container reiseplan (max-width: 17rem) {
-  [data-reise-stil] .ablauf-tagkopf { align-items: flex-start; }
-  [data-reise-stil] .ablauf-klappen { margin-top: .5rem; }
-  [data-reise-stil] .ablauf-waehlen { flex-wrap: wrap; gap: .5rem; }
-  [data-reise-stil] .ablauf-waehlen > :nth-child(2) { order: 3; flex: 0 0 calc(100% + 2.375rem); margin-left: -2.375rem; }
+  /* Datum und Ortszeichen stehen neben dem Pfeil. Der Fokusrahmen der Tageswahl umfasst den ganzen Text. */
+  [data-reise-stil] .ablauf-tagkopf { display: block; position: relative; }
+  [data-reise-stil] .ablauf-klappen { display: flex; width: min(2.75rem, 25%); height: 3.25rem; margin: 0; }
+  [data-reise-stil] .ablauf-datum { position: absolute; top: 0; left: min(3rem, 30%); }
+  [data-reise-stil] .ablauf-gewaehlt { position: absolute; top: .75rem; right: 0; }
+  [data-reise-stil] .ablauf-waehlen { margin-top: .5rem; padding-inline: 0; }
   [data-reise-stil] .ablauf-name { hyphens: auto; }
-  [data-reise-stil] .ablauf-gewaehlt { margin-left: auto; }
+}
+@container reiseplan (max-width: 10rem) {
+  [data-reise-stil] .ablauf-tagkopf { margin-inline: calc(-1 * var(--tagkopf-rand)); }
 }
 [data-reise-stil] .ablauf-inhalt { min-width: 0; }
 [data-reise-stil] .ablauf-inhalt > [data-plan-tages-timeline] { margin-top: .75rem; }

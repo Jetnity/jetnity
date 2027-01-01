@@ -543,3 +543,89 @@ test('Kontoreise: langsames Speichern, Absage und Abbruch nach dem Speichern erg
     assert.equal(await zeile.count(), 0)
   } finally { await page.close() }
 })
+
+for (const schriftart of ['Systemschrift', 'DejaVu Sans']) {
+  test(`320 px bei 200 %: alle Wochentage sind vollständig sichtbar und bedienbar · ${schriftart}`, async () => {
+    // Wie in CI #5589 fallen der zweite und der neunte Tag auf einen Donnerstag.
+    const reise = lang(9)
+    reise.days.forEach((tag, i) => { tag.dayDate = new Date(Date.UTC(2027, 2, 3 + i)).toISOString().slice(0, 10) })
+    reise.startDate = reise.stages[0]!.arrivalDate = reise.days[0]!.dayDate
+    reise.endDate = reise.stages[0]!.departureDate = reise.days[8]!.dayDate
+    const { page } = await oeffnen(320, { reise, schrift: 32 })
+    try {
+      if (schriftart === 'DejaVu Sans') await page.addStyleTag({ content: '.ablauf-tagkopf button { font-family: "DejaVu Sans", Arial, sans-serif }' })
+      await page.evaluate(() => document.fonts.ready)
+      const donnerstag = abschnitt(page, 'lang-2')
+      const klappen = donnerstag.locator('[data-ablauf-klappen]')
+      const waehlen = donnerstag.locator('[data-ablauf-waehlen]')
+      await klappen.focus()
+      await page.keyboard.press('Tab')
+      assert.ok(await waehlen.evaluate(el => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) > 0))
+      await page.keyboard.press('Enter')
+      await tagAdresse(page, 'lang-2')
+      assert.equal(await waehlen.getAttribute('aria-current'), 'date')
+      await page.keyboard.press('Shift+Tab')
+      assert.ok(await klappen.evaluate(el => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) > 0))
+      for (const offen of ['false', 'true']) {
+        await page.keyboard.press('Enter')
+        assert.equal(await klappen.getAttribute('aria-expanded'), offen)
+      }
+
+      const namen = page.locator('.ablauf-name')
+      assert.deepEqual(await namen.allTextContents(), ['Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag'])
+      assert.equal(await donnerstag.locator('.ablauf-datum').textContent(), 'Do4')
+      assert.equal(await donnerstag.locator('.ablauf-gewaehlt').count(), 1)
+      for (const name of await namen.all()) {
+        const messung = await name.evaluate(el => {
+          const kopf = el.closest('.ablauf-tagkopf')!
+          kopf.scrollIntoView({ block: 'center', behavior: 'instant' })
+          const text = document.createRange()
+          text.selectNodeContents(el)
+          const wort = text.getBoundingClientRect()
+          const platz = el.getBoundingClientRect()
+          const felder = [el, ...kopf.querySelectorAll('.ablauf-klappen, .ablauf-datum, .ablauf-gewaehlt, .ablauf-umfang')]
+          const frei = felder.every((feld, i) => {
+            const r = feld.getBoundingClientRect()
+            return feld.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+              r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+              [r.left + 1, r.right - 1].every(x => feld.contains(document.elementFromPoint(x, r.top + r.height / 2))) &&
+              felder.slice(i + 1).every(anderes => {
+                const s = anderes.getBoundingClientRect()
+                return r.right <= s.left || s.right <= r.left || r.bottom <= s.top || s.bottom <= r.top
+              })
+          })
+          return { name: el.textContent, zeilen: text.getClientRects().length, schrift: getComputedStyle(el).fontSize,
+            passt: wort.width > 0 && wort.left >= platz.left && wort.right <= platz.right && frei }
+        })
+        assert.equal(messung.schrift, '44px', messung.name)
+        assert.equal(messung.zeilen, 1, messung.name)
+        assert.ok(messung.passt, messung.name)
+      }
+      assert.equal(await passt(page), true)
+    } finally { await page.close() }
+  })
+}
+
+test('Ohne Zeitraum bricht ein langer eigener Tagesname bei 320 px und 200 % um', async () => {
+  const reise = lang(1)
+  const titel = 'Unterwegs im Donaudampfschifffahrtsgesellschaftsmuseum'
+  reise.startDate = reise.endDate = null
+  reise.stages[0]!.arrivalDate = reise.stages[0]!.departureDate = null
+  reise.days[0]!.dayDate = null
+  reise.days[0]!.title = titel
+  const { page } = await oeffnen(320, { reise, schrift: 32 })
+  try {
+    const name = page.locator('.ablauf-name')
+    assert.equal(await name.textContent(), titel)
+    assert.ok(await name.evaluate(el => {
+      const text = document.createRange()
+      text.selectNodeContents(el)
+      const knopf = el.closest('button')!.getBoundingClientRect()
+      const unten = el.nextElementSibling!.getBoundingClientRect().top
+      const zeilen = [...text.getClientRects()]
+      return zeilen.length > 1 && el.scrollWidth <= el.clientWidth && zeilen.every(r =>
+        r.left >= knopf.left && r.right <= knopf.right && r.top >= knopf.top && r.bottom <= unten)
+    }))
+    assert.equal(await passt(page), true)
+  } finally { await page.close() }
+})
