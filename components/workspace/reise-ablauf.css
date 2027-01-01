@@ -1,0 +1,101 @@
+/* Reiseplan als Ablauf (DESIGN_SYSTEM.md 6.35): alle Tage untereinander, ruhige Einträge und
+   «Ort hinzufügen». Jede Regel steht unter `data-reise-stil` und gilt damit nicht für
+   «Organisieren», Vorbereitung und Einreise. Farben kommen aus den Theme-Werten und `--tagesfarbe`. */
+
+/* Die Planfläche löst sich auf: weisse Karten stehen frei auf dem Seitengrund. */
+[data-reise-stil="plan"] .et-panel[data-ablauf] { padding: 0; border-color: transparent; border-radius: 0; background: none; }
+/* Karten und Knöpfe reichen bis an den Rand. Vier Pixel Luft, damit der Fokusrahmen seitlich nicht abgeschnitten wird. */
+[data-reise-stil="plan"] :is(section, .et-atlas):has(.et-panel[data-ablauf]) { margin-inline: -4px; padding-inline: 4px; max-width: none; }
+[data-reise-stil="plan"] .et-panel[data-ablauf] { overflow-x: visible; }
+[data-reise-stil] .ablauf-route { margin-bottom: 2.5rem; padding: min(1.25rem, 4vw); border-radius: var(--wn-r-panel); background: var(--wn-flaeche); }
+[data-reise-stil] .ablauf { min-width: 0; }
+.workspace-content [data-reise-stil="plan"] .et-panel .ablauf h3.text-title { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
+
+/* ---- Ziel, fehlende Unterkunft, Weiterreise --------------------------------------------- */
+[data-reise-stil] .ablauf-ziel { min-width: 0; margin-top: 2rem; }
+[data-reise-stil] .ablauf-karte { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem .875rem; min-width: 0; padding: .875rem; border-radius: var(--wn-r-card); background: var(--wn-flaeche); }
+[data-reise-stil] .ablauf-weiter { margin-top: 2rem; }
+[data-reise-stil] .ablauf-symbol, [data-reise-stil] .ort-symbol {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem;
+  border-radius: var(--wn-r-control); background: var(--wn-flaeche-ruhig); color: var(--white-mint-accent);
+}
+[data-reise-stil] .ablauf-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .875rem; min-width: 0; }
+
+/* ---- Tag ------------------------------------------------------------------------------------ */
+[data-reise-stil] .ablauf-tag { min-width: 0; margin-top: 1.75rem; scroll-margin-top: .25rem; }
+@media (min-width: 64rem) { [data-reise-stil] .ablauf-tag { scroll-margin-top: -3.75rem; } }
+[data-reise-stil] .ablauf-tagkopf { display: flex; align-items: center; gap: .125rem; min-width: 0; }
+[data-reise-stil] .ablauf-klappen { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin-left: -.75rem; border-radius: 999px; color: var(--wn-text-ruhig); }
+[data-reise-stil] .ablauf-klappen[aria-expanded="false"] svg { transform: rotate(-90deg); }
+[data-reise-stil] .ablauf-klappen:hover, [data-reise-stil] .ablauf-waehlen:hover { background: var(--wn-flaeche-ruhig); }
+[data-reise-stil] .ablauf-waehlen { display: flex; align-items: center; gap: .875rem; width: 100%; min-width: 0; min-height: 2.75rem; padding: .25rem .5rem .25rem .25rem; border-radius: 1rem; text-align: left; }
+[data-reise-stil] .ablauf-datum {
+  display: grid; flex-shrink: 0; align-content: center; justify-items: center; min-width: 3.25rem; height: 3.25rem; padding-inline: .25rem;
+  border-radius: .875rem; background: rgb(var(--tagesfarbe)); color: rgb(var(--jet-tag-auf)); font-variant-numeric: tabular-nums;
+}
+[data-reise-stil] .ablauf-datum > :first-child { font-size: .75rem; font-weight: 600; line-height: 1.1; }
+[data-reise-stil] .ablauf-datum > :last-child { font-size: 1.25rem; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; }
+[data-reise-stil] .ablauf-name { display: block; font-size: 1.375rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; color: var(--wn-text); overflow-wrap: anywhere; }
+[data-reise-stil] .ablauf-umfang { display: block; margin-top: .125rem; font-size: .875rem; line-height: 1.4; color: var(--wn-text-ruhig); overflow-wrap: anywhere; }
+[data-reise-stil] .ablauf-umfang.flex { display: flex; color: rgb(var(--status-achtung)); }
+[data-reise-stil] .ablauf-gewaehlt { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: rgb(var(--tagesfarbe)); color: rgb(var(--jet-tag-auf)); }
+[data-reise-stil] .ablauf-inhalt { min-width: 0; }
+[data-reise-stil] .ablauf-inhalt > [data-plan-tages-timeline] { margin-top: .75rem; }
+[data-reise-stil] .ablauf-ort {
+  display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.125rem; margin-top: .5rem; padding: .625rem 1.125rem;
+  border-radius: var(--wn-r-card); background: var(--wn-flaeche); color: var(--wn-text-ruhig); font-size: 1rem; font-weight: 650; text-align: left;
+}
+[data-reise-stil] .ablauf-ort:hover { color: var(--wn-text); background: var(--wn-gewaehlt); }
+[data-reise-stil] .ablauf-ort[aria-expanded="true"] { color: var(--wn-text); box-shadow: inset 0 0 0 2px rgb(var(--tagesfarbe)); }
+
+/* ---- Ruhiger Eintrag: Symbol, Name, Uhrzeit, «…» ------------------------------------------------ */
+.workspace-content [data-reise-stil="plan"] .et-panel[data-ablauf] [data-ruhig] > .rounded-card.border.bg-card { background-color: var(--wn-flaeche); }
+.workspace-content [data-reise-stil="plan"] .et-panel[data-ablauf] [data-ruhig] > .rounded-card.border.bg-card button:hover { background-color: var(--wn-flaeche-ruhig); }
+[data-reise-stil="plan"] .et-achse > [data-ruhig] { position: relative; display: block; padding-block: .25rem; }
+[data-reise-stil="plan"] [data-ruhig] > .et-achse-punkt { display: none; }
+[data-reise-stil="plan"] [data-ruhig] > .et-achse-zeit:not(:has(time)) { position: static; padding: 0; }
+/* Die Uhrzeit steht im DOM vor dem Namen und sieht rechts davon, neben «…». */
+[data-reise-stil="plan"] [data-ruhig] > .et-achse-zeit:has(time) { position: absolute; z-index: 1; top: 1.5625rem; right: 4rem; padding: 0; pointer-events: none; }
+[data-reise-stil="plan"] [data-ruhig] > .et-achse-zeit time { display: inline-flex; padding: .1875rem .75rem; border-radius: 999px; background: var(--wn-flaeche-ruhig); font-size: .9375rem; line-height: 1.5; }
+[data-reise-stil="plan"] [data-ruhig]:has(time) > :last-child > :first-child > :first-child { padding-right: 5.25rem; }
+[data-reise-stil="plan"] [data-ruhig] > :last-child > :first-child { align-items: center; }
+[data-reise-stil="plan"] [data-ruhig] > :last-child > :first-child > :first-child { align-items: center; padding: .75rem .25rem .75rem .875rem; }
+[data-reise-stil="plan"] [data-ruhig] .eintrag-symbol { width: 2.75rem; height: 2.75rem; border-radius: var(--wn-r-control); background: var(--wn-flaeche-ruhig); color: rgb(var(--tagesfarbe)); }
+[data-reise-stil="plan"] [data-ruhig] .eintrag-symbol svg { width: 1.25rem; height: 1.25rem; }
+/* Schmal oder stark vergrössert: Die Uhrzeit rückt über den Namen, der die Breite bekommt. */
+@container reiseplan (max-width: 22rem) {
+  [data-reise-stil="plan"] [data-ruhig] > .et-achse-zeit:has(time) { top: .875rem; right: auto; left: .875rem; }
+  [data-reise-stil="plan"] [data-ruhig]:has(time) > :last-child > :first-child > :first-child { padding-right: .25rem; padding-top: 3rem; }
+  [data-reise-stil="plan"] [data-ruhig]:has(time) .eintrag-symbol { align-self: flex-start; }
+}
+
+@container reiseplan (max-width: 13rem) {
+  [data-reise-stil="plan"] [data-ruhig] > :last-child > :first-child > :first-child { align-items: flex-start; }
+}
+
+/* ---- «Ort hinzufügen» ------------------------------------------------------------------------------- */
+[data-reise-stil] > .reise-kartenfeld > .reise-karte { height: 100%; min-height: inherit; }
+[data-reise-stil] > .reise-kartenfeld > .reise-karte-flaeche:empty { display: none; }
+[data-reise-stil] > .reise-kartenfeld > .reise-karte-flaeche { position: absolute; inset: 0; z-index: 600; overflow-y: auto; overscroll-behavior: contain; background: var(--white-mint-canvas); }
+[data-reise-stil] .ort-inhalt { min-width: 0; max-width: 44rem; margin-inline: auto; }
+[data-reise-stil] .ort-inhalt h2 { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: break-word; hyphens: auto; }
+[data-reise-stil] .ort-flaeche[data-ort-flaeche="karte"] { padding: 1.5rem 1.5rem 3rem; }
+[data-reise-stil] .ort-flaeche[data-ort-flaeche="inline"] { margin-top: .5rem; padding: min(1.25rem, 4vw); border-radius: var(--wn-r-card); background: var(--wn-flaeche); }
+[data-reise-stil] dialog.ort-flaeche {
+  width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: max(1.25rem, env(safe-area-inset-top)) min(1.25rem, 5vw) max(2rem, env(safe-area-inset-bottom)); background: var(--white-mint-canvas); color: var(--wn-text);
+}
+[data-reise-stil] .ort-tag::before { content: ""; display: inline-block; width: .625rem; height: .625rem; margin-right: .5rem; border-radius: 50%; background: rgb(var(--tagesfarbe)); }
+[data-reise-stil] .ort-eingabe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .625rem; min-width: 0; }
+[data-reise-stil] .ort-eingabe > label { flex: 1 1 13rem; }
+[data-reise-stil] .ort-idee { background: var(--wn-flaeche); }
+[data-reise-stil] [data-ort-flaeche="inline"] .ort-idee { background: var(--wn-flaeche-ruhig); }
+
+/* ---- Umschalter auf der Karte ------------------------------------------------------------------------- */
+[data-reise-stil] .et-map-tools:has(.et-map-umfang) { flex-wrap: wrap; max-width: calc(100% - 1.5rem); }
+[data-reise-stil] .et-map-umfang { display: flex; flex-wrap: wrap; gap: 2px; }
+
+@media (prefers-reduced-motion: no-preference) { [data-reise-stil] .ablauf-klappen svg { transition: transform .15s; } }
+@media (forced-colors: active) {
+  [data-reise-stil] :is(.ablauf-datum, .ablauf-karte, .ablauf-ort, .ort-idee, .ablauf-gewaehlt) { border: 1px solid CanvasText; }
+}

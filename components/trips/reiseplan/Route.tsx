@@ -25,7 +25,7 @@ export function StreckenSymbol({ eintrag, className }: { eintrag: TripItem | nul
 }
 
 /** Datum, Zeiten und Stand einer Strecke in einer Zeile. */
-function streckenZeile({ stand, eintrag, belegt, datum, von, nach }: PlanStrecke): string {
+export function streckenZeile({ stand, eintrag, belegt, datum, von, nach }: PlanStrecke): string {
   const eigenerTitel = eintrag && !belegt && eintrag.title.trim() !== `${von} → ${nach}` ? eintrag.title : null
   const zeiten = [lokalePlanzeit(eintrag?.startsAt), lokalePlanzeit(eintrag?.endsAt)].filter(Boolean).join(' – ')
   const lage = stand === 'offen' ? 'Noch offen' : stand === 'unklar' ? 'Noch nicht zugeordnet'

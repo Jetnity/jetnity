@@ -18,7 +18,7 @@ import { hatKartenorte, ReiseRahmenKontext } from './ReiseRahmen'
  * Im Arbeitsbereich gehört die Karte zum Rahmen der Reise (`ReiseRahmen`): Übersicht und
  * Reiseplan teilen sie. Der Plan meldet ihr dann nur seine Auswahl.
  */
-export default function PlanRahmen({ reise, route, strecken, etappeId, tagId, verbindung, umschalten, setzen, onAbbrechen, onAuswahl, onEdge, onSuche, onPosition, children }: {
+export default function PlanRahmen({ reise, route, strecken, etappeId, tagId, verbindung, umschalten, setzen, ablauf = false, onAbbrechen, onAuswahl, onEdge, onSuche, onPosition, children }: {
   reise: Trip
   route: RouteZeile[]
   strecken: readonly PlanStrecke[]
@@ -29,6 +29,8 @@ export default function PlanRahmen({ reise, route, strecken, etappeId, tagId, ve
   umschalten: boolean
   /** Eine Position für ein neues Ziel wird auf der Karte gewählt. */
   setzen: boolean
+  /** Alle Tage untereinander: Die Karten stehen frei auf dem Seitengrund statt in einer Fläche. */
+  ablauf?: boolean
   onAbbrechen: () => void
   onAuswahl: (id: string, tagId?: string) => void
   onEdge?: (kanteId: string, tagId: string) => void
@@ -75,7 +77,7 @@ export default function PlanRahmen({ reise, route, strecken, etappeId, tagId, ve
         </div>
       ) : null}
       <div className="et-board" data-karte={karte || undefined} data-zeigt={zeigt}>
-        <div className="et-panel" data-plan-rahmen="">{children}</div>
+        <div className="et-panel" data-plan-rahmen="" data-ablauf={ablauf || undefined}>{children}</div>
         {karte ? (
           <div className="et-map-wrap">
             <PlanKartenplatz reise={reise} route={route} etappe={etappeId ?? undefined} tag={tagId} verbindung={verbindung} setzen={setzen}

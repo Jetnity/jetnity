@@ -10,6 +10,7 @@ import { tagesfarbeKarte } from '@/lib/trips/tagesfarbe'
 import { routeModell } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
 import type { Trip, TripItem } from '@/types/trips'
 import Etappenkarte from './Etappenkarte'
+import type { OrtFlaecheForm } from './OrtHinzufuegen'
 
 /** Was der Reiseplan auf der gemeinsamen Karte zeigt und was ein Tipp darauf auslöst. */
 export type KartenMeldung = {
@@ -34,6 +35,11 @@ export const ReiseRahmenKontext = createContext<{
   /** Tageswahl des Plans, solange er einen Aufenthalt zeigt. */
   tagWahl: (waehlen: ((id: string) => void) | null) => void
   melden: (meldung: KartenMeldung | null) => void
+  /** Wo «Ort hinzufügen» Platz findet: über der Karte, über den Bildschirm oder unter dem Tag. */
+  ortForm: OrtFlaecheForm
+  /** Die Fläche über der Karte. Die Karte darunter bleibt geladen. */
+  flaeche: HTMLElement | null
+  belegen: (belegt: boolean) => void
 } | null>(null)
 
 export function hatKartenorte(reise: Trip): boolean {
