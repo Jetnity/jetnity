@@ -26,6 +26,7 @@ const flights = 'https://flight.example'
 const footer = 'footer [data-cmp-preferences="footer"]'
 const surface = '[data-cmp-preferences="surface"]'
 const status = '[data-flug-phase="datenschutz"]'
+const stopp = 'Der Flugvergleich wurde aus Datenschutzgründen gestoppt. Lade die Seite neu, damit deine aktuelle Auswahl berücksichtigt wird.'
 
 // Simulates the documented reads, signals and delegated preference control only.
 // This fixture cannot attest to the real account settings or actual banner UI.
@@ -333,6 +334,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       await page.evaluate(() => window.mockChoice('deny'))
       await page.locator('iframe').waitFor({ state: 'detached' })
       await page.locator(status).waitFor()
+      assert.equal(await page.getByText(stopp, { exact: true }).count(), 1)
       await page.evaluate(() => { window.mockChoice('all'); window.dispatchEvent(new Event('pageshow')) })
       assert.equal(await page.locator('iframe').count(), 0)
       checkpoint('withdrawal, then regrant without action', [flights])
@@ -717,6 +719,64 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
     }, { shipped: true, width: 390, height: 844 })
   })
 
+  test('Gestoppter Vergleich: manuelles Neuladen schützt auch spätere Eingaben und verweigerten Sitzungsspeicher', async () => {
+    await scenario('stopp-mobil', async (page, checkpoint) => {
+      const form = page.locator('main .org-form').first()
+      const suche = form.locator('button.org-go')
+      const neu = page.getByRole('button', { name: 'Seite neu laden', exact: true })
+      await page.locator('#deny').click()
+      await suche.click()
+      await page.locator(status).waitFor()
+      assert.equal(await neu.count(), 0)
+      await page.evaluate(() => window.mockChoice('all'))
+      await suche.click()
+      await page.frameLocator('iframe.flug-frame').getByText('Testinhalt geladen').waitFor()
+      await page.evaluate(() => {
+        localStorage.removeItem('jetnity:cmp:revision:1')
+        // Bereits vorhandener Wiederholungsknopf vor jedem Storage-Ereignis.
+        document.querySelector<HTMLButtonElement>('[aria-label="Flugangebote erneut laden"]')!.click()
+      })
+      await page.locator(status).waitFor()
+      assert.equal(await page.getByText(stopp, { exact: true }).count(), 1)
+      await form.getByRole('button', { name: 'Abflug und Ziel tauschen' }).click()
+      await form.locator('.sl-ausloeser').press('Enter')
+      await page.getByRole('button', { name: 'Kinder hinzufügen' }).click()
+      await page.getByRole('button', { name: 'Business', exact: true }).press('Enter')
+      await page.locator('.sl-flaeche').getByRole('button', { name: 'Übernehmen' }).click()
+      const stand = () => form.evaluate(el => ({
+        orte: Array.from(el.querySelectorAll<HTMLInputElement>('.org-air-input'), e => e.value),
+        termine: Array.from(el.querySelectorAll('.reise-datum-trigger'), e => e.getAttribute('aria-label')),
+        klasse: el.querySelector('.sl-ausloeser')?.textContent,
+      }))
+      const vorher = await stand()
+      assert.match(vorher.klasse ?? '', /Business/)
+      await neu.evaluate(el => el.scrollIntoView({ block: 'center' }))
+      await shot(page, motor + '-stopp-mobil')
+      const speicher = await page.evaluateHandle(() => Object.getOwnPropertyDescriptor(window, 'sessionStorage')!)
+      await page.evaluate(() => {
+        const zeit = Date.now
+        Date.now = () => zeit() - 121000
+        document.dispatchEvent(new Event('jetnity:cmp-invalidated'))
+        Date.now = zeit
+        Object.defineProperty(window, 'sessionStorage', { configurable: true, get() { throw Error('gesperrt') } })
+      })
+      await neu.click()
+      await page.getByText(/Deine Eingaben konnten nicht gesichert werden/).waitFor()
+      assert.deepEqual(await stand(), vorher)
+      checkpoint('Kein Datenverlust bei blockiertem Speicher', [flights])
+      await shot(page, motor + '-speicher-gesperrt')
+      await page.evaluate(original => { Object.defineProperty(window, 'sessionStorage', original) }, speicher)
+      await speicher.dispose()
+      await Promise.all([page.waitForEvent('load'), neu.click()])
+      await suche.waitFor()
+      assert.deepEqual(await stand(), vorher)
+      assert.equal(await page.locator('[data-flug-ergebnisse],iframe').count(), 0)
+      await page.evaluate(() => window.mockChoice('all'))
+      assert.equal(await page.locator('iframe').count(), 0)
+      checkpoint('Auch nach Reload und neuer Bannerwahl kein weiterer Abruf', [flights])
+    }, { shipped: true, width: 390, height: 844 })
+  })
+
   test('Zwei Tabs sperren Aktualisieren, Navigation und verspätete Signale nach Widerruf', async () => {
     await scenario('tab-widerruf', async (page, checkpoint) => {
       const context = page.context()
@@ -745,6 +805,9 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       const automatischEntfernt = await page.locator('iframe.flug-frame').waitFor({ state: 'detached', timeout: 2000 })
         .then(() => true, () => false)
       await page.bringToFront()
+      await page.locator(status).waitFor()
+      assert.equal(await page.getByText(stopp, { exact: true }).count(), 1)
+      assert.equal(await page.getByRole('button', { name: 'Flugangebote erneut laden' }).count(), 0)
       await page.evaluate(() => {
         Reflect.deleteProperty(document, 'visibilityState')
         window.cmpProbe.remount()
@@ -754,7 +817,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
         document.dispatchEvent(new Event('privacybee:ready'))
         window.mockChoice('all')
         document.querySelector<HTMLButtonElement>('main button.org-go')!.click()
-        document.querySelector<HTMLButtonElement>('[aria-label="Flugangebote erneut laden"]')!.click()
+        if (document.querySelector('[aria-label="Flugangebote erneut laden"]')) throw Error('Wiederholung nach Widerruf angeboten')
       })
       await page.locator('main button.org-go').click()
       await page.waitForLoadState('networkidle')
@@ -762,7 +825,22 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       console.info('Widerruf im zweiten Tab', { automatischEntfernt, nachher })
       assert.deepEqual({ automatischEntfernt, nachher }, { automatischEntfernt: true, nachher: [] })
       await page.locator(status).waitFor()
-      await page.reload()
+      assert.equal(await page.getByText(stopp, { exact: true }).count(), 1)
+      const neu = page.getByRole('button', { name: 'Seite neu laden', exact: true })
+      const orte = page.locator('main .org-air-input')
+      await page.getByRole('button', { name: 'Abflug und Ziel tauschen' }).click()
+      const eingabe = await orte.evaluateAll(nodes => nodes.map(el => (el as HTMLInputElement).value))
+      await neu.focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await focusProof(neu)
+      await shot(page, motor + '-tab-stopp')
+      await Promise.all([page.waitForEvent('load'), neu.press('Enter')])
+      await page.locator('main button.org-go').waitFor()
+      assert.deepEqual(await orte.evaluateAll(nodes => nodes.map(el => (el as HTMLInputElement).value)), eingabe)
+      assert.equal(await page.locator('[data-flug-ergebnisse],iframe').count(), 0)
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('jetnity:flugformular:1')), null)
+      assert.equal(netz.length, 3)
       await page.locator('main button.org-go').click()
       await page.locator(status).waitFor()
       await page.evaluate(() => window.mockChoice('all'))
