@@ -313,7 +313,8 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
       try {
         await page.locator('[data-u1c-lauf="stage-bkk"]').click()
         await page.locator('[data-reise-tag]:visible').first().click()
-        await page.getByRole('button', { name: 'Eintrag hinzufügen', exact: true }).click()
+        await page.locator('[data-ablauf-tag][data-gewaehlt] [data-plan-ort]').click()
+        await page.locator('[data-ort-anderes]').click()
         await page.locator('[data-rp02-p3-art="activity"]').click()
         const form = page.getByRole('form', { name: 'Neuer Eintrag', exact: true })
         await form.locator('fieldset label').filter({ hasText: /^Notiz$/ }).click()

@@ -146,7 +146,7 @@ async function plan(page: Page) {
 }
 
 function shellCss(): string {
-  return ['components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css', 'components/workspace/reise-rahmen.css', 'components/trips/reiseplan/etappen.css', 'components/trips/organisieren/auswahl/suchauswahl.css']
+  return ['components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css', 'components/workspace/reise-rahmen.css', 'components/workspace/reise-ablauf.css', 'components/trips/reiseplan/etappen.css', 'components/trips/organisieren/auswahl/suchauswahl.css']
     .map((datei) => readFileSync(join(process.cwd(), datei), 'utf8'))
     .join('\n')
 }
@@ -684,7 +684,8 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await plan(page)
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
         await page.locator('[data-reise-tag="day-11"]:visible').click()
-    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).click()
+    await page.locator('[data-ablauf-tag="day-11"] [data-plan-ort]').click()
+    await page.locator('[data-ort-anderes]').click()
     await page.locator('[data-rp02-p3-art="activity"]').click()
     const formular = page.locator('form[aria-label="Neuer Eintrag"]')
     await formular.waitFor()
@@ -782,6 +783,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await bearbeiten.getByRole('button', { name: /^Enddatum:/ }).evaluate((el) => { el.style.color = '' })
     await editorPruefen(bearbeiten, 'grün bestand nach Gegenprobe', 'bestand')
     await bearbeiten.locator('button[type="submit"]').click()
+    await page.locator('[data-plan-punkt]').filter({ hasText: 'QA-Test Tag 11' }).locator('strong').click()
     await page.getByText('wurde bearbeitet', { exact: false }).first().waitFor()
     await page.reload({ waitUntil: 'networkidle' })
     await page.locator('[data-u1c-probe="gast"]').click()
@@ -789,7 +791,10 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
         await page.locator('[data-reise-tag="day-11"]:visible').click()
     assert.equal(await page.locator('[data-plan-punkt]').count(), 1)
+    await page.locator('[data-plan-punkt] strong').click()
     await page.getByText('wurde bearbeitet').waitFor()
+    await page.goBack()
+    await page.waitForFunction(() => location.search.includes('tag=day-11'))
     await page.locator('[data-reise-tag="day-12"]:visible').click()
     await page.waitForFunction(() => location.search.includes('tag=day-12'))
     await page.goBack()
