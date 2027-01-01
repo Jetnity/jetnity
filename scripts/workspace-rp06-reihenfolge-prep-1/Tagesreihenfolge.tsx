@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowDown, ArrowUp, Check, GripVertical, LockKeyhole, Undo2 } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { kanonisch } from '@/lib/reiseaenderung/direct/bestaetigung'
 import { datumMitJahr } from '@/lib/trips/datum-anzeige'
 import type { Trip } from '@/types/trips'
@@ -43,6 +43,16 @@ function Editor({ reise, tagId, zugriff, onBestaetigt, onGebunden, plan }: Props
   const stand = useMemo(() => kanonisch(reise), [reise])
   const [ansicht, setAnsicht] = useState(stand)
   const aktuell = useRef(stand)
+  const [fokusziel, setFokusziel] = useState<{ index?: number } | null>(null)
+  // Nach dem DOM-Umbau fokussieren, bevor ein weiterer Tastendruck eintreffen kann.
+  useLayoutEffect(() => {
+    if (!fokusziel) return
+    const { index } = fokusziel
+    const el = index === undefined ? null : bereich.current?.querySelector<HTMLButtonElement>(`[data-platz="${index}"] [data-griff]`)
+    const zielElement = el ?? bereich.current
+    zielElement?.focus()
+  }, [fokusziel])
+
   useEffect(() => {
     onGebunden?.(wartet || (!!entwurf && !offen))
   }, [entwurf, wartet, offen, onGebunden])
@@ -73,11 +83,7 @@ function Editor({ reise, tagId, zugriff, onBestaetigt, onGebunden, plan }: Props
   const ruecknahme = undo?.passt(reise) && !entwurf && !offen ? undo : null
 
   function fokus(index?: number) {
-    requestAnimationFrame(() => {
-      const el = index === undefined ? null : bereich.current?.querySelector<HTMLButtonElement>(`[data-platz="${index}"] [data-griff]`)
-      const zielElement = el ?? bereich.current
-      zielElement?.focus()
-    })
+    setFokusziel({ index })
   }
 
   function abbrechen() {
