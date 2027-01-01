@@ -48,7 +48,7 @@ type ReadAttemptObservation={
 
 export async function mountedAcceptedStoreProof(t:TestContext){
   assert.equal(process.versions.node.split('.')[0],'22');assertLocalProofEnvironment()
-  for(const [name,version] of [['react','19.2.8'],['react-dom','19.2.8'],['playwright','1.55.0']])
+  for(const [name,version] of [['react','19.2.8'],['react-dom','19.2.8'],['playwright','1.55.1']])
     assert.equal(JSON.parse(readFileSync(`node_modules/${name}/package.json`,'utf8')).version,version)
   const executablePath=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync)
   assert(executablePath,'Required installed system browser; no download or optional skip')
@@ -562,7 +562,7 @@ export async function mountedAcceptedStoreProof(t:TestContext){
     })
     assert.equal(observerOwnership.pending,0);assert.equal(observerOwnership.started,observerOwnership.settled)
     assert.equal(observerOwnership.retainedBytes,0);assert.equal(observerOwnership.observerErrors,0)
-    t.diagnostic(JSON.stringify({proof:'actual-native-mounted-workspace',node:process.versions.node,react:'19.2.8',playwright:'1.55.0',browser:browser.version(),binaryVersion,
+    t.diagnostic(JSON.stringify({proof:'actual-native-mounted-workspace',node:process.versions.node,react:'19.2.8',playwright:'1.55.1',browser:browser.version(),binaryVersion,
       actualModules:['components/trips/useAcceptedStoreTrip.ts','components/trips/useOfficialTruthPilot.ts','components/trips/Reisevorbereitung.tsx'],
       bundleSha256:bundle.sha256,bundleModules:bundle.modules,repoModules:bundle.files.length,documentCharset,proofs,
       storeRequests,pilotRequests,travellerWrites,observerOwnership,nativeCurrentResults:results.filter(value=>value.status==='current').length,sourceFetchesDuringReads:0,
