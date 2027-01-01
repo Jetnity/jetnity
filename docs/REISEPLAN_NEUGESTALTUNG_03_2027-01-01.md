@@ -17,6 +17,12 @@ Stand 01.01.2027. Auftrag REISEPLAN-NEUGESTALTUNG-03. Lokal fertig, nicht gepush
 - Bei Absage oder Verbindungsabbruch bleibt der Text stehen. Der neue Versuch trägt dieselbe Kennung: War der erste doch angekommen, entsteht kein zweiter Eintrag.
 - Schliessen, Tageswechsel und Kartenwechsel behalten den angefangenen Text, ein Neuladen nicht.
 
+## Geänderte Klickwege
+
+- Am gewählten Tag steht «Ort hinzufügen». Das volle Formular («Eintrag hinzufügen») liegt dort unter «Etwas anderes eintragen» und in der Route weiter direkt am Knopf.
+- Die Notiz eines Eintrags steht im geöffneten Eintrag, nicht mehr in der Zeile.
+- Vier bestehende Browser-Tests folgen diesen Wegen. Geprüft wird dasselbe wie vorher.
+
 ## Unverändert
 
 - Inhalt von «Organisieren», Vorbereitung und Einreise, Flugsuche und Einwilligung

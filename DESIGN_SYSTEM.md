@@ -721,11 +721,13 @@ Ergänzt 6.33 und 6.34. Regeln in `components/workspace/reise-ablauf.css`, jede 
 
 **Grund und Karten.** Im Ablauf fällt die weisse Planfläche weg. Karten stehen frei auf dem Seitengrund, getrennt durch Abstand. Die Route steht ohne gewählten Tag in einer eigenen Karte darüber.
 
-**Tag.** Pfeil zum Auf- und Zuklappen, Datumsfeld in Tagesfarbe (Wochentag kurz, Tageszahl), Wochentag gross (1.375 rem), darunter Datum, Anzahl Einträge und eingetragene Summe. Zwei Knöpfe: Der Pfeil klappt, die Überschrift wählt den Tag und bewegt die Seite nicht. Der gewählte Tag trägt zusätzlich ein Ortszeichen in Tagesfarbe. Ohne Datum steht «Tag 3».
+**Tag.** Pfeil zum Auf- und Zuklappen, Datumsfeld in Tagesfarbe (Wochentag kurz, Tageszahl), Wochentag gross (1.375 rem), darunter Datum, Anzahl Einträge und eingetragene Summe. Zwei Knöpfe: Der Pfeil klappt, die Überschrift wählt den Tag und bewegt die Seite nicht. Der gewählte Tag trägt zusätzlich ein Ortszeichen in Tagesfarbe. Ohne Datum steht «Tag 3». Unter 17 rem Planbreite (grosse Schrift auf dem Handy) steht der Wochentag in voller Breite unter dem Datumsfeld, damit er nicht zwischen Buchstaben umbricht.
 
 **Ruhiger Eintrag.** Symbol in Tagesfarbe, Name, Uhrzeit als ruhiges Feld rechts, «…». Kein Preis, kein Stand, keine Notiz. Die Art steht für Screenreader beim Namen. Ist der Plan schmaler als 22 rem, rückt die Uhrzeit über den Namen; unter 13 rem auch das Symbol.
 
 **Zwischen den Tagen.** «Weiter nach …», Hinreise, Rückreise und «Unterkunft fehlt noch» sind Karten mit Symbol, Stand und höchstens zwei Wegen. «Suchen» öffnet «Organisieren» und startet keine Suche. Ohne Reisedaten wird keine fehlende Unterkunft behauptet.
+
+**Springen.** Der gewählte Tag steht direkt unter der Kopfzeile. Nach dem Öffnen bleibt er dort, solange sich die Seite noch ordnet: höchstens eine Sekunde und nur bis zur ersten Eingabe.
 
 **«Ort hinzufügen».** Weisse Zeile am Ende jedes Tages. Die Fläche dazu hat drei Formen: über der Karte (zwei Spalten; die Karte bleibt geladen und nimmt keinen Fokus an), bildschirmfüllend (eine Spalte) oder direkt am Tag (keine Karte). Reihenfolge: eigener Ort, Ideen, «Etwas anderes eintragen», «Aktivitäten suchen». Escape schliesst, der Fokus kehrt an den Tag zurück, angefangener Text bleibt. Beim Speichern ruhen alle Knöpfe per `aria-disabled`, damit der Fokus nicht verloren geht.
 
