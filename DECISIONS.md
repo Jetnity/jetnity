@@ -7361,7 +7361,7 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 
 ## ADR-0289 – Ideen für Tokio und Kyoto mit geprüften Quellen (01.01.2027)
 
-**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-04, Schritt 9. Die Texte brauchen vor dem Merge die Inhaltsfreigabe durch den Product Owner.
+**Status** Der Product Owner hat die 20 unveränderten Texte für Tokio und Kyoto am 01.01.2027 um 15:48 Uhr (Zürich) auf `0e9534b833386b3ea530956afcb7c8717fde1f99` freigegeben. Der [PO-Grundsatz vom 01.01.2027](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8283679938) gilt auch für weitere Ziele. Die technische Abnahme von [#1446](https://github.com/Jetnity/jetnity/pull/1446) einschliesslich der Korrektur der Tageswahl bleibt davon unabhängig.
 
 **Entscheidung** Übersicht und Reiseplan lesen ihre Ideen aus `lib/trips/reiseideen.ts`. Tokio und Kyoto sind neu, die Thailand-Ideen kommen unverändert aus `lib/trips/organisieren/katalog.ts`. Das ersetzt in ADR-0288 den Satz «Ideen kommen nur aus `organisieren/katalog.ts`».
 
@@ -7371,7 +7371,7 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 | Inhalt | Name, Thema, ein bis zwei eigene Sätze. Keine Preise, Öffnungszeiten, Entfernungen, Bewertungen, Koordinaten oder Routen. |
 | Quellen | Jede Idee steht wortgleich mit offizieller Adresse und Prüfdatum in `docs/REISEIDEEN_QUELLEN.md`. Ein Test hält beides zusammen: Ohne Quelle ist die Idee nicht lieferbar. |
 | Geplantes | Was schon in der Reise steht, mit oder ohne Tag, wird nicht mehr vorgeschlagen. Verglichen wird der Name ohne Gross- und Kleinschreibung. |
-| Speichern | Im Plan über «Ort hinzufügen» (ADR-0288, eine Sperre, eine Kennung). In der Übersicht öffnet «Eintragen» das bestehende Formular mit dem gewählten Tag. |
+| Speichern | Im Plan über «Ort hinzufügen» (ADR-0288, eine Sperre, eine Kennung). «Entdecken» behält einen gültigen gewählten Tag an diesem Ziel bei. Sonst gilt der erste Reisetag über alle Aufenthalte am Ziel. Ohne passenden Tag bleiben die Ideen mit einem Hinweis sichtbar und «Eintragen» entfällt. Die Vorbelegung in «Organisieren» bleibt gleich. |
 | Ohne Ideen | Der Plan sagt es und führt zu «Organisieren». Es gibt keinen Ersatzinhalt. |
 | Bild | `Reisefoto` zeigt den Ort beim Zieltitel, nie die einzelne Idee. Unsplash bleibt in Production aus; dort steht das neutrale Motiv. |
 
@@ -7379,4 +7379,6 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 
 **Alternativen** Japan in den bestehenden Katalog aufnehmen (ändert «Organisieren» und die Flughafen-Vorschläge); Ideen von einem Anbieter oder Modell holen (Kosten, neuer Abruf, ungeprüfte Aussagen); Quellen-Adressen in der Oberfläche zeigen (nicht beauftragt, lenkt ab). Verworfen.
 
-**Folgen** «Organisieren» zeigt für Japan weiter keine Ideen. Flughäfen als Reiseziel (etwa Narita) sind nicht zugeordnet. Ändert sich ein Ort in Wirklichkeit, muss der Text neu geprüft werden; das Prüfdatum zeigt, wie alt die Prüfung ist. Datenbank, Anmeldung, Anbieter und Kosten sind unverändert, es gibt keinen neuen externen Abruf.
+**Pflege** Für jede Tatsachenaussage gelten offizielle Quellen, Beleg und Prüfdatum, Abgleich mit der eigenen Formulierung und Gegenprüfung, soweit verfügbar. Nach gesonderter technischer Freigabe muss die Pflege Änderungen automatisch abgleichen, protokollieren und die Texte regelmässig automatisch aktualisieren. Für geprüfte Textpakete entfällt die wiederholte PO-Einzelfreigabe. Unbelegte oder widersprüchliche Inhalte bleiben zurückgehalten. Nur ungelöste Fragen und notwendige Grundsatz- oder Risikoentscheide gehen an den PO. Das [Quellenverzeichnis](docs/REISEIDEEN_QUELLEN.md) beschreibt das Verfahren.
+
+**Folgen** «Organisieren» zeigt für Japan weiter keine Ideen. Flughäfen als Reiseziel (etwa Narita) sind nicht zugeordnet. Die automatische Pflege ist geplant. Dieser Schritt richtet keinen Betrieb ein und löst keine externen Abrufe aus. Datenbank, Anmeldung, Anbieter und Kosten bleiben unverändert.

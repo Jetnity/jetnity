@@ -1,17 +1,19 @@
 # Reiseplan-Neugestaltung, Schritte 9 und 10
 
-Stand 01.01.2027. Auftrag REISEPLAN-NEUGESTALTUNG-04 auf `8668cd487d0ffa90436a23630c219584db7f725b`. Lokal fertig, nicht gepusht, wartet auf die Exact-Head-Abnahme durch den Technical Lead. Entscheid: ADR-0289. Gestaltung: `DESIGN_SYSTEM.md` 6.36. Vorher: [Schritte 6 bis 8](REISEPLAN_NEUGESTALTUNG_03_2027-01-01.md).
+Stand 01.01.2027. [Draft-PR #1446](https://github.com/Jetnity/jetnity/pull/1446) basiert auf `8668cd487d0ffa90436a23630c219584db7f725b`. Die erste technische Prüfung von `0e9534b833386b3ea530956afcb7c8717fde1f99` ist bestanden. Die lokale Korrektur der Tageswahl benötigt eine eigene Exact-Head-Abnahme vor TB02. Es gelten ADR-0289 und `DESIGN_SYSTEM.md` 6.36. Die [Schritte 6 bis 8](REISEPLAN_NEUGESTALTUNG_03_2027-01-01.md) sind abgeschlossen.
 
 ## Schritt 9 · Entdecken
 
 - Tokio und Kyoto haben je zehn Ideen mit Name, Thema und ein bis zwei eigenen Sätzen. Die sieben Thailand-Ideen werden wiederverwendet.
-- Die Texte warten auf die Inhaltsfreigabe durch den Product Owner. Textpaket mit Quellen und Prüfdatum: [REISEIDEEN_QUELLEN.md](REISEIDEEN_QUELLEN.md).
+- Die 20 unveränderten Texte sind freigegeben. Das [Textpaket mit Quellen und Prüfdatum](REISEIDEEN_QUELLEN.md) enthält auch die verbindlichen Pflegeregeln für weitere Ziele. Die regelmässige automatische Aktualisierung benötigt eine eigene technische Inbetriebnahme.
 - Zugeordnet wird über die gespeicherte Ortskennung. Geplantes fällt weg, auch bei anderer Schreibweise und ohne Tag.
-- In der Übersicht öffnet «Eintragen» das bestehende Formular mit dem gewählten Tag. Im Plan trägt «Hinzufügen» die Idee direkt am gewählten Tag ein, über den Speicherweg aus Schritt 6b.
+- In der Übersicht verwendet «Eintragen» den gewählten Tag, sofern er zu einem Aufenthalt am Ziel gehört. Sonst gilt der erste passende Reisetag. Ohne passenden Tag steht ein Hinweis beim Ziel und das Formular lässt sich für diese Ideen nicht öffnen. Im Plan trägt «Hinzufügen» die Idee direkt am gewählten Tag ein, über den Speicherweg aus Schritt 6b.
 - Ziele ohne Ideen sagen das und führen zu «Organisieren».
 - `lib/trips/organisieren/katalog.ts` und die Flughafen-Vorschläge sind bytegleich.
 
 ## Schritt 10 · Gesamtabnahme
+
+Die folgenden Ergebnisse dokumentieren den ursprünglichen lokalen Lauf vor #1446. Für die Korrektur der Tageswahl prüfen die Browserfälle A–F bei 390 und 1440 px zusätzlich die Gastreise und die synthetische Kontoreise.
 
 | Bereich | Ergebnis |
 |---|---|
@@ -57,6 +59,6 @@ Datenbank, Anmeldung, Zugriffsrechte, Umgebungswerte, Einwilligung, Anbieter und
 
 ## Offen
 
-- Inhaltsfreigabe der 20 Ideentexte.
+- Technische Abnahme der Tageswahl, anschliessend erneute CI nach Push-Freigabe und separate Merge- und Release-Abnahme.
 - Nicht geprüft (NOT_RUN): WebKit und Safari, Android, TalkBack, ein echtes Telefon, der echte Cookie-Banner, die Google-Karte und echte Unsplash-Fotos.
 - «Organisieren» mit sehr langem Ortsnamen und `/planen` scrollen bei 200 % Schrift auf schmalen Handys seitlich, wie zuvor auf `main`.

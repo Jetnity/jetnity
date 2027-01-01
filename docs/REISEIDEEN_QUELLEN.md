@@ -1,6 +1,6 @@
 # Reiseideen: Texte und Quellen
 
-**Stand 01.01.2027 · wartet auf die Inhaltsfreigabe durch den Product Owner** (Auftrag REISEPLAN-NEUGESTALTUNG-04, Schritt 9)
+**Stand 01.01.2027 · Schritt 9, ADR-0289** Der Product Owner hat die 20 Texte für Tokio und Kyoto um 15:48 Uhr (Zürich) auf `0e9534b833386b3ea530956afcb7c8717fde1f99` freigegeben. Die Freigabe gilt für diese unveränderten Texte.
 
 Diese Seite ist das Textpaket für Tokio und Kyoto. Die Texte stehen wortgleich in `lib/trips/reiseideen.ts`. Alle Sätze sind selbst geschrieben. Jede Aussage wurde am Prüfdatum auf den verlinkten Seiten nachgelesen: GO TOKYO (Tourismusamt Tokio), Japan National Tourism Organization, Kyoto City Tourism Association, Meiji Jingu und Burg Nijo.
 
@@ -40,8 +40,15 @@ Diese Seite ist das Textpaket für Tokio und Kyoto. Die Texte stehen wortgleich 
 
 Preise, Öffnungszeiten, Entfernungen, Wegzeiten, Bewertungen und Koordinaten. Wer eine Idee einträgt, bekommt einen Eintrag ohne Uhrzeit und ohne Ort auf der Karte.
 
-## Einen Text ändern
+## Verbindliche Pflege für bestehende und neue Ziele
 
-Quelle öffnen, Aussage nachlesen, Text im Code und hier gleich ändern, Prüfdatum setzen, `lib/trips/reiseideen.test.ts` ausführen. Neue Texte brauchen die Inhaltsfreigabe.
+Der [PO-Grundsatz vom 01.01.2027](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8283679938) gilt auch für neue Textpakete. Geprüfte Routineänderungen brauchen keine einzelne PO-Inhaltsfreigabe.
+
+1. Jede Tatsachenaussage an einer amtlichen oder offiziellen Quelle prüfen, etwa bei der zuständigen Tourismusorganisation oder beim Betreiber. Adresse, Quellenstand und Prüfdatum festhalten. Eine zweite geeignete Quelle zur Gegenprüfung heranziehen, soweit verfügbar.
+2. Den Text selbst formulieren und Satz für Satz mit den Belegen abgleichen. Nur eindeutige und aktuelle Aussagen übernehmen. Den Wortlaut hier und im Code gleich halten und `lib/trips/reiseideen.test.ts` ausführen. Der Test vergleicht Texte und Belegangaben. Die inhaltliche Prüfung der Quellen bleibt erforderlich.
+3. Nach separat freigegebener technischer Inbetriebnahme die Quellen regelmässig automatisch auf Änderungen prüfen, den Abgleich mit den bisherigen Fassungen protokollieren und belegte Inhalte automatisch aktualisieren. Alte und neue Fassung, Belege und Prüfdatum müssen nachvollziehbar bleiben.
+4. Bei Widersprüchen oder fehlenden Belegen für die Aktualität den betroffenen Inhalt zurückhalten. Nur ungelöste Widersprüche und Unklarheiten oder notwendige Grundsatz- und Risikoentscheide an den PO geben. Die übrige geprüfte Pflege läuft selbständig weiter.
+
+Diese Automatisierung ist geplant und noch nicht eingerichtet. Die technischen Prüfungen von Exact Head und CI sowie die Abnahmen für Merge und Release bleiben erforderlich.
 
 Die sieben Thailand-Ideen stammen aus dem bestehenden Katalog von «Organisieren» und sind nicht Teil dieses Pakets.

@@ -739,7 +739,7 @@ Ergänzt 6.34 und 6.35. Keine neuen Farben.
 
 **Übersicht, «Entdecken».** Eine Gruppe je Ziel: Ortsbild 64 px (`Reisefoto`, ohne Foto das neutrale Motiv, ⓘ nur beim echten Foto), daneben der Ortsname, darunter weisse Karten. Je Ziel sind vier Ideen offen, «Alle 10 Ideen für Kyoto anzeigen» klappt nur dieses Ziel auf. Ein mehrmals besuchtes Ziel steht einmal. Geplante Ideen fallen weg; sind alle geplant, steht ein Satz mit Haken.
 
-**Karte einer Idee.** Themensymbol und Thema, Name, ein bis zwei Sätze, «Eintragen». Kein Bild: Ein Ortsfoto sagt nichts über die einzelne Idee.
+**Karte einer Idee.** Themensymbol und Thema, Name, ein bis zwei Sätze. «Eintragen» steht nur bei Zielen mit mindestens einem zugeordneten Reisetag zur Verfügung. Fehlt ein Tag, bleiben die Karten sichtbar und ein Hinweis unter dem Ortsnamen erklärt die nötige Zuordnung. Das Ortsfoto gehört zur Gruppe.
 
 **Themensymbole** (`IdeeSymbol`, Lucide): Kultur = Gebäude, Natur = Bäume, Wasser = Wellen. Sie sind Schmuck; das Thema steht in der Übersicht als Wort daneben, im Plan trägt der Name die Aussage.
 
