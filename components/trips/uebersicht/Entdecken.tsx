@@ -5,8 +5,8 @@ import { ArrowRight, Check } from 'lucide-react'
 
 import Reisefoto from '@/components/trips/organisieren/Reisefoto'
 import { StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
-import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
-import { ideenZiele, type IdeenZiel, type Reiseidee } from '@/lib/trips/reiseideen'
+import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
+import { ideenTagId, ideenZiele, type IdeenZiel } from '@/lib/trips/reiseideen'
 import type { EintragVorgabe } from '@/lib/trips/reiseschritte'
 import type { Trip, TripItem } from '@/types/trips'
 import IdeeSymbol from './IdeeSymbol'
@@ -29,19 +29,12 @@ export default function Entdecken({ reise, ohneTag, tagId, onAktivitaeten, onEin
 }) {
   const { ziele, ohne } = useMemo(() => ideenZiele(reise, ohneTag), [reise, ohneTag])
   const offen = ziele.reduce((summe, ziel) => summe + ziel.offen.length, 0)
-  const gewaehlt = reise.days.find((tag) => tag.id === tagId)
-
-  const eintragen = (ziel: IdeenZiel, idee: Reiseidee) => {
-    const vorgabe = eintragVorgabe(reise, 'aktivitaeten', { etappeId: ziel.etappe.id })
-    if (!vorgabe) return
-    const amZiel = gewaehlt?.stageId != null && ziel.etappenIds.includes(gewaehlt.stageId)
-    onEintragen({ ...vorgabe, ...(amZiel ? { tagId: gewaehlt.id } : {}), titel: idee.name })
-  }
+  const chronologie = useMemo(() => chronologischeLaeufe(reise), [reise])
 
   return (
     <Klappbereich bereich="entdecken" titel="Entdecken" zusatz={offen ? `${offen} ${offen === 1 ? 'Idee' : 'Ideen'}` : null}>
       <div className="grid min-w-0 gap-6">
-        {ziele.map((ziel) => <Ziel key={ziel.etappe.id} ziel={ziel} eintragbar={reise.days.length > 0} onEintragen={(idee) => eintragen(ziel, idee)} />)}
+        {ziele.map((ziel) => <Ziel key={ziel.etappe.id} ziel={ziel} tagId={ideenTagId(chronologie, ziel, tagId)} onEintragen={onEintragen} />)}
       </div>
       {reise.stages.length === 0 ? (
         <p className="text-body text-muted-foreground">Sobald deine Reise ein Ziel hat, findest du hier den Weg zu Aktivitäten.</p>
@@ -55,7 +48,7 @@ export default function Entdecken({ reise, ohneTag, tagId, onAktivitaeten, onEin
   )
 }
 
-function Ziel({ ziel, eintragbar, onEintragen }: { ziel: IdeenZiel; eintragbar: boolean; onEintragen: (idee: Reiseidee) => void }) {
+function Ziel({ ziel, tagId, onEintragen }: { ziel: IdeenZiel; tagId: string | null; onEintragen: (vorgabe: EintragVorgabe) => void }) {
   const [alle, setAlle] = useState(false)
   const { ort, etappe, offen } = ziel
   return (
@@ -67,6 +60,9 @@ function Ziel({ ziel, eintragbar, onEintragen }: { ziel: IdeenZiel; eintragbar: 
         </div>
         <h3 className="min-w-0 flex-[1_1_8rem] text-subtitle text-foreground [overflow-wrap:anywhere]">{ort}</h3>
       </div>
+      {!tagId && offen.length > 0 ? (
+        <p className="mt-2 text-body text-muted-foreground [overflow-wrap:anywhere]" data-entdecken-ohne-tag="">Für {ort} fehlt ein Reisetag. Ordne dem Ziel zuerst einen Tag zu, um eine Idee einzutragen.</p>
+      ) : null}
       {offen.length > 0 ? (
         <ul className="reise-karten mt-3 grid min-w-0 gap-2">
           {(alle ? offen : offen.slice(0, SICHTBAR)).map((idee) => (
@@ -74,9 +70,9 @@ function Ziel({ ziel, eintragbar, onEintragen }: { ziel: IdeenZiel; eintragbar: 
               <p className="flex min-w-0 items-center gap-2 text-meta text-muted-foreground"><span className="entdecken-symbol" aria-hidden="true"><IdeeSymbol thema={idee.thema} /></span>{idee.thema}</p>
               <h4 className="mt-1 text-subtitle text-foreground [overflow-wrap:anywhere]">{idee.name}</h4>
               <p className="mt-0.5 text-body text-muted-foreground">{idee.text}</p>
-              {eintragbar ? (
+              {tagId ? (
                 <div className="mt-auto pt-2">
-                  <button type="button" aria-label={`${idee.name} eintragen`} onClick={() => onEintragen(idee)} className="inline-flex min-h-11 items-center rounded-full bg-muted px-4 text-sm font-semibold text-foreground hover:bg-border">Eintragen</button>
+                  <button type="button" aria-label={`${idee.name} eintragen`} onClick={() => onEintragen({ kind: 'activity', tagId, titel: idee.name })} className="inline-flex min-h-11 items-center rounded-full bg-muted px-4 text-sm font-semibold text-foreground hover:bg-border">Eintragen</button>
                 </div>
               ) : null}
             </li>

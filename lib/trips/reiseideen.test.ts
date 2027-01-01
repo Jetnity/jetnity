@@ -2,8 +2,11 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
+import { n12Reise } from '@/lib/trips/n12-chronology-1/fixture'
+import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
 import { etappenZiel, vorgeschlagenerFlughafen } from '@/lib/trips/organisieren/katalog'
-import { ideenZiele, offeneReiseideen, reiseideen } from '@/lib/trips/reiseideen'
+import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
+import { ideenTagId, ideenZiele, offeneReiseideen, reiseideen } from '@/lib/trips/reiseideen'
 import type { TripDay, TripItem, TripStage } from '@/types/trips'
 
 const etappe = (id: string, name: string, countryCode: string | null, placeId: string | null, position = 1): TripStage =>
@@ -78,5 +81,35 @@ describe('Ideen von Jetnity', () => {
     const { ziele, ohne } = ideenZiele(reise([tokio, kyoto, { ...tokio, id: 'tyo-2', position: 3 }, etappe('osa', 'Osaka', 'JP', 'geonames:1853909', 4)]), [])
     assert.deepEqual(ziele.map((ziel) => [ziel.ort, ziel.etappenIds]), [['Tokio', ['tyo', 'tyo-2']], ['Kyoto', ['kyo']]])
     assert.deepEqual(ohne, ['Osaka'])
+  })
+})
+
+describe('Tag für eine Idee in der Übersicht', () => {
+  const basis = n12Reise()
+  const stages = [tokio, kyoto, { ...kyoto, id: 'wieder', position: 3 }]
+  const tag = (id: string, dayIndex: number, stageId: string | null): TripDay =>
+    ({ ...basis.days[0]!, id, dayIndex, stageId, dayDate: null, items: [] })
+  const ziel = ideenZiele({ stages, days: [] }, []).ziele[1]!
+  const folge = (...days: TripDay[]) => chronologischeLaeufe({ ...basis, stages, days })
+
+  it('prüft eine veraltete Auswahl neu und folgt auch ohne Datum dem Tagesindex', () => {
+    const tage = folge(tag('spät', 4, 'wieder'), tag('früh', 3, 'wieder'), tag('offen', 2, null), tag('umgezogen', 1, 'tyo'))
+    for (const auswahl of [undefined, 'gelöscht', 'umgezogen', 'offen']) {
+      assert.equal(ideenTagId(tage, ziel, auswahl), 'früh')
+    }
+    assert.equal(ideenTagId(tage, ziel, 'spät'), 'spät')
+  })
+
+  it('bietet bei fehlenden oder uneindeutigen Tagen keine Vorbelegung an', () => {
+    assert.equal(ideenTagId(folge(), ziel), null)
+    assert.equal(ideenTagId(folge(tag('alt', 1, 'entfernt')), ziel, 'alt'), null)
+    assert.equal(ideenTagId(folge(tag('a', 1, 'tyo'), tag('a', 2, 'kyo')), ziel, 'a'), null)
+    assert.equal(ideenTagId(folge(tag('a', 1, 'kyo'), tag('b', 1, 'wieder')), ziel), null)
+  })
+
+  it('nur «Organisieren» darf ohne passenden Tag auf den ersten Reisetag zurückfallen', () => {
+    const reise = { ...basis, stages, days: [tag('erster', 1, 'tyo')] }
+    assert.equal(ideenTagId(chronologischeLaeufe(reise), ziel, 'erster'), null)
+    assert.deepEqual(eintragVorgabe(reise, 'aktivitaeten', { etappeId: kyoto.id }), { kind: 'activity', tagId: 'erster' })
   })
 })

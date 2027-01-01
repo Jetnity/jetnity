@@ -9,6 +9,7 @@
 // Entfernungen, Bewertungen oder Koordinaten.
 
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
+import type { Chronologie } from '@/lib/trips/n12-chronology-1/laeufe'
 import { etappenZiel, type Ausflug } from '@/lib/trips/organisieren/katalog'
 import type { Trip, TripItem, TripStage } from '@/types/trips'
 
@@ -169,4 +170,12 @@ export function ideenZiele(reise: Pick<Trip, 'days' | 'stages'>, ohneTag: readon
     else gruppen.set(alle, { ort, etappe, etappenIds: [etappe.id], offen: offeneReiseideen(reise, ohneTag, etappe) })
   }
   return { ziele: [...gruppen.values()], ohne: [...ohne] }
+}
+
+/** Nur Tage dieses Ziels. Die Auswahl gilt auch bei einem späteren Aufenthalt. */
+export function ideenTagId(chronologie: Chronologie, ziel: IdeenZiel, gewaehlt?: string): string | null {
+  const tage = chronologie.laeufe.flatMap((lauf) =>
+    lauf.stageId && ziel.etappenIds.includes(lauf.stageId) ? lauf.tage : [],
+  )
+  return tage.find((tag) => tag.id === gewaehlt)?.id ?? tage[0]?.id ?? null
 }

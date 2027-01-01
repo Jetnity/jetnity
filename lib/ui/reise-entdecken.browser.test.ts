@@ -237,21 +237,33 @@ const kontoIdeen: Plugin = {
   },
 }
 
-test('Kontoreise: Eine Idee steht nach Doppelklick, Absage und neuem Versuch genau einmal am Tag, auch nach dem Neuladen', { timeout: 90_000 }, async () => {
-  const html = dokument(css, await bundeln(false, 'ideen-konto', [kontoIdeen, kontoAttrappe]))
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'de-CH', reducedMotion: 'reduce' })
+let kontoHtml: string | undefined
+async function kontoOeffnen(breite: number, query: string, reise: Trip) {
+  const html = kontoHtml ??= dokument(css, await bundeln(false, 'ideen-konto', [kontoIdeen, kontoAttrappe]))
+  const page = await browser.newPage({ viewport: { width: breite, height: 900 }, locale: 'de-CH', reducedMotion: 'reduce' })
   page.setDefaultTimeout(8000)
-  const reise = japan()
+  const fremd: string[] = []
+  await page.route('**/*', (route) => {
+    if (new URL(route.request().url()).origin !== server.origin) {
+      fremd.push(route.request().url())
+      return route.abort()
+    }
+    return route.request().resourceType() === 'document' ? route.fulfill({ contentType: 'text/html', body: html }) : route.continue()
+  })
+  await page.addInitScript(({ trip, vorlage }) => {
+    if (!localStorage.getItem('pruef-konto')) localStorage.setItem('pruef-konto', JSON.stringify(trip))
+    Object.assign(window, { __vorlage: vorlage })
+  }, { trip: reise, vorlage: n12Punkt({ id: 'vorlage', kind: 'activity', title: 'Vorlage', dayId: 'tyo-2', position: 1, priceAmount: null, priceCurrency: null }) })
+  await page.goto(`${server.origin}/reisen/trip-white-mint${query}`)
+  return { page, fremd }
+}
+
+test('Kontoreise: Eine Idee steht nach Doppelklick, Absage und neuem Versuch genau einmal am Tag, auch nach dem Neuladen', { timeout: 90_000 }, async () => {
+  const { page, fremd } = await kontoOeffnen(1440, '?ansicht=plan', japan())
   const name = TOKIO[1]!.name
   const idee = () => flaeche(page).locator('li', { hasText: name }).getByRole('button')
   const amTag = () => page.evaluate(() => (JSON.parse(localStorage.getItem('pruef-konto')!) as Trip).days.map((tag) => tag.items.map((punkt) => punkt.title)))
   try {
-    await page.route('**/*', (route) => route.request().resourceType() === 'document' ? route.fulfill({ contentType: 'text/html', body: html }) : new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort())
-    await page.addInitScript(({ trip, vorlage }) => {
-      if (!localStorage.getItem('pruef-konto')) localStorage.setItem('pruef-konto', JSON.stringify(trip))
-      Object.assign(window, { __vorlage: vorlage })
-    }, { trip: reise, vorlage: n12Punkt({ id: 'vorlage', kind: 'activity', title: 'Vorlage', dayId: 'tyo-2', position: 1, priceAmount: null, priceCurrency: null }) })
-    await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=plan`)
     await ortKnopf(page, 'tyo-2').click()
     await idee().dblclick()
     await page.locator('[data-ort-fehler]').waitFor()
@@ -269,5 +281,138 @@ test('Kontoreise: Eine Idee steht nach Doppelklick, Absage und neuem Versuch gen
     await ortKnopf(page, 'tyo-1').click()
     await flaeche(page).waitFor()
     assert.equal(await idee().count(), 0, 'geplant heisst nicht mehr vorgeschlagen')
+    assert.deepEqual(fremd, [])
+  } finally { await page.close() }
+})
+
+/** Kyoto kann beim ersten Besuch ohne Tage bleiben und nach Osaka erneut vorkommen. */
+function aufenthalte(ersterMitTagen: boolean, wiederkehr: boolean): Trip {
+  const reise = japan()
+  const beginn = Date.parse(`${reise.startDate}T12:00:00Z`)
+  const datum = (i: number) => new Date(beginn + i * 86_400_000).toISOString().slice(0, 10)
+  const etappen = wiederkehr ? [...reise.stages, { ...reise.stages[1]!, id: 'kyoB', position: 4 }] : reise.stages
+  const days: TripDay[] = []
+  const stages = etappen.map((etappe) => {
+    if (etappe.id === 'kyo' && !ersterMitTagen) return { ...etappe, arrivalDate: null, departureDate: null }
+    const arrivalDate = datum(days.length)
+    for (const nr of [1, 2]) {
+      days.push({ ...reise.days[0]!, id: `${etappe.id}-${nr}`, dayIndex: days.length + 1, dayDate: datum(days.length), stageId: etappe.id, items: [] })
+    }
+    return { ...etappe, arrivalDate, departureDate: datum(days.length) }
+  })
+  return { ...reise, days, stages, endDate: datum(days.length - 1) }
+}
+
+const faelle = [
+  { id: 'A', erster: false, zweiter: false, wahl: 'osa-2', soll: null },
+  { id: 'B', erster: true, zweiter: true, wahl: 'kyoB-2', soll: 'kyoB-2' },
+  { id: 'C', erster: false, zweiter: true, wahl: 'kyoB-2', soll: 'kyoB-2' },
+  { id: 'D', erster: false, zweiter: true, wahl: 'osa-2', soll: 'kyoB-1' },
+  { id: 'E', erster: true, zweiter: true, wahl: 'osa-2', soll: 'kyo-1' },
+  { id: 'F', erster: true, zweiter: false, wahl: 'kyo-2', soll: 'kyo-2' },
+]
+
+async function pruefeZieltag(konto: boolean, breite: number, { erster, zweiter, wahl, soll }: typeof faelle[number]) {
+  const reise = aufenthalte(erster, zweiter)
+  const query = `?ansicht=plan&tag=${wahl}`
+  const { page, fremd } = konto ? await kontoOeffnen(breite, query, reise) : await oeffnen(breite, query, { reise })
+  const fehler: string[] = []
+  page.on('pageerror', (error) => fehler.push(error.message))
+  const name = KYOTO[0]!.name
+  const punkte = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as Trip).days.flatMap((tag) =>
+    tag.items.map((punkt) => [tag.id, punkt.title, punkt.kind])), konto ? 'pruef-konto' : SPEICHER)
+  const rufe = () => page.evaluate(() => (window as unknown as { __rufe?: { dayId: string; clientRef: string }[] }).__rufe ?? [])
+  try {
+    await page.locator('[data-plan-ablauf]').waitFor()
+    await page.getByRole('button', { name: 'Übersicht', exact: true }).first().click()
+    const kyoto = ziel(page, 'kyo')
+    await kyoto.waitFor()
+    assert.deepEqual(await page.locator('[data-entdecken-ziel] h3').allTextContents(), ['Tokio', 'Kyoto'])
+    const editor = page.locator('[data-planpunkt-editor]')
+    if (!soll) {
+      const hinweis = kyoto.locator('[data-entdecken-ohne-tag]')
+      assert.ok(await hinweis.isVisible())
+      assert.match(await hinweis.innerText(), /Für Kyoto fehlt ein Reisetag/)
+      await kyoto.getByRole('button', { name: /^Alle/ }).click()
+      assert.equal(await kyoto.locator('[data-entdecken-idee]').count(), KYOTO.length)
+      assert.equal(await kyoto.getByRole('button', { name: /eintragen/i }).count(), 0)
+      assert.ok(await ziel(page, 'tyo').getByRole('button', { name: `${TOKIO[0]!.name} eintragen` }).isEnabled())
+      assert.equal(await editor.count(), 0)
+      assert.deepEqual(await rufe(), [])
+    } else {
+      assert.equal(await kyoto.locator('[data-entdecken-ohne-tag]').count(), 0)
+      await kyoto.getByRole('button', { name: `${name} eintragen` }).click()
+      const tag = editor.getByLabel('Tag im Plan')
+      assert.equal(await tag.inputValue(), soll)
+      assert.equal(await editor.getByLabel('Titel').inputValue(), name)
+      assert.deepEqual(await punkte(), [])
+      const speichern = editor.getByRole('button', { name: 'Speichern', exact: true })
+      if (konto) {
+        await speichern.dblclick()
+        await editor.getByRole('alert').waitFor()
+        assert.match(await editor.getByRole('alert').innerText(), /konnte nicht gespeichert werden/)
+        assert.deepEqual(await punkte(), [])
+        assert.deepEqual((await rufe()).map((ruf) => ruf.dayId), [soll])
+        assert.equal(await tag.inputValue(), soll)
+        assert.equal(await editor.getByLabel('Titel').inputValue(), name)
+        await speichern.dblclick()
+      } else await speichern.click()
+      await editor.waitFor({ state: 'detached' })
+      if (konto) {
+        const versuche = await rufe()
+        assert.deepEqual(versuche.map((ruf) => ruf.dayId), [soll, soll])
+        assert.ok(versuche[0]!.clientRef)
+        assert.equal(versuche[0]!.clientRef, versuche[1]!.clientRef)
+      }
+    }
+    const erwartet = soll ? [[soll, name, 'activity']] : []
+    assert.deepEqual(await punkte(), erwartet)
+    await page.reload()
+    if (soll) await page.locator(`[data-ablauf-tag="${soll}"] [data-plan-punkt]`).filter({ hasText: name }).waitFor()
+    else await kyoto.locator('[data-entdecken-ohne-tag]').waitFor()
+    assert.deepEqual(await punkte(), erwartet)
+    assert.deepEqual(fremd, [])
+    assert.deepEqual(fehler, [])
+  } finally { await page.close() }
+}
+
+for (const konto of [false, true]) {
+  for (const breite of [390, 1440]) {
+    for (const fall of faelle) {
+      test(`Übersicht ${fall.id} · ${konto ? 'Konto' : 'Gast'} · ${breite} px · ${fall.wahl} → ${fall.soll ?? 'Kyoto ohne Tag'}`,
+        () => pruefeZieltag(konto, breite, fall))
+    }
+  }
+}
+
+test('Gast: Nach dem Öffnen wurde der Tag Osaka zugeordnet. Die Idee bleibt ungespeichert', async () => {
+  const reise = aufenthalte(false, true)
+  const { page, fremd } = await oeffnen(390, '?ansicht=plan&tag=kyoB-1', { reise })
+  const name = KYOTO[0]!.name
+  const editor = page.locator('[data-planpunkt-editor]')
+  const eintragen = async () => {
+    await page.locator('[data-plan-ablauf]').waitFor()
+    await page.getByRole('button', { name: 'Übersicht', exact: true }).first().click()
+    await ziel(page, 'kyo').getByRole('button', { name: `${name} eintragen` }).click()
+    return editor.getByLabel('Tag im Plan').inputValue()
+  }
+  try {
+    assert.equal(await eintragen(), 'kyoB-1')
+    // Ein zweiter Bearbeiter verlängert Osaka um den ersten Tag des zweiten Kyoto-Besuchs.
+    const geaendert = await page.evaluate((key) => {
+      const reise = JSON.parse(localStorage.getItem(key)!) as Trip
+      const beginn = reise.days.find((tag) => tag.id === 'kyoB-2')!.dayDate
+      reise.stages.find((etappe) => etappe.id === 'osa')!.departureDate = beginn
+      reise.stages.find((etappe) => etappe.id === 'kyoB')!.arrivalDate = beginn
+      reise.days.find((tag) => tag.id === 'kyoB-1')!.stageId = 'osa'
+      localStorage.setItem(key, JSON.stringify(reise))
+      return localStorage.getItem(key)
+    }, SPEICHER)
+    await editor.getByRole('button', { name: 'Speichern', exact: true }).click()
+    assert.match(await editor.getByRole('alert').innerText(), /Bitte lade die Reise neu/)
+    assert.equal(await page.evaluate((key) => localStorage.getItem(key), SPEICHER), geaendert)
+    await page.reload()
+    assert.equal(await eintragen(), 'kyoB-2')
+    assert.deepEqual(fremd, [])
   } finally { await page.close() }
 })
