@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Plus } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 
 type Option<T extends string> = { id: T; label: string; accessibleLabel?: string }
@@ -73,18 +73,5 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
         </button>
       ))}
     </div>
-  )
-}
-
-export function InlineSecondaryAction({ children, onClick, expanded }: {
-  children: ReactNode
-  onClick: () => void
-  expanded?: boolean
-}) {
-  return (
-    <button type="button" onClick={onClick} aria-expanded={expanded}
-      className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-lg text-left text-sm font-semibold text-foreground hover:underline">
-      <Plus size={16} className="shrink-0" aria-hidden="true" />{children}
-    </button>
   )
 }

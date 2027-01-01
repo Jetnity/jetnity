@@ -16,6 +16,9 @@ import {
   TEST_ANBIETER_STAND,
   TEST_GEHEIMNIS,
   TEST_JETZT_MS,
+  TEST_KUNDE,
+  TEST_PERIODE_ENDE,
+  TEST_PERIODE_START,
 } from '@/lib/abo/stripe/fixtures'
 import { stripeSignaturKopf } from '@/lib/abo/stripe/webhook'
 import { integrationLokalVerarbeiten } from '@/lib/abo/stripe/integration/verarbeitung'
@@ -597,12 +600,59 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     })
   }
 
-  await t.test('gültige Signatur verbindet Eingang und dauerhaften Vertrag', async () => {
+  // Beide Snapshots waren beim signierten Eingang aktiv. Erst die echte Clusterzeit
+  // unterscheidet bei der Verarbeitung die laufende von der abgelaufenen Periode.
+  const clusterSekunde = Number(await sql('SELECT floor(extract(epoch FROM clock_timestamp()))'))
+  assert.ok(Number.isSafeInteger(clusterSekunde) && clusterSekunde > 0)
+  const periodeVerarbeiten = async (abo: string, bis: number) => {
+    const ab = clusterSekunde - 86_400
+    const eingang = clusterSekunde - 120
+    assert.equal(await als('service_role', `SELECT public.stripe_identitaet_binden(
+      ${sqlText(konto)}, ${sqlText(TEST_KUNDE)}, ${sqlText(abo)})`), 'GEBUNDEN')
+    const objekt = stripeAboObjekt({ id: abo, current_period_start: ab, current_period_end: bis })
+    const ereignis = stripeEreignis({ id: `evt_${abo}`, object: objekt })
+    ereignis.created = eingang
+    const rohkoerper = JSON.stringify(ereignis)
+    const stand = snapshotMitVersion(
+      { id: abo, currentPeriodStart: ab, currentPeriodEnd: bis },
+      new Date(eingang * 1000).toISOString(),
+    )
+    const ausgang = await integrationLokalVerarbeiten({
+      rohkoerper,
+      signaturKopf: stripeSignaturKopf(rohkoerper, TEST_GEHEIMNIS, eingang),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: eingang * 1000,
+      ports: { ...ports, anbieterStandLesen: async () => stand },
+    })
+    assert.equal(ausgang.ok, true)
+    assert.equal(ausgang.ok && ausgang.ausgang, 'VERARBEITET')
+    assert.equal(ausgang.ereignisGeschrieben, true)
+    assert.equal(ausgang.aboGeaendert, true)
+    assert.equal(ausgang.uebernahme, 'UEBERNOMMEN')
+    assert.equal(ausgang.produktberechtigt, false)
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = ${sqlText(abo)}
+      AND gueltig_ab = to_timestamp(${ab}) AND gueltig_bis = to_timestamp(${bis})`), 'aktiv')
+    return ausgang
+  }
+
+  await t.test('gültige Signatur verbindet Eingang und dauerhaften Vertrag mit aktuell gültiger Periode', async () => {
+    const ausgang = await periodeVerarbeiten('sub_nativ_laufend', clusterSekunde + 86_400)
+    assert.equal(ausgang.ok && ausgang.aboGueltig, true)
+  })
+
+  await t.test('eine seit dem Eingang abgelaufene Periode ist trotz aktivem Anbieterstatus ungültig', async () => {
+    const ausgang = await periodeVerarbeiten('sub_nativ_abgelaufen', clusterSekunde - 60)
+    assert.equal(ausgang.ok && ausgang.aboGueltig, false)
+  })
+
+  await t.test('historischer Identitätsvektor für Wiederholung und Hash-Parität bleibt unverändert', async () => {
     const ausgang = await senden(stripeEreignis({ id: 'evt_nativ_1' }))
     assert.equal(ausgang.ok, true)
     assert.equal(ausgang.ok && ausgang.ausgang, 'VERARBEITET')
-    assert.equal(ausgang.ok && ausgang.aboGueltig, true)
     assert.equal(ausgang.produktberechtigt, false)
+    const gespeichert = await ports.ereignisLesen('evt_nativ_1')
+    assert.equal(gespeichert?.gueltigAb, new Date(TEST_PERIODE_START * 1000).toISOString())
+    assert.equal(gespeichert?.gueltigBis, new Date(TEST_PERIODE_ENDE * 1000).toISOString())
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_1'`), '1')
     assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`), 'aktiv')
     assert.equal(await sql(`SELECT count(*) FROM abo_private.ki_verbrauch`), '0')

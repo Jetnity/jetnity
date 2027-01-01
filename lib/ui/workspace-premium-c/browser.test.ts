@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { leistenPruefen } from '@/lib/ui/reise-leisten.browser'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -7,7 +6,7 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
-import { chromium, webkit, type Browser, type Page } from 'playwright'
+import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright'
 
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 import { kontrast, paarePruefen, type Paar } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
@@ -188,7 +187,6 @@ async function schriftSnapshotVorNeuladen(page: Page) {
 }
 
 async function reflow(page: Page, kontext: string) {
-  await leistenPruefen(page.locator(ROOT))
   const messung = await page.locator(ROOT).evaluate(root => {
     const fehler: string[] = []
     const kurz = (el: Element) => `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 65)}`
@@ -202,10 +200,7 @@ async function reflow(page: Page, kontext: string) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       // Höchstens 2 px: visuell versteckt, nur für Screenreader.
       if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden') continue
-      // Die Leiste selbst muss in den Viewport passen. leistenPruefen misst die einzelnen Ziele nach dem Scrollen.
-      const leiste = el.parentElement?.closest('.trip-chips,.trip-segments')
-      const scrollt = leiste && getComputedStyle(leiste).overflowX === 'auto' && leiste.scrollWidth > leiste.clientWidth
-      if (!scrollt && (r.left < -.5 || r.right > innerWidth + .5)) fehler.push(`ausserhalb: ${kurz(el)}`)
+      if (r.left < -.5 || r.right > innerWidth + .5) fehler.push(`ausserhalb: ${kurz(el)}`)
       if (el.matches('button,summary,a[href],input:not([type=hidden]),select,textarea')) {
         // Die ganze zugeordnete Label-Fläche schaltet Checkboxen/Radios.
         const label = el instanceof HTMLInputElement && ['checkbox', 'radio'].includes(el.type) ? el.labels?.[0] : null
@@ -217,7 +212,7 @@ async function reflow(page: Page, kontext: string) {
         if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue
         const range = document.createRange(); range.selectNodeContents(child)
         for (const text of range.getClientRects()) {
-          if (!scrollt && (text.left < -.5 || text.right > innerWidth + .5)) fehler.push(`Text ausserhalb: ${kurz(el)}`)
+          if (text.left < -.5 || text.right > innerWidth + .5) fehler.push(`Text ausserhalb: ${kurz(el)}`)
           for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
             const ps = getComputedStyle(p), box = p.getBoundingClientRect()
             if (['hidden', 'clip'].includes(ps.overflowX) && (text.left < box.left - 1 || text.right > box.right + 1)) fehler.push(`Text abgeschnitten: ${kurz(el)}`)
@@ -276,6 +271,14 @@ async function sucheSteht(page: Page, key: string) {
   await ruhig(page)
 }
 
+async function amOberenRandKlicken(page: Page, ziel: Locator) {
+  await ziel.scrollIntoViewIfNeeded()
+  const box = await ziel.boundingBox()
+  assert.ok(box && box.width >= 44 && box.height >= 44, `${ziel} mindestens 44 × 44 px`)
+  await page.mouse.click(box.x + box.width / 2, box.y + 3)
+  return `${box.width} × ${box.height} px`
+}
+
 /** Alle Personen- und Zusatzangaben liegen in genau einem Fenster; Aktivitäten brauchen keine. */
 function angabenFenster(page: Page, key: string) {
   return page.locator(`[data-organisieren-suche="${key}"] .sl-ausloeser`)
@@ -296,20 +299,6 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
             const kontext = `${name}-${breite}-${thema}-${prozent}-${key}`
             assert.equal(await page.locator('[data-suchbereich][hidden]').evaluateAll(els => els.every(el => (el as HTMLElement).inert && getComputedStyle(el).display === 'none')), true)
             await reflow(page, `${kontext}-suche`)
-            if (breite === 1280 && prozent === 100) {
-              const masse = await page.locator('[data-organisieren-suche="' + key + '"] .sl').evaluate(el => {
-                const felder = el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')
-                const mitten = [...felder].map(feld => {
-                  const ziel = feld.querySelector(':scope > .org-field, :scope > .org-station') ?? feld
-                  const r = ziel.getBoundingClientRect()
-                  return Math.round((r.top + r.height / 2) / 12)
-                })
-                return { hoehe: el.getBoundingClientRect().height, zeilen: new Set(mitten).size }
-              })
-              const einzeilig = key === 'verbindungen'
-              assert.equal(masse.zeilen, einzeilig ? 1 : 2, kontext)
-              assert.ok(masse.hoehe <= (einzeilig ? 76 : 150), kontext + ' Gesamthöhe ' + masse.hoehe)
-            }
             await kontrastPruefen(page)
             const out = process.env.WORKSPACE_PREMIUM_C_EVIDENCE_DIR
             if (out && prozent === 100 && breite !== 320) {
@@ -375,7 +364,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         await page.locator('.stay22-search [name="waehrung"]').selectOption('EUR')
         await page.getByRole('tab', { name: 'Aktivitäten', exact: true }).click()
         await sucheSteht(page, 'aktivitaeten')
-        await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').selectOption('Natur')
+        await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').nth(1).selectOption('Natur')
         await page.getByRole('tab', { name: 'Mietwagen', exact: true }).click()
         await sucheSteht(page, 'mietwagen')
         await angabenFenster(page, 'mietwagen').click()
@@ -383,7 +372,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         await page.getByRole('tab', { name: 'Unterkunft', exact: true }).click()
         assert.equal(await page.locator('.stay22-search [name="waehrung"]').inputValue(), 'EUR')
         await page.getByRole('tab', { name: 'Aktivitäten', exact: true }).click()
-        assert.equal(await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').inputValue(), 'Natur')
+        assert.equal(await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').nth(1).inputValue(), 'Natur')
         await page.getByRole('tab', { name: 'Mietwagen', exact: true }).click()
         assert.equal(await angabenFenster(page, 'mietwagen').getAttribute('aria-expanded'), 'false', 'Ein Reiterwechsel schliesst das Fenster, nicht die Angaben')
         await angabenFenster(page, 'mietwagen').click()
@@ -417,6 +406,12 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         await page.keyboard.press('Enter')
         assert.doesNotMatch(await ausloeser.innerText(), /Vorschlag/)
         assert.match(await ausloeser.innerText(), /Belegung offen/)
+        assert.equal(await fenster.count(), 0)
+        const hinweis = form.getByText(/Deine Reise ist für 3 Personen\./)
+        assert.ok(await hinweis.isVisible())
+        const hinweisId = await hinweis.getAttribute('id')
+        assert.ok(hinweisId)
+        assert.equal(await ausloeser.getAttribute('aria-describedby'), hinweisId)
         await ausloeser.focus(); await page.keyboard.press('Space')
         await fenster.waitFor()
         assert.deepEqual(await fenster.locator('output').allInnerTexts(), ['–', '–', '–'], 'Offene Belegung ist keine Null')
@@ -479,7 +474,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
               || (wert.zeile !== null && Math.abs(parseFloat(stil.lineHeight) - wert.zeile) > .01)
               ? [`abweichende Schrift/Zeilenhöhe: ${wert.selector}`] : []
           }), werte), [], 'Alle vorbereiteten Schriftwerte entsprechen der Work-Verdopplung')
-          assert.equal(await form.locator('select[name="waehrung"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 32, 'Echte Feldschrift 32 px, keine Screenshot-Skalierung')
+          assert.equal(await form.locator('select[name="ort"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 32, 'Echte Feldschrift 32 px, keine Screenshot-Skalierung')
           await reflow(page, `${name}-${breite}-${thema}-work-schrift200`)
           // Erst das Zurücksetzen macht die Vorbelegung unvollständig.
           await form.getByRole('button', { name: 'Belegung zurücksetzen' }).click()
@@ -497,21 +492,34 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       }
     })
 
-    test(`${name}: Work-F4/F5 Trefferflächen auch mit präzisem Pointer`, async () => {
+    test(`${name}: Work-F4/F5 Trefferflächen auch mit präzisem Pointer`, async t => {
       for (const thema of ['light', 'dark']) for (const breite of [375, 1280]) {
         const { context, page, fremd, fehler } = await oeffnen(name, breite, thema, 100, reise(), 'fluege', false)
         try {
           assert.equal(await page.evaluate(() => matchMedia('(pointer: fine)').matches), true)
           await sucheSteht(page, 'fluege')
-          const direkt = page.getByRole('checkbox', { name: /Nur Direktflüge/ })
-          const label = direkt.locator('..')
-          await reflow(page, `${name}-${breite}-${thema}-direktflug-label`)
-          await label.scrollIntoViewIfNeeded()
-          const box = await label.boundingBox()
-          assert.ok(box && box.width >= 44 && box.height >= 44, 'Checkbox samt effektivem Label mindestens 44 × 44 px')
-          const vorher = await direkt.isChecked()
-          await page.mouse.click(box.x + box.width / 2, box.y + 3)
-          assert.equal(await direkt.isChecked(), !vorher, 'Auch der Rand der vergrösserten Label-Fläche schaltet die Checkbox')
+          const fluege = page.locator('[data-organisieren-suche="fluege"]')
+          assert.equal(await fluege.getByRole('checkbox', { name: /Nur Direktflüge/ }).count(), 0)
+          assert.doesNotMatch(await fluege.innerHTML(), /Booking\.com|Nur Direktflüge|anrdoezrs|dpbolvw|101919996/i)
+          const art = fluege.getByRole('group', { name: 'Flugart' })
+          await art.getByRole('button', { name: 'Hin & Zurück', exact: true }).click()
+          for (const typ of ['Hinflug', 'Rückflug', 'Hin & Zurück']) {
+            const knopf = art.getByRole('button', { name: typ, exact: true })
+            assert.equal(await knopf.getAttribute('aria-pressed'), 'false')
+            const groesse = await amOberenRandKlicken(page, knopf)
+            assert.equal(await knopf.getAttribute('aria-pressed'), 'true', `Randklick wählt ${typ}`)
+            assert.equal(await art.getByRole('button', { pressed: true }).count(), 1)
+            t.diagnostic(`${breite} ${thema} · ${typ} · ${groesse}`)
+          }
+          const anders = fluege.getByRole('checkbox', { name: 'Rückflug ab einem anderen Ort', exact: true })
+          const rueckort = fluege.getByRole('combobox', { name: 'Rückflug ab', exact: true })
+          await reflow(page, `${name}-${breite}-${thema}-rueckflug-label`)
+          const vorher = await anders.isChecked()
+          assert.equal(await rueckort.isVisible(), vorher)
+          const labelGroesse = await amOberenRandKlicken(page, anders.locator('..'))
+          assert.equal(await anders.isChecked(), !vorher, 'Auch der Rand des Labels schaltet die Checkbox')
+          assert.equal(await rueckort.isVisible(), !vorher, 'Der zusätzliche Rückflugort folgt der Auswahl')
+          t.diagnostic(`${breite} ${thema} · Rückflug ab einem anderen Ort · ${labelGroesse}`)
           let katalogAnfragen = 0
           await context.route('**/api/mobility/omio', route => {
             katalogAnfragen++

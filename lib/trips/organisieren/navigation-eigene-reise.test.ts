@@ -174,7 +174,7 @@ test('an explicit stage preselects that search and loads its partner area; plain
   const unterkunft = renderToStaticMarkup(createElement(Organisieren, {
     reise, tab: 'unterkunft', etappeId: etappe, kategorieWaehlen: () => {}, onItem: () => {},
   }))
-  assert.match(unterkunft, new RegExp('<button value="' + etappe + '"[^>]*aria-pressed="true"'))
+  assert.match(unterkunft, new RegExp('<option value="' + etappe + '" selected="">'))
   const aktivitaeten = (etappeId?: string) => renderToStaticMarkup(createElement(Organisieren, {
     reise, tab: 'aktivitaeten', etappeId, kategorieWaehlen: () => {}, onItem: () => {},
     partnerAktivitaeten: createElement('div', { 'data-partner-probe': '' }),

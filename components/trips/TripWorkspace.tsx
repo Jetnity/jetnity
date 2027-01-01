@@ -1694,7 +1694,7 @@ export default function TripWorkspace({
       reiseoptionen={reiseoptionen}
       aktion={(
         <ReiseAendernKnopf
-          kompakt={modus.ansicht !== 'uebersicht' && modus.ansicht !== 'plan'}
+          kompakt={modus.ansicht !== 'uebersicht' && modus.ansicht !== 'plan' && modus.ansicht !== 'organisieren'}
           aenderungOffen={aenderungOffen}
           onAenderung={() => aenderungOeffnen()}
           aenderungKnopfRef={aenderungKnopfRef}

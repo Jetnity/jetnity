@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { DestinationChipBar } from '../TripControls'
+import { Wahlchip, Wahlreihe } from '@/components/ui/wahlchip'
 import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import { abschnittOrt, type ReiseAbschnitt } from '@/lib/providers/omio/reise'
@@ -32,17 +32,22 @@ export default function StreckenOhneSuche({ reise, abschnitte, satz, kanteId, er
 
   return (
     <section aria-labelledby={titelId} className="min-w-0" data-verbindungen-ohne-suche="">
-      <h2 id={titelId} className="trip-page-title text-foreground">Verbindungen planen</h2>
-      {satz && <p className="mt-1 text-meta text-muted-foreground" data-organisieren-stand="">{satz}</p>}
-      <div className="my-3 grid min-w-0 grid-cols-1 gap-2 rounded-card border border-black/[0.06] bg-card p-4 sm:p-6">
-        <p role="status" className="text-meta text-muted-foreground">
+      <h3 id={titelId} className="text-title text-foreground">Verbindungen planen</h3>
+      {satz && <p className="mt-1 text-body text-muted-foreground" data-organisieren-stand="">{satz}</p>}
+      <div className="my-3 grid min-w-0 grid-cols-1 gap-2 rounded-card border border-border bg-card p-4 sm:p-6">
+        <p role="status" className="text-body text-muted-foreground">
           Omio-Katalog vorübergehend nicht verfügbar.{' '}
           <button type="button" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4" onClick={erneut}>Erneut laden</button>
         </p>
         {strecke && <>
-          <DestinationChipBar label="Strecken deiner Reise" value={strecke.kanteId} onChange={setWahl}
-            options={abschnitte.map(s => ({ id: s.kanteId, label: `${abschnittOrt(s.von)} → ${abschnittOrt(s.nach)}` + (s.datum ? ' · ' + datumSchweiz(s.datum) : '') }))} />
-          <p className="text-meta text-muted-foreground">{strecke.datum ? datumSchweiz(strecke.datum) : 'Datum noch offen'}</p>
+          <Wahlreihe label="Strecken deiner Reise" umbrechen>
+            {abschnitte.map(s => (
+              <Wahlchip key={s.kanteId} gewaehlt={strecke === s} onClick={() => setWahl(s.kanteId)}>
+                {abschnittOrt(s.von)} → {abschnittOrt(s.nach)}{s.datum ? ' · ' + datumSchweiz(s.datum) : ''}
+              </Wahlchip>
+            ))}
+          </Wahlreihe>
+          <p className="text-body text-muted-foreground">{strecke.datum ? datumSchweiz(strecke.datum) : 'Datum noch offen'}</p>
           <OmioSuche abschnitt={strecke} personen={reise.travellers} />
           <Fahrplan key={strecke.kanteId} von={strecke.von} nach={strecke.nach} datum={strecke.datum} personen={reise.travellers} />
         </>}

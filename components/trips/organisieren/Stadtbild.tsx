@@ -1,5 +1,6 @@
 'use client'
 
+import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import { useEffect, useState } from 'react'
 import { BildnachweisKnopf, type Bildecke } from '@/components/ui/bildnachweis'
 import { useBildFehlt, useFotoBild } from '@/components/ui/fotobild'
@@ -55,7 +56,7 @@ export type Stadtbild = {
  */
 export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse }): Stadtbild {
   const groesse = optionen?.groesse ?? 'gross'
-  const key = fotoSuche(ziel)
+  const key = ohneServerfreigabe('unsplash') ? '' : fotoSuche(ziel)
   const [result, setResult] = useState<{ key: string; photo: UnsplashFoto | null } | null>(null)
   useEffect(() => {
     if (!key) return

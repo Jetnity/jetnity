@@ -3,13 +3,10 @@ import { tageDifferenz, tageUtc } from '@/lib/activities/zeit'
 import { FLUG_KABINEN, type FlugKabine } from '@/lib/flights/domain'
 import type { Trip } from '@/types/trips'
 
-/** Travelpayouts-Kabinenkürzel. Economy bleibt ohne Präfix. */
-const FLUG_KABINE_CODE: Record<FlugKabine, '' | 'w' | 'c' | 'f'> = {
-  economy: '',
-  premium_economy: 'w',
-  business: 'c',
-  first: 'f',
-}
+/** Nur für das geprüfte White-Label. Die allgemeine Flugdomäne bleibt unverändert. */
+const FLUG_KABINE_CODE = { economy: '', business: 'c' } as const
+export const KABINEN_HINWEIS = 'Premium Economy und First Class sind derzeit nicht verfügbar.'
+export const FLUG_SUCHMUSTER = /^[A-Z]{3}\d{4}[A-Z]{3}(?:\d{4}|-[A-Z]{3}\d{4})?c?[1-9][0-9]{0,2}$/
 
 export interface FlugVergleichEingabe {
   art: 'einfach' | 'retour' | 'gabel'
@@ -105,6 +102,7 @@ export function flugVergleichUrl(
     }
   if (!(FLUG_KABINEN as readonly string[]).includes(e.kabine))
     return { fehler: 'Bitte wähle eine gültige Reiseklasse.' }
+  if (e.kabine !== 'economy' && e.kabine !== 'business') return { fehler: KABINEN_HINWEIS }
   const ddmm = (d: string) => d.slice(8, 10) + d.slice(5, 7)
   let search = e.von + ddmm(e.hin) + e.nach
   if (e.art === 'retour') search += ddmm(e.rueck)

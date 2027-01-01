@@ -1,8 +1,5 @@
-import { landName } from '@/lib/country/darstellung'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { flughafenAusReiseort, type FlughafenAuswahl } from '@/lib/airports/auswahl'
-import { heutigesDatum } from '@/lib/account/naechste-reise'
-import { tageDifferenz } from '@/lib/activities/zeit'
 import { hotelZeitraumAusEtappe } from '@/lib/hotels/reisegraph'
 import type { Trip, TripStage, TripSummaryStage } from '@/types/trips'
 
@@ -116,31 +113,4 @@ export function hotelDaten(reise: Trip, etappe?: TripStage) {
     anreise: termine?.checkIn ?? etappe?.arrivalDate ?? '',
     abreise: termine?.checkOut ?? etappe?.departureDate ?? '',
   }
-}
-
-// CJ-Deep-Link für die freigeschaltete Jetnity-Werbefläche im Booking.com-DACH-Programm.
-export const BOOKING_HOTEL_PARTNERLINK = 'https://www.anrdoezrs.net/click-101919996-14082404'
-
-export function bookingHotelSuche(
-  stage: Pick<TripStage, 'name' | 'countryCode'> | undefined,
-  daten: { anreise: string; abreise: string; gaeste: number; zimmer: number; waehrung: string },
-  heute = heutigesDatum(),
-): { ziel: string } | { fehler: string } {
-  const ort = stage?.name.trim()
-  if (!ort) return { fehler: 'Bitte wähle zuerst ein Reiseziel.' }
-  const ziel = new URL('https://www.booking.com/searchresults.de.html')
-  const land = stage?.countryCode ? landName(stage.countryCode, 'de') : ''
-  ziel.searchParams.set('ss', land ? ort + ', ' + land : ort)
-  if (daten.anreise || daten.abreise) {
-    if (daten.anreise < heute || (tageDifferenz(daten.anreise, daten.abreise) ?? 0) < 1) {
-      return { fehler: 'Bitte wähle eine gültige An- und Abreise oder lass beide Termine offen.' }
-    }
-    ziel.searchParams.set('checkin', daten.anreise)
-    ziel.searchParams.set('checkout', daten.abreise)
-  }
-  ziel.searchParams.set('group_adults', String(daten.gaeste))
-  ziel.searchParams.set('no_rooms', String(daten.zimmer))
-  ziel.searchParams.set('group_children', '0')
-  if (/^[A-Z]{3}$/.test(daten.waehrung)) ziel.searchParams.set('selected_currency', daten.waehrung)
-  return { ziel: ziel.href }
 }
