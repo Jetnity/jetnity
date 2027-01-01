@@ -1,0 +1,105 @@
+[
+  {
+    "height": 112,
+    "innerHeight": 112,
+    "y": 2433,
+    "aktivIstRueckkehr": true,
+    "rueck": {
+      "top": 72.703125,
+      "bottom": 116.703125,
+      "left": 1070.765625,
+      "right": 1215,
+      "width": 144.234375,
+      "height": 44
+    },
+    "animationen": [
+      {
+        "playState": "running",
+        "type": "CSSTransition"
+      }
+    ],
+    "festeKnoepfe": [
+      {
+        "label": "Nach oben",
+        "className": "fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))]\n                ",
+        "rect": {
+          "top": 52,
+          "bottom": 96,
+          "left": 1212,
+          "right": 1256,
+          "width": 44,
+          "height": 44
+        },
+        "opacity": "0",
+        "visibility": "hidden"
+      }
+    ]
+  },
+  {
+    "height": 120,
+    "innerHeight": 120,
+    "y": 2432,
+    "aktivIstRueckkehr": true,
+    "rueck": {
+      "top": 73.703125,
+      "bottom": 117.703125,
+      "left": 1070.765625,
+      "right": 1215,
+      "width": 144.234375,
+      "height": 44
+    },
+    "animationen": [
+      {
+        "playState": "running",
+        "type": "CSSTransition"
+      }
+    ],
+    "festeKnoepfe": [
+      {
+        "label": "Nach oben",
+        "className": "fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))]\n                ",
+        "rect": {
+          "top": 60,
+          "bottom": 104,
+          "left": 1212,
+          "right": 1256,
+          "width": 44,
+          "height": 44
+        },
+        "opacity": "0",
+        "visibility": "hidden"
+      }
+    ]
+  },
+  {
+    "height": 960,
+    "innerHeight": 960,
+    "y": 2378,
+    "aktivIstRueckkehr": true,
+    "rueck": {
+      "top": 127.703125,
+      "bottom": 171.703125,
+      "left": 1070.765625,
+      "right": 1215,
+      "width": 144.234375,
+      "height": 44
+    },
+    "animationen": [],
+    "festeKnoepfe": [
+      {
+        "label": "Nach oben",
+        "className": "fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))]\n                ",
+        "rect": {
+          "top": 900,
+          "bottom": 944,
+          "left": 1212,
+          "right": 1256,
+          "width": 44,
+          "height": 44
+        },
+        "opacity": "0.960433",
+        "visibility": "visible"
+      }
+    ]
+  }
+]

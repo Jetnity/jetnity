@@ -1,0 +1,71 @@
+Browserslist: browsers data (caniuse-lite) is 15 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ok h=120 holdScrollend=false #1 halt=23ms holdRaf=0 band=47 hoehe=62 y=3526 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #2 halt=25ms holdRaf=0 band=47 hoehe=62 y=3526 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #1 halt=206ms holdRaf=0 band=47 hoehe=62 y=3526 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #2 halt=191ms holdRaf=0 band=47 hoehe=62 y=3526 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #1 halt=28ms holdRaf=0 band=39 hoehe=62 y=3526 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #2 halt=27ms holdRaf=0 band=39 hoehe=62 y=3526 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #1 halt=182ms holdRaf=0 band=39 hoehe=62 y=3526 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #2 halt=189ms holdRaf=0 band=39 hoehe=62 y=3526 wechsel=0 maxDelta=0
+{
+  "kanal": "chromium",
+  "version": "140.0.7339.16",
+  "laeufeJeKombi": 2,
+  "hoehen": [
+    120,
+    112
+  ],
+  "gesamt": 8,
+  "originalHoldRafFail": 0,
+  "timeout": 0,
+  "oszillation1px": 0,
+  "holdRafWerte": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "haltEndeMs": [
+    23,
+    25,
+    206,
+    191,
+    28,
+    27,
+    182,
+    189
+  ],
+  "band": [
+    47,
+    39
+  ],
+  "knopfHoehe": [
+    62
+  ],
+  "wechsel": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "maxDelta": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

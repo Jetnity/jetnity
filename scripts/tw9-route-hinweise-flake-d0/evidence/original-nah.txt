@@ -1,0 +1,23 @@
+Browserslist: browsers data (caniuse-lite) is 15 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+FAIL #1 holdRaf=1 zurueckhalten=false dauer=3 pending=[{"id":104,"quelle":"() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"}] nachFrame={"holdRaf":0,"y":2433}
+PASS #2 holdRaf=0 zurueckhalten=true dauer=202 pending=[] nachFrame=null
+PASS #3 holdRaf=0 zurueckhalten=true dauer=197 pending=[] nachFrame=null
+PASS #4 holdRaf=0 zurueckhalten=true dauer=199 pending=[] nachFrame=null
+PASS #5 holdRaf=0 zurueckhalten=true dauer=195 pending=[] nachFrame=null
+PASS #6 holdRaf=0 zurueckhalten=true dauer=179 pending=[] nachFrame=null
+PASS #7 holdRaf=0 zurueckhalten=true dauer=202 pending=[] nachFrame=null
+PASS #8 holdRaf=0 zurueckhalten=true dauer=194 pending=[] nachFrame=null
+PASS #9 holdRaf=0 zurueckhalten=true dauer=189 pending=[] nachFrame=null
+PASS #10 holdRaf=0 zurueckhalten=true dauer=196 pending=[] nachFrame=null
+PASS #11 holdRaf=0 zurueckhalten=true dauer=198 pending=[] nachFrame=null
+PASS #12 holdRaf=0 zurueckhalten=true dauer=186 pending=[] nachFrame=null
+{
+  "laeufe": 12,
+  "pass": 11,
+  "fail": 1
+}
+EXIT:0

@@ -1,0 +1,15 @@
+   200	    // Der Light-Halo wächst nach dem Fokus per box-shadow-Transition. Ohne
+   201	    // Nachmessen bliebe eine reine Ringüberdeckung stehen, sobald der Halo
+   202	    // den sonst freien Knopf erreicht.
+   203	    const konturFolgen = () => {
+   204	      if (folgen) return
+   205	      const schritt = () => {
+   206	        folgen = 0
+   207	        lesen()
+   208	        const aktiv = document.activeElement
+   209	        if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {
+   210	          folgen = window.requestAnimationFrame(schritt)
+   211	        }
+   212	      }
+   213	      folgen = window.requestAnimationFrame(schritt)
+   214	    }
