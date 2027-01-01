@@ -372,6 +372,16 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
       reviewed: { bytes: 331621, sha256: '67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c' } },
   ] as const
   assert.deepEqual(next1652Packages.map(row => row.path), ['package.json', 'package-lock.json'])
+  const npmSecurityPackages = [
+    { path: 'package.json',
+      previousReviewed: next1652Packages[0].reviewed,
+      reviewed: { bytes: 6716, sha256: 'b3c513a6a1a1d4463b22f463d0e899418167928f1a95569d19104528fa5eb814' } },
+    { path: 'package-lock.json',
+      previousReviewed: next1652Packages[1].reviewed,
+      reviewed: { bytes: 317314, sha256: 'c065c1a7ffb73e90f924b4e788b660b7cb7ce453814f0d90c434806648975e5c' } },
+  ] as const
+  assert.deepEqual(npmSecurityPackages.map(row => row.path), ['package.json', 'package-lock.json'])
+  let reviewedNpmSecurityRows = 0
   let reviewedNext1652Rows = 0
   let reviewedHostedPg17TimeoutCiRows = 0
   let reviewedTimeoutCiRows = 0
@@ -532,7 +542,14 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
         next1652Changed.previousReviewed, row.path)
       reviewedNext1652Rows++
     }
-    const expected = next1652Changed?.reviewed ?? previousNext1652
+    const previousNpmSecurity = next1652Changed?.reviewed ?? previousNext1652
+    const npmSecurityChanged = npmSecurityPackages.find(file => file.path === row.path)
+    if (npmSecurityChanged) {
+      assert.deepEqual({ bytes: previousNpmSecurity.bytes, sha256: previousNpmSecurity.sha256 },
+        npmSecurityChanged.previousReviewed, row.path)
+      reviewedNpmSecurityRows++
+    }
+    const expected = npmSecurityChanged?.reviewed ?? previousNpmSecurity
     const bytes = readFileSync(row.path)
     const text = bytes.toString('utf8')
     assert.deepEqual(Buffer.from(text, 'utf8'), bytes, row.path)
@@ -559,4 +576,5 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   assert.equal(reviewedTimeoutCiRows, 1)
   assert.equal(reviewedHostedPg17TimeoutCiRows, 1)
   assert.equal(reviewedNext1652Rows, 2)
+  assert.equal(reviewedNpmSecurityRows, 2)
 })
