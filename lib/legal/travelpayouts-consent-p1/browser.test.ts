@@ -146,10 +146,25 @@ async function suchen(page: Page) {
   await suchbereich(page).locator('button.org-go').click()
 }
 
-async function gesperrt(page: Page, einstellungen = false) {
+const SPERRHINWEISE = {
+  initial: 'Für den Flugvergleich ist eine gültige Einwilligung nötig. Starte die Suche danach erneut.',
+  deaktiviert: 'Der Flugvergleich ist zurzeit nicht verfügbar. Auch eine gültige Einwilligung schaltet ihn nicht frei.',
+  widerruf: 'Der Flugvergleich wurde aus Datenschutzgründen gestoppt. Lade die Seite neu, damit deine aktuelle Auswahl berücksichtigt wird.',
+}
+
+async function gesperrt(page: Page, grund: keyof typeof SPERRHINWEISE = 'initial') {
   const suche = suchbereich(page)
-  await suche.getByRole('status').filter({ hasText: 'gültige Einwilligung' }).waitFor()
+  const status = suche.getByRole('status').and(suche.locator('[data-flug-phase="datenschutz"]'))
+  await status.getByText(SPERRHINWEISE[grund], { exact: true }).waitFor()
   assert.equal(await suche.locator('iframe.flug-frame').count(), 0)
+  const neu = suche.getByRole('button', { name: 'Seite neu laden', exact: true })
+  if (grund === 'widerruf') {
+    await neu.waitFor({ state: 'visible' })
+    assert.equal(await suche.getByRole('button', { name: 'Flugangebote erneut laden', includeHidden: true }).count(), 0)
+  } else {
+    assert.equal(await neu.count(), 0)
+  }
+  const einstellungen = grund !== 'initial'
   const links = page.getByRole('link', { name: 'Datenschutzeinstellungen öffnen', exact: true })
   if (einstellungen) {
     const offiziell = suche.locator('a.privacybee-display-preferences[data-cmp-preferences="surface"]').and(links)
@@ -160,6 +175,14 @@ async function gesperrt(page: Page, einstellungen = false) {
     assert.equal(await links.count(), 0, 'keine vorgetäuschte Widerrufsoberfläche')
   }
   assert.equal(await page.locator('[data-cmp-preferences], .privacybee-display-preferences').count(), Number(einstellungen))
+}
+
+async function widerrufen(page: Page, abgefangen: URL[]) {
+  assert.deepEqual(abgefangen.map(url => url.origin), [ANBIETER_RAHMEN])
+  await cmpSetzen(page, 'deny')
+  await page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
+  await gesperrt(page, 'widerruf')
+  assert.equal(abgefangen.length, 1, 'kein neuer Abruf beim Widerruf')
 }
 
 async function bereit(page: Page) {
@@ -205,7 +228,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { cmp: 'allow', release: '0' })
       try {
         await suchen(page)
-        await gesperrt(page, true)
+        await gesperrt(page, 'deaktiviert')
         assert.equal(await page.locator('iframe.flug-frame').count(), 0)
         assert.deepEqual(abgefangen.map(String), [])
         await beleg(page, `${name}-r106-release-geschlossen`)
@@ -234,31 +257,54 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
     })
 
     test(`${name}: C08/C09/C10 Widerruf entfernt den Rahmen, späte Meldungen und Auto-Öffnung bleiben aus`, async () => {
-      const { context, page, fehler } = await oeffnen(name, { cmp: 'allow' })
+      const { context, page, abgefangen, fehler } = await oeffnen(name, { cmp: 'allow' })
       try {
         const suche = suchbereich(page)
         const feld = suche.locator('input').first()
         const wert = await feld.inputValue()
+        // Eine vom Reisevorschlag abweichende Eingabe unterscheidet Wiederherstellung vom Neustart.
+        const klasse = suche.locator('.sl-ausloeser')
+        await klasse.click()
+        await suche.getByRole('button', { name: 'Business', exact: true }).click()
+        await suche.locator('.sl-flaeche').getByRole('button', { name: 'Übernehmen', exact: true }).click()
+        const auswahl = await klasse.innerText()
+        assert.match(auswahl, /Business/)
+        assert.equal(abgefangen.length, 0)
         await suchen(page)
         await bereit(page)
-        await cmpSetzen(page, 'deny')
-        await page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
-        await gesperrt(page, true)
+        const ersteSuche = abgefangen[0]!.href
+        await widerrufen(page, abgefangen)
         await page.evaluate(() => {
           window.postMessage({ type: 'jetnity-flight-widget', status: 'bereit' }, '*')
           window.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 1800, seq: 99 }, '*')
         })
         await page.waitForTimeout(200)
         assert.equal(await page.locator('iframe.flug-frame').count(), 0)
+        assert.equal(abgefangen.length, 1, 'kein Abruf durch verspätete Meldungen')
         await cmpSetzen(page, 'allow')
         await page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
         await page.waitForTimeout(300)
         assert.equal(await page.locator('iframe.flug-frame').count(), 0, 'nach Widerruf keine automatische Wiederöffnung')
+        await gesperrt(page, 'widerruf')
+        assert.equal(abgefangen.length, 1, 'kein Abruf durch erneute Einwilligung allein')
         assert.equal(await feld.inputValue(), wert)
         assert.equal(await suche.locator('button.org-go').isVisible(), true)
         await beleg(page, `${name}-c08-widerruf`)
-        await suche.getByRole('button', { name: 'Flugangebote erneut laden' }).click()
+        await Promise.all([
+          page.waitForEvent('load'),
+          suche.getByRole('button', { name: 'Seite neu laden', exact: true }).click(),
+        ])
+        const erneutSuchen = suche.getByRole('button', { name: 'Suchen', exact: true })
+        await erneutSuchen.waitFor()
+        assert.equal(await feld.inputValue(), wert)
+        assert.equal(await klasse.innerText(), auswahl)
+        assert.equal(await suche.locator('[data-flug-ergebnisse], iframe.flug-frame').count(), 0)
+        assert.equal(abgefangen.length, 1, 'kein Suchauftrag beim Neuladen')
+        await beleg(page, `${name}-c10-formular`)
+        await erneutSuchen.click()
         await bereit(page)
+        assert.equal(await suche.locator('iframe.flug-frame').count(), 1)
+        assert.deepEqual(abgefangen.map(String), [ersteSuche, ersteSuche])
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
     })
@@ -305,11 +351,10 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
 
         const erlaubtLauf = await oeffnen(name, { cmp: 'allow', breite, hoehe, thema })
         try {
+          assert.equal(erlaubtLauf.abgefangen.length, 0)
           await suchen(erlaubtLauf.page)
           await bereit(erlaubtLauf.page)
-          await cmpSetzen(erlaubtLauf.page, 'deny')
-          await erlaubtLauf.page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
-          await gesperrt(erlaubtLauf.page, true)
+          await widerrufen(erlaubtLauf.page, erlaubtLauf.abgefangen)
           await beleg(erlaubtLauf.page, `${name}-${breite}-${thema}-widerruf`)
           assert.deepEqual(erlaubtLauf.fehler, [])
         } finally { await erlaubtLauf.context.close() }

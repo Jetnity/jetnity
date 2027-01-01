@@ -15,7 +15,7 @@ import Suchleiste from '../suchleiste/Suchleiste'
 import Fluggaeste, { type FluggaesteWert } from './Fluggaeste'
 import { AndererRueckort, Flughafenhinweise, Flugorte } from './Flugfelder'
 import type { FlugSuchauftrag } from './Flugergebnisse'
-import { useFormularstand, type Formularstand } from './formularstand'
+import { useFormularstand, type FormularSicherung, type Formularstand } from './formularstand'
 import { useFlugfelder, type Flughafenwahl } from './useFlugfelder'
 
 export type VergleichAngaben = { personen: FluggaesteWert; kabine: FlugVergleichEingabe['kabine'] }
@@ -30,8 +30,9 @@ function kabineText(kabine: FlugVergleichEingabe['kabine']) {
 }
 
 /** Flugsuche mit eigenem Anbieterrahmen: Die Angebote erscheinen unter dem Formular. */
-export default function Flugvergleich({ entwurf, reise, origin, strecke, wahl, angaben, setAngaben, onSuche, aktuelleUrl }: {
+export default function Flugvergleich({ entwurf, sicherung, reise, origin, strecke, wahl, angaben, setAngaben, onSuche, aktuelleUrl }: {
   entwurf: Formularstand | null
+  sicherung: FormularSicherung
   reise: Trip
   origin: string
   strecke: Flugstrecke
@@ -45,7 +46,7 @@ export default function Flugvergleich({ entwurf, reise, origin, strecke, wahl, a
   const [fehler, setFehler] = useState('')
   const zuruecksetzen = () => setFehler('')
   const felder = useFlugfelder(strecke, wahl, zuruecksetzen, entwurf)
-  const formular = useFormularstand(reise.id, strecke.id, felder, angaben)
+  const formular = useFormularstand(reise.id, strecke, felder, angaben, sicherung)
   const heute = heutigesDatum()
   const { personen, kabine } = angaben
   const summe = personen.erwachsene + personen.kinder + personen.babys

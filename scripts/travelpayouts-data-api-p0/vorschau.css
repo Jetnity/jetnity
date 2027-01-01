@@ -1,0 +1,73 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--white-mint-ink);
+  background: var(--white-mint-canvas);
+  font: 1rem/1.5 system-ui, sans-serif;
+  --akzent: var(--white-mint-accent);
+  --getoent: color-mix(in srgb, var(--akzent) 9%, var(--white-mint-card));
+}
+main { max-width: 68rem; margin: 4vh auto; padding: 1.5rem; }
+header, .strecke { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .3rem; }
+header { margin: 0 .3rem 1.3rem; }
+.marke { font-weight: 850; font-size: 1.35rem; letter-spacing: -.05em; }
+.marke span, .strecke, p, footer { color: var(--white-mint-muted); }
+.marke span { font-weight: 450; font-size: 1rem; letter-spacing: normal; margin-left: .35rem; }
+.probe { background: var(--white-mint-selected); border-radius: 2rem; padding: .35rem .8rem; font-size: .8rem; font-weight: 650; }
+section {
+  padding: clamp(1rem,4vw,2.4rem); border-radius: 1.5rem; background: var(--white-mint-card);
+  border: 1px solid var(--white-mint-edge); box-shadow: var(--white-mint-lift-2);
+}
+h1 { font-size: clamp(1.55rem,4vw,2.25rem); line-height: 1.15; letter-spacing: -.04em; margin: 0 0 .8rem; }
+.strecke { font-size: .95rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--white-mint-edge); }
+.strecke strong { color: var(--white-mint-ink); font-weight: 600; }
+.strecke strong span { color: var(--akzent); margin: 0 .35rem; }
+fieldset { margin: 1.2rem 0 0; padding: 0; border: 0; min-width: 0; }
+legend { font-size: 1.1rem; font-weight: 700; padding: 0; }
+p { margin: .3rem 0 0; font-size: .91rem; }
+.woche {
+  display: grid; grid-template-columns: repeat(var(--tage), minmax(0,1fr));
+  gap: .45rem; margin-top: 1rem; font-variant-numeric: tabular-nums;
+}
+.tag {
+  padding: .85rem .1rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .45rem;
+  font-size: .89rem; border: 1px solid var(--white-mint-edge); border-radius: .85rem; cursor: pointer;
+  background: var(--white-mint-card); text-align: center;
+}
+.tag:has(:checked) { background: var(--getoent); box-shadow: inset 0 0 0 2px var(--akzent); border-color: transparent; }
+.tag:has(:focus-visible) { outline: 3px solid var(--akzent); outline-offset: 3px; }
+.tag:has(:disabled) { cursor: default; color: var(--white-mint-muted); border-style: dashed; }
+.tag:hover:has(:enabled) { border-color: var(--akzent); }
+.tag input { width: 1.1rem; height: 1.1rem; accent-color: var(--akzent); margin: 0; cursor: inherit; }
+.datum b { display: block; font-size: 1rem; }
+.diagramm { height: 5rem; width: 44%; display: flex; align-items: end; margin: .35rem auto; }
+.diagramm span { width: 100%; border-radius: .4rem .4rem .08rem .08rem; background: var(--white-mint-control); }
+.tag[data-guenstig] .diagramm span { background: var(--akzent); }
+.preis { font-size: 1.1rem; font-weight: 750; }
+.preis small { font-size: .74rem; }
+.abstand, .luecke { font-size: .81rem; color: var(--white-mint-muted); }
+.tag[data-guenstig] .abstand { color: var(--akzent); font-weight: 700; }
+.auswahl { display: none; grid-column: 1/-1; order: 1; margin-top: .7rem; background: var(--getoent); padding: .8rem 1rem; border-radius: .85rem; font-size: .9rem; }
+.auswahl b { display: block; font-size: .8rem; color: var(--akzent); }
+.gewaehlt { font-weight: 600; }
+.tag:has(:checked) + .auswahl, .woche:not(:has(:checked)) .leer { display: block; }
+.grenze { margin: .6rem 0 1.3rem; }
+footer { border-top: 1px solid var(--white-mint-edge); padding-top: 1rem; }
+footer, footer p { font-size: .85rem; }
+@media (max-width: 53rem) {
+  main { margin: .4rem auto; padding: .7rem; }
+  header { margin-bottom: .8rem; }
+  .strecke { font-size: .86rem; padding-bottom: .8rem; }
+  fieldset { margin-top: .9rem; }
+  .woche { grid-template-columns: minmax(0,1fr); }
+  .tag { display: grid; grid-template-columns: 1.2rem 1fr 1fr; padding: .47rem .7rem; column-gap: .65rem; row-gap: 0; text-align: left; }
+  .tag input { grid-row: 1/3; }
+  .datum { grid-row: 1/3; }
+  .datum b { display: inline; }
+  .preis, .abstand, .luecke { text-align: right; }
+  .preis { font-size: 1rem; }
+  .diagramm { display: none; }
+  .luecke { grid-row: 1/3; }
+  .tag:has(:disabled) { min-height: 3.75rem; }
+  .tag > small { grid-column: 2/4; }
+}
