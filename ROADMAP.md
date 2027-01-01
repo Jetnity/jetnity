@@ -14,9 +14,17 @@ Nur «Organisieren» erhält auf Wunsch des PO wieder das Layout vor #1430. Die 
 
 Der [lokale Kandidat zu #1435](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) führt Banner und Flugvergleich koordiniert weiter. Die zusätzliche Buchungsalternative ist entfernt. Die Reiseplanung bleibt ohne optionale Einwilligung nutzbar. Laut Work R3 fehlt im bestehenden Konto die von Werbung unabhängige Wahl für die interaktive Google-Karte und das Reisewetter. Gemäss PO-Entscheid um 19:36 CET verwenden beide vorläufig eine getrennte Zustimmung am Ort der Nutzung. Bei einem nachgewiesenen geeigneten Bannerzweck wechseln sie zurück zu PrivacyBee. Die Prüfung auf dem Live-Host bleibt offen. Die lokale Abnahme und die Push-Freigabe erfolgen getrennt.
 
+## 30.12.2026 – Jetnity Pro vor TB02
+
+[Stripe Slice 4](docs/STRIPE_SLICE_4_2026-12-30.md) ist lokal für die gebündelte TL-Abnahme vorbereitet. Preisvergleich, Konto, Admin-Übersicht und synthetische Abläufe bleiben PREPARED_DISABLED. Gehostete SQL-Installation, echte Preise und Aktivierung sind gesperrt. Keine Änderung an der kostenlosen manuellen Planung.
+
 ## 29.12.2026 – Aktive Reise, Entwurf zur Prüfung durch den Technical Lead
 
 Übersicht und Plan bündeln Hinweise, Preise und Weiterreisen. Gemeinsame Steuerelemente und ein kompakter Reisekopf schaffen Platz für die fünf Suchen, Vorbereitung und Einreise. Der mobile Drawer beginnt mit «Mein Bereich». ADR-0282 dokumentiert die Abgrenzung zu gespeicherten Reisedaten und Anbieterfreigaben. Die Prüfung in Playwright umfasst 390 × 844 und 1440 × 900. Freigabe und Veröffentlichung bleiben offen.
+
+### Nachtrag vom 30.12.2026 – Kartenmarkierungen in der aktiven Reise
+
+[RP-07](docs/WORKSPACE_RP07_KARTENPINS_PREP_1_2026-12-30.md) ist lokal zur TL-Prüfung vor TB02 vorbereitet. Die isolierte Ansicht zeigt bestätigte, fehlende, veraltete und widersprüchliche Ortsangaben. Das Datenmodell bleibt auf HOLD. Vor einer dauerhaften Speicherung sind die Zuordnung bei der Gastübernahme, Versionen, Löschregeln und Zugriffsrechte zu klären.
 
 ## 25.12.2026 – Gesamt-Überarbeitung, Draft zur Abnahme
 

@@ -7325,3 +7325,13 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 **Alternativen** Übersicht und Plan zu einer langen Seite verschmelzen (bricht Adressen und Rückkehrpunkte, bei 21 Tagen sehr lang); Umbruch nach Fensterbreite (quetscht bei grosser Schrift); zweite Karte je Ansicht (lädt doppelt, verliert den Ausschnitt); Farben aus dem Prototyp (zu wenig Kontrast in Dunkel). Verworfen.
 
 **Folgen** `TripWorkspace` hält Rahmen, Karte und Tagesleiste, `WorkspaceTripChrome` die Navigation. `TripWorkspacePlan` und `PlanEintrag` sind unverändert, damit [#1436](https://github.com/Jetnity/jetnity/pull/1436) und [#1439](https://github.com/Jetnity/jetnity/pull/1439) nicht berührt sind. Die Navigation ist in allen Ansichten dieselbe; der Inhalt von «Organisieren», Vorbereitung und Einreise ist unverändert. Speicherwege, Datenbank, Anmeldung und Anbieter sind unverändert, es gibt keinen neuen externen Abruf. RP-06 und RP-07 bleiben gesperrt.
+
+## ADR-0287 – Jetnity Pro mit getrennter Anzeige und lokaler Verarbeitung (30.12.2026)
+
+**Kontext** Der TL-Auftrag verlangt ein gemeinsam prüfbares Angebot bei unveränderten Sperren aus #1381, #1385, #1389 und #1390. Die privaten SQL-Pakete sind auf keinem Ziel installiert.
+
+**Entscheidung** Das Produkt erhält Anzeigekomponenten ohne angeschlossene Quelle und ohne Kaufaktion. Die lokale Prüfstrecke verbindet dieselben Komponenten mit dem synthetischen Anbieter, den vorhandenen Bindungs- und Ereignisfunktionen und der kanonischen Kontingententscheidung. Sie verwendet keine echten Anbieterzugänge.
+
+**Alternativen** Ein deaktivierbarer HTTP-Endpunkt würde einen zusätzlichen Schreibpfad schaffen. Eigene Abo- oder Verbrauchstabellen könnten vom geltenden Entscheid abweichen.
+
+**Folgen** Die manuelle Planung bleibt unabhängig. Ohne Lesefreigabe behauptet die Anzeige keine Zahlen. Rückkehrparameter und Portalaufrufe erteilen keine Berechtigung. [Nachweise und offene Aktivierungsschritte](docs/STRIPE_SLICE_4_2026-12-30.md).
