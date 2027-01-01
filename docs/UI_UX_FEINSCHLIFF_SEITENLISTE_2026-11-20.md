@@ -16,6 +16,7 @@ Blog, eine eigene Suchseite und eine Seite Hilfe/Kontakt gibt es im Code nicht. 
 - [x] `/entdecken` Inspiration entdecken, mit Leer- und Fehlerzustand – Etappe 5
 - [x] `/einreise` Einreise und Visum prüfen (öffentlich) – Etappe 5 Seitenrahmen; Etappe 8 nach dem Merge von #1254: Kicker, Überschrift und Lesebreite in den Schriftstufen
 - [x] `/datenquellen` Datenquellen & Lizenzen – Etappe 5
+- [ ] `/preise` Kostenlos und Jetnity Pro (öffentlich, monatlich oder jährlich, Kauf gesperrt)
 
 ## Reise planen bis fertige Reise
 
@@ -58,6 +59,7 @@ Diese Punkte haben keine eigene URL. Sie werden in Etappe 8 einzeln geöffnet, g
 ## Konto
 
 - [x] `/account` Dein Jetnity – Etappe 4
+- [ ] `/account/abo` Dein Abo (angemeldet, zweiter Faktor gemäss Kontoschutz, Abo- und Rechnungszugriff gesperrt)
 - [x] `/account/merkliste` Meine Merkliste (leer, Fehler, nicht angemeldet) – Etappe 4
 - [x] `/account/travellers` Reisende (lädt, leer, Fehler) – Etappe 4
 - [x] `/account/bookings` Bestätigte Buchungen (lädt, leer, Fehler) – Etappe 4
