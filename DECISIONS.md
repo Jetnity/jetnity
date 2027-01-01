@@ -7335,3 +7335,26 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 **Alternativen** Ein deaktivierbarer HTTP-Endpunkt würde einen zusätzlichen Schreibpfad schaffen. Eigene Abo- oder Verbrauchstabellen könnten vom geltenden Entscheid abweichen.
 
 **Folgen** Die manuelle Planung bleibt unabhängig. Ohne Lesefreigabe behauptet die Anzeige keine Zahlen. Rückkehrparameter und Portalaufrufe erteilen keine Berechtigung. [Nachweise und offene Aktivierungsschritte](docs/STRIPE_SLICE_4_2026-12-30.md).
+
+## ADR-0288 – Alle Tage untereinander, «Ort hinzufügen» und ruhige Einträge (01.01.2027)
+
+**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-03, Schritte 6a, 6b, 7 und 8, START-GO vom 01.01.2027.
+
+**Entscheidung** Im Reiseplan stehen alle Reisetage untereinander, gruppiert nach Ziel. Die Tagesleiste springt zum Tag, statt den Inhalt auszutauschen. Die ADR-0285 und ADR-0286 gelten weiter; ihre Aussage, `TripWorkspacePlan` und `PlanEintrag` seien unverändert, gilt nur bis Schritt 5.
+
+| Punkt | Inhalt |
+|---|---|
+| Ablauf | `Reiseablauf` zeigt Ziele, fehlende Unterkunft, «Weiter nach …», Tage und Einträge. Reihenfolge und Zuordnung kommen aus `routeModell`, `planStrecken` und `offenInReise`. Es gibt keine zweite Ableitung. |
+| Lange Reisen | Bis 10 Tage ist alles offen. Darüber beginnt der Plan mit den ersten 7 Tagen; ein gewählter Tag öffnet sich von selbst. |
+| «Ort hinzufügen» | Steht an jedem Tag, auch am leeren. Der Ort wird als Aktivität ohne Uhrzeit über den bestehenden Speicherweg angelegt. Ideen kommen nur aus `organisieren/katalog.ts`. |
+| Genau ein Eintrag | Eine Sperre gilt für Eingabe und alle Ideen gemeinsam. Ein neuer Versuch mit demselben Namen trägt dieselbe `clientRef`, die Konto und Gerät bereits als Kennung prüfen. |
+| Ruhige Einträge | Symbol, Name, Uhrzeit, «…». Preis, Stand und Notiz stehen im geöffneten Eintrag. Zeitkonflikte und Flughafenwechsel bleiben sichtbar. |
+| Karte | Mit gewähltem Tag schaltet die Jetnity-Karte zwischen «Ganze Reise» und diesem Tag um. Das Ziel bleibt in beiden hervorgehoben. |
+
+**Kontext** Bisher zeigte der Plan entweder die Route oder einen einzigen Tag. Wer zwei Tage vergleichen wollte, musste hin- und herwechseln, und ein eigener Ort brauchte das volle Formular.
+
+**Grenzen** Ohne lesbare Tagesfolge, ohne Reisetage und ausserhalb des Reiserahmens bleibt die bisherige Ansicht. Die Detailseiten für Aufenthalt, Verbindung und Eintrag sind unverändert. RP-06 und RP-07 bleiben deaktiviert; die Verschiebe-Vorschau und die vorbereitete Reihenfolge sind die bestehenden Bausteine, `rp07-kartenpins-prep-1` bleibt ohne Produktimport. Einwilligung, Flugsuche, Datenbank, Anmeldung und Anbieter sind unverändert. Es gibt keinen neuen externen Abruf und keine neuen Kosten.
+
+**Alternativen** Nur den gewählten Tag zeigen und darunter Verweise (löst das Wechseln nicht); Ortsvorschläge beim Tippen (braucht einen Dienst und Koordinaten, RP-07); die Karte beim Hinzufügen ersetzen (lädt sie danach neu); eine eigene Ideenliste je Ziel erfinden. Verworfen.
+
+**Folgen** Ein eigener Ort hat keine Position und erscheint nicht auf der Karte. Ideen gibt es heute nur für Bangkok, Ko Chang und Phuket; sonst steht dort nur die Eingabe. Die Anbieterkarte hat ihren eigenen Umschalter und trägt die Tagesfarbe nicht.

@@ -715,6 +715,22 @@ Ergänzt 6.33. Regeln für den Inhalt stehen in `components/workspace/reise-rahm
 
 **Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Zuerst geben Lücken und Innenabstände nach: Sie sind schmal an die Bildschirmbreite gebunden (`min(…rem, …vw)`) und wachsen nicht mit der Schrift. Das gilt auch für das geöffnete Menü «Reiseoptionen». Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite. Unter 13 rem Planbreite steht das Symbol der Zeitachse über dem Text statt daneben, damit ganze Wörter in die Zeile passen. In der Tagesansicht gilt dasselbe für Uhrzeit, Symbol und «…»-Knopf. In der Übersicht steht das Symbol eines Schritts dann über seinem Text, und lange Wörter trennen sich mit Trennstrich.
 
+### 6.35 Ablauf des Reiseplans (01.01.2027, ADR-0288)
+
+Ergänzt 6.33 und 6.34. Regeln in `components/workspace/reise-ablauf.css`, jede unter `data-reise-stil`. Keine neuen Farben.
+
+**Grund und Karten.** Im Ablauf fällt die weisse Planfläche weg. Karten stehen frei auf dem Seitengrund, getrennt durch Abstand. Die Route steht ohne gewählten Tag in einer eigenen Karte darüber.
+
+**Tag.** Pfeil zum Auf- und Zuklappen, Datumsfeld in Tagesfarbe (Wochentag kurz, Tageszahl), Wochentag gross (1.375 rem), darunter Datum, Anzahl Einträge und eingetragene Summe. Zwei Knöpfe: Der Pfeil klappt, die Überschrift wählt den Tag und bewegt die Seite nicht. Der gewählte Tag trägt zusätzlich ein Ortszeichen in Tagesfarbe. Ohne Datum steht «Tag 3».
+
+**Ruhiger Eintrag.** Symbol in Tagesfarbe, Name, Uhrzeit als ruhiges Feld rechts, «…». Kein Preis, kein Stand, keine Notiz. Die Art steht für Screenreader beim Namen. Ist der Plan schmaler als 22 rem, rückt die Uhrzeit über den Namen; unter 13 rem auch das Symbol.
+
+**Zwischen den Tagen.** «Weiter nach …», Hinreise, Rückreise und «Unterkunft fehlt noch» sind Karten mit Symbol, Stand und höchstens zwei Wegen. «Suchen» öffnet «Organisieren» und startet keine Suche. Ohne Reisedaten wird keine fehlende Unterkunft behauptet.
+
+**«Ort hinzufügen».** Weisse Zeile am Ende jedes Tages. Die Fläche dazu hat drei Formen: über der Karte (zwei Spalten; die Karte bleibt geladen und nimmt keinen Fokus an), bildschirmfüllend (eine Spalte) oder direkt am Tag (keine Karte). Reihenfolge: eigener Ort, Ideen, «Etwas anderes eintragen», «Aktivitäten suchen». Escape schliesst, der Fokus kehrt an den Tag zurück, angefangener Text bleibt. Beim Speichern ruhen alle Knöpfe per `aria-disabled`, damit der Fokus nicht verloren geht.
+
+**Karte.** Mit gewähltem Tag steht oben «Ganze Reise» neben dem Datum. «Ziele» und «Mit Anreise» erscheinen nur, wenn die ganze Reise zu sehen ist.
+
 ## 7. Responsive-Regeln
 
 Verbindlich für alle V2-Oberflächen. Referenzbreiten: **280, 320, 360, 375, 390, 430, 768, 1280 px**, dazu Landscape (844×390 und 667×375).

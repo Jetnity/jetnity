@@ -2,7 +2,7 @@
 
 Stand 31.12.2026. Auftrag REISEPLAN-NEUGESTALTUNG-02. Lokal fertig, nicht gepusht, wartet auf die Exact-Head-Abnahme durch den Technical Lead. Entscheide: ADR-0285 und ADR-0286. Gestaltung: `DESIGN_SYSTEM.md` 6.33 und 6.34.
 
-Der Eintrag in `ROADMAP.md` fehlt bewusst: [#1440](https://github.com/Jetnity/jetnity/pull/1440) und [#1437](https://github.com/Jetnity/jetnity/pull/1437) ändern dieselbe Datei. Er folgt nach deren Übernahme.
+Nachtrag 01.01.2027: Der Stand liegt im Draft-PR [#1444](https://github.com/Jetnity/jetnity/pull/1444), CI grün. Der Eintrag in `ROADMAP.md` ist nachgeführt. Fortsetzung: [Schritte 6 bis 8](REISEPLAN_NEUGESTALTUNG_03_2027-01-01.md).
 
 ## Umgesetzt
 
