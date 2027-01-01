@@ -347,12 +347,11 @@ test('Ein früher gespeicherter Flug mit Umstieg behält seine Route; der Preis 
   try {
     const zeile = page.locator('[data-plan-punkt="flug-alt"]')
     assert.match(await zeile.innerText(), /Zürich nach Bangkok/)
+    assert.match(await zeile.innerText(), /Zürich → London · London → Bangkok/, 'Die gespeicherte Route bleibt ohne Öffnen sichtbar')
     assert.match(await zeile.innerText(), /09:15/)
     assert.doesNotMatch(await zeile.innerText(), /640/)
     await zeile.locator('strong').click()
     await page.locator('[data-workspace-detail]').getByText(/640/).first().waitFor()
-    await page.locator('[data-workspace-detail]').getByText(/LHR/).first().waitFor()
-    await page.locator('[data-workspace-detail]').getByText(/LGW/).first().waitFor()
     assert.equal(await passt(page), true)
   } finally { await page.close() }
 })
