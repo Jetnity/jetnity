@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 
-import type { Browser, FrameLocator, Page } from 'playwright'
+import type { Browser, FrameLocator, Locator, Page } from 'playwright'
 
 import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { ORGANISIEREN_HINWEIS } from '@/components/trips/LeistungsStatus'
@@ -159,13 +159,21 @@ async function cmpSetzen(page: Page, optional: boolean) {
 }
 
 async function reiter(page: Page, key: Kategorie) {
-  await page.getByRole('tab', { name: REITER.find(([k]) => k === key)![1], exact: true }).click()
+  await klickImHauptdokument(page.getByRole('tab', { name: REITER.find(([k]) => k === key)![1], exact: true }))
   await suchbereich(page, key).locator('.sl').waitFor()
   if (key === 'verbindungen') await suchbereich(page, key).locator('.ov-search fieldset:not(:disabled)').waitFor()
 }
 
 async function ruhig(page: Page) {
   await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
+}
+
+// Nach dem Zurückscrollen kann Chromium den ersten Klick noch an der alten
+// Position des Flugrahmens zustellen. Erst zeichnen lassen, dann einmal klicken.
+async function klickImHauptdokument(ziel: Locator) {
+  await ziel.scrollIntoViewIfNeeded()
+  await ruhig(ziel.page())
+  await ziel.click()
 }
 
 async function beleg(page: Page, name: string, voll = true) {
@@ -384,7 +392,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         assert.equal(await suche.locator('iframe.flug-frame').count(), 1, 'Erneut laden hält genau einen Rahmen')
         await angebotBedienen(page, 'Economy')
 
-        await suche.locator('.sl-ausloeser').click()
+        await klickImHauptdokument(suche.locator('.sl-ausloeser'))
         await suche.getByRole('button', { name: 'Erwachsene hinzufügen' }).click()
         await suche.getByRole('button', { name: 'Übernehmen' }).click()
         await suche.getByRole('status').filter({ hasText: 'Du hast die Suche geändert' }).waitFor()
@@ -454,7 +462,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       try {
         const suche = suchbereich(page, 'fluege'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
         for (const [klasse, code] of [['Economy', ''], ['Business', 'c']] as const) {
-          await ausloeser.click()
+          await klickImHauptdokument(ausloeser)
           await fenster.waitFor()
           await fenster.getByRole('button', { name: klasse, exact: true }).click()
           await fenster.getByRole('button', { name: 'Übernehmen', exact: true }).click()
