@@ -1,0 +1,77 @@
+{
+  "hinweis": "Konstellation A startet ohne Trigger auf auth.users. Konstellation B startet mit bestehendem Trigger. Fixture, keine Production.",
+  "laeufe": [
+    {
+      "version": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+      "major": 16,
+      "konstellation": "A",
+      "hashes": {
+        "k0": "7293efcc1ef73726f2e1ee9e72ea2de77f5075dc8999844c7e892bbe097f7db9",
+        "k1": "2cf3bee117f35c21984e89034343f0b129ad3009507d36cabc80b346758495e0",
+        "k3": "2cf3bee117f35c21984e89034343f0b129ad3009507d36cabc80b346758495e0",
+        "k4": "0e1dddad84fc9688268bdd0ba6cc767cbbd0ae4aac444e0b0c6dce3320db55dc"
+      },
+      "k3_gleich_k1": true,
+      "k4_gleich_k0": false,
+      "mfa_aktiviert": false,
+      "ausgang_relhastriggers": false,
+      "rueckbau_relhastriggers": true,
+      "funktioneller_rueckbau_trigger_entfernt": true,
+      "vorbestehende_objekte_erhalten": true
+    },
+    {
+      "version": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+      "major": 16,
+      "konstellation": "B",
+      "hashes": {
+        "k0": "f8bc9385ee26cb74607b55613f5179f67bdbcc2ed51c68924dba3f6875b7590f",
+        "k1": "ab9aca0216a93a652f074c4acb007018d9f43e8767059d7df318ac60a3a7f229",
+        "k3": "ab9aca0216a93a652f074c4acb007018d9f43e8767059d7df318ac60a3a7f229",
+        "k4": "f8bc9385ee26cb74607b55613f5179f67bdbcc2ed51c68924dba3f6875b7590f"
+      },
+      "k3_gleich_k1": true,
+      "k4_gleich_k0": true,
+      "mfa_aktiviert": false,
+      "ausgang_relhastriggers": true,
+      "rueckbau_relhastriggers": true,
+      "funktioneller_rueckbau_trigger_entfernt": true,
+      "vorbestehende_objekte_erhalten": true
+    },
+    {
+      "version": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+      "major": 17,
+      "konstellation": "A",
+      "hashes": {
+        "k0": "7c8c8898de52157af7251845c9d3829e0706e9899586a4b8e639ca32e735e612",
+        "k1": "609d116ac2e59f35f3551dd3c3fc7aaf42c0c87dfd3bbe7c063756922738eda8",
+        "k3": "609d116ac2e59f35f3551dd3c3fc7aaf42c0c87dfd3bbe7c063756922738eda8",
+        "k4": "90f81b3d689bb83da4e0ebd157637a4ccd67ef573feae05cba2037ed18a8edb4"
+      },
+      "k3_gleich_k1": true,
+      "k4_gleich_k0": false,
+      "mfa_aktiviert": false,
+      "ausgang_relhastriggers": false,
+      "rueckbau_relhastriggers": true,
+      "funktioneller_rueckbau_trigger_entfernt": true,
+      "vorbestehende_objekte_erhalten": true
+    },
+    {
+      "version": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+      "major": 17,
+      "konstellation": "B",
+      "hashes": {
+        "k0": "4eb20ca3d80dd31b412d52dc6337d94e2d7073954eab781920a6a86afb1ff341",
+        "k1": "936985fa6f2a050e88aa228f872d9f465eb5ff1d5340c9a27990d6271085b85e",
+        "k3": "936985fa6f2a050e88aa228f872d9f465eb5ff1d5340c9a27990d6271085b85e",
+        "k4": "4eb20ca3d80dd31b412d52dc6337d94e2d7073954eab781920a6a86afb1ff341"
+      },
+      "k3_gleich_k1": true,
+      "k4_gleich_k0": true,
+      "mfa_aktiviert": false,
+      "ausgang_relhastriggers": true,
+      "rueckbau_relhastriggers": true,
+      "funktioneller_rueckbau_trigger_entfernt": true,
+      "vorbestehende_objekte_erhalten": true
+    }
+  ]
+}

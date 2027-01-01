@@ -1,0 +1,12 @@
+{
+  "pg16": {
+    "major": 16,
+    "pass": true,
+    "log": "regression-1388-pg16.log"
+  },
+  "pg17": {
+    "major": 17,
+    "pass": true,
+    "log": "regression-1388-pg17.log"
+  }
+}

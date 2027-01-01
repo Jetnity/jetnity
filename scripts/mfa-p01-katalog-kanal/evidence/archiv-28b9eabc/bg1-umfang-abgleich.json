@@ -1,0 +1,95 @@
+{
+  "hinweis": "Echte BG1-Katalogsemantik: unverändertes catalog_status_v1() mit Production-Pin. V11 ist CANDIDATE/UNAPPLIED und nicht auf Production installiert. Keine Production-Abfrage.",
+  "pg16": {
+    "version": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+    "major": 16,
+    "catalog_status_v1_quelle": "scripts/db/official-truth-at-source-v3/production-bg1-v6.suffix.sql",
+    "catalog_status_v1_pin": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086",
+    "catalog_status_v1_ist": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086",
+    "pin_treffer": true,
+    "funktion_ausfuehrbar": true,
+    "v8": {
+      "production_baseline": "official_v3_guard_private.bg1_prod_ch_at_stage3_v8",
+      "production_abgefragt": false,
+      "vergleich": "Live-Katalog gegen gespeicherte V8-Baseline über unverändertes catalog_status_v1()"
+    },
+    "v11": {
+      "name": "BG1 V11",
+      "tabelle": "official_v3_guard_private.bg1_prod_provider_change_inc109_v11",
+      "status": "CANDIDATE / UNAPPLIED",
+      "production_installiert": false,
+      "catalog_status_v1": "bleibt der exakte V6-Körper; V11 ändert nur assert_catalog_v1 für genau ein Provider-Element"
+    },
+    "isolierte_fixture_keine_production": true,
+    "schluessel_vorher": 60,
+    "schluessel_nachher": 73,
+    "hinzu": [
+      "dependency:2606:16431:0:1259:16389:1:n",
+      "dependency:2606:16431:0:1259:16392:0:n",
+      "dependency:2620:16432:0:2606:16431:0:i",
+      "dependency:2620:16433:0:2606:16431:0:i",
+      "shared:5:1255:16449:0:1260:16386:a",
+      "shared:5:1255:16450:0:1260:16386:a",
+      "shared:5:1255:16451:0:1260:16386:a",
+      "shared:5:1255:16452:0:1260:16386:a",
+      "shared:5:1255:16453:0:1260:16386:a",
+      "shared:5:1255:16466:0:1260:16386:a",
+      "shared:5:1255:16467:0:1260:16384:a",
+      "trigger:16432",
+      "trigger:16433"
+    ],
+    "entfernt": [],
+    "geaendert": [
+      "relation:16389"
+    ],
+    "nach_rueckbau_gleich_vorher": false,
+    "keine_neue_baseline": true,
+    "keine_katalogtransition": true
+  },
+  "pg17": {
+    "version": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+    "major": 17,
+    "catalog_status_v1_quelle": "scripts/db/official-truth-at-source-v3/production-bg1-v6.suffix.sql",
+    "catalog_status_v1_pin": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086",
+    "catalog_status_v1_ist": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086",
+    "pin_treffer": true,
+    "funktion_ausfuehrbar": true,
+    "v8": {
+      "production_baseline": "official_v3_guard_private.bg1_prod_ch_at_stage3_v8",
+      "production_abgefragt": false,
+      "vergleich": "Live-Katalog gegen gespeicherte V8-Baseline über unverändertes catalog_status_v1()"
+    },
+    "v11": {
+      "name": "BG1 V11",
+      "tabelle": "official_v3_guard_private.bg1_prod_provider_change_inc109_v11",
+      "status": "CANDIDATE / UNAPPLIED",
+      "production_installiert": false,
+      "catalog_status_v1": "bleibt der exakte V6-Körper; V11 ändert nur assert_catalog_v1 für genau ein Provider-Element"
+    },
+    "isolierte_fixture_keine_production": true,
+    "schluessel_vorher": 60,
+    "schluessel_nachher": 73,
+    "hinzu": [
+      "dependency:2606:16431:0:1259:16389:1:n",
+      "dependency:2606:16431:0:1259:16392:0:n",
+      "dependency:2620:16432:0:2606:16431:0:i",
+      "dependency:2620:16433:0:2606:16431:0:i",
+      "shared:5:1255:16449:0:1260:16386:a",
+      "shared:5:1255:16450:0:1260:16386:a",
+      "shared:5:1255:16451:0:1260:16386:a",
+      "shared:5:1255:16452:0:1260:16386:a",
+      "shared:5:1255:16453:0:1260:16386:a",
+      "shared:5:1255:16466:0:1260:16386:a",
+      "shared:5:1255:16467:0:1260:16384:a",
+      "trigger:16432",
+      "trigger:16433"
+    ],
+    "entfernt": [],
+    "geaendert": [
+      "relation:16389"
+    ],
+    "nach_rueckbau_gleich_vorher": false,
+    "keine_neue_baseline": true,
+    "keine_katalogtransition": true
+  }
+}

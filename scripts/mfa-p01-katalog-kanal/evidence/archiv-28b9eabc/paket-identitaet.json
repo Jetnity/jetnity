@@ -1,0 +1,62 @@
+{
+  "auftrag": "MFA-P0.1-NATIVE N01",
+  "originalquelle": "scripts/db/mfa-wiederherstellung-1/install.sql aus #1388, unverändert auf main",
+  "install_sql": {
+    "pfad": "scripts/db/mfa-wiederherstellung-1/install.sql",
+    "sha256": "71f1616da1d8dc8ad55405557ce47bfe49ff19d09faad6300332a60f6062a001",
+    "soll": "71f1616da1d8dc8ad55405557ce47bfe49ff19d09faad6300332a60f6062a001",
+    "treffer": true,
+    "beginnt_mit_begin": true,
+    "endet_mit_commit": true,
+    "statement_splitting": false
+  },
+  "funktionsrumpf_mfa_wiederherstellung_ersetzen": {
+    "sha256": "a5ce7d2c47c1ffd6013bd29cee99f80d2b39a59034a46523a85b50f36ca7279c",
+    "soll": "a5ce7d2c47c1ffd6013bd29cee99f80d2b39a59034a46523a85b50f36ca7279c",
+    "treffer": true,
+    "bytes": 1473
+  },
+  "paketdateien": [
+    {
+      "name": "README.md",
+      "sha256": "28ebed01da56b715c3738eaf466739f088c98db5f47efa2c489123d96631ee91",
+      "bytes": 1914
+    },
+    {
+      "name": "bestand.sql",
+      "sha256": "e9501a3640a0de519f10cf15889ae4e3785de75e7a02e62e00924e245bebd1ea",
+      "bytes": 700
+    },
+    {
+      "name": "freigabe.sql",
+      "sha256": "68223aefc4236f535ffbdf374e443a6dbd3091b531e16c477d251c3e83b0d6ca",
+      "bytes": 783
+    },
+    {
+      "name": "install.sql",
+      "sha256": "71f1616da1d8dc8ad55405557ce47bfe49ff19d09faad6300332a60f6062a001",
+      "bytes": 20620
+    },
+    {
+      "name": "nachpruefung.sql",
+      "sha256": "c6ec8a1637296104b555ebdd564dea95e93efec295ee9f43af0762afda8f1c07",
+      "bytes": 1404
+    },
+    {
+      "name": "rollback.sql",
+      "sha256": "16f27de65af2f40b23e418d6c026fc5ef2c75a99d1487de6b1ee0b3cbb9b4aa5",
+      "bytes": 1710
+    },
+    {
+      "name": "rollout-bereitschaft.sql",
+      "sha256": "83fe9631f07d335d7875f10b6c5bc144fa1146dffc043f578bd49e1ead8c8b04",
+      "bytes": 611
+    },
+    {
+      "name": "widerruf.sql",
+      "sha256": "68ecb7fe47e8eb16dedbc11f81925207543dc7c485ab5a4085dfebb051551c8d",
+      "bytes": 438
+    }
+  ],
+  "sql_unveraendert": true
+}

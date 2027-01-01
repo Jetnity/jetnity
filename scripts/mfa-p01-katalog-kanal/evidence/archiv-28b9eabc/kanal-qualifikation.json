@@ -1,0 +1,169 @@
+{
+  "pg16": {
+    "version": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+    "major": 16,
+    "schritte": [
+      {
+        "id": 2,
+        "name": "abgebrochene_transaktion",
+        "originaldatei_unveraendert": true,
+        "kanal_ersetzte_nur_das_abschliessende_commit_durch_rollback_im_speicher": true,
+        "katalog_gleich_k0": true,
+        "status": "PASS"
+      },
+      {
+        "id": 1,
+        "name": "ordnungsgemasse_installation",
+        "originaldatei_als_eine_transaktion": true,
+        "statement_splitting": false,
+        "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
+        "katalog_sha256": "ef68a3434e04b29e0a14a335ac0c3aa7ca56260a5cb16a39870b711093a09567",
+        "status": "PASS"
+      },
+      {
+        "id": 3,
+        "name": "unbestaetigter_transaktionsausgang",
+        "client_ausgang": "signal:SIGKILL",
+        "voreilige_erfolgsmeldung": false,
+        "fehlende_commit_bestaetigung_als_rollback_interpretiert": false,
+        "unabhaengiger_readback": {
+          "schema": false,
+          "funktionen": 0,
+          "tabellen": 0,
+          "klasse": "K0"
+        },
+        "status": "PASS"
+      },
+      {
+        "id": 4,
+        "name": "timeout_oder_verbindungsunterbrechung",
+        "fehler": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-pz6RDB/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
+        "unabhaengiger_readback": {
+          "schema": false,
+          "funktionen": 0,
+          "tabellen": 0,
+          "klasse": "K0"
+        },
+        "status": "PASS"
+      },
+      {
+        "id": 5,
+        "name": "unklarer_oder_abweichender_katalog",
+        "entscheidung": "STOP",
+        "auto_retry": false,
+        "nachpruefung": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-pz6RDB/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/",
+        "status": "PASS"
+      },
+      {
+        "id": "5b",
+        "name": "kein_auto_retry_nach_stop",
+        "auto_retry": false,
+        "stand": {
+          "schema": true,
+          "funktionen": 10,
+          "tabellen": 3,
+          "klasse": "K1"
+        },
+        "hinweis": "Abweichender Katalog bleibt STOP. Der folgende Rückbau ist ein eigener, unabhängiger Schritt und keine Wiederholung der Installation.",
+        "status": "PASS"
+      },
+      {
+        "id": 6,
+        "name": "ordnungsgemasser_rueckbau",
+        "k4_gleich_k0": false,
+        "residual": {
+          "auth.users.has_triggers": {
+            "k0": false,
+            "k4": true
+          }
+        },
+        "status": "FAIL"
+      }
+    ],
+    "auto_retry": false
+  },
+  "pg17": {
+    "version": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+    "major": 17,
+    "schritte": [
+      {
+        "id": 2,
+        "name": "abgebrochene_transaktion",
+        "originaldatei_unveraendert": true,
+        "kanal_ersetzte_nur_das_abschliessende_commit_durch_rollback_im_speicher": true,
+        "katalog_gleich_k0": true,
+        "status": "PASS"
+      },
+      {
+        "id": 1,
+        "name": "ordnungsgemasse_installation",
+        "originaldatei_als_eine_transaktion": true,
+        "statement_splitting": false,
+        "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
+        "katalog_sha256": "bc6e9a9b8fedc62be8cb688ab32f0117916e8270c5432962dfadda2cf31378bb",
+        "status": "PASS"
+      },
+      {
+        "id": 3,
+        "name": "unbestaetigter_transaktionsausgang",
+        "client_ausgang": "signal:SIGKILL",
+        "voreilige_erfolgsmeldung": false,
+        "fehlende_commit_bestaetigung_als_rollback_interpretiert": false,
+        "unabhaengiger_readback": {
+          "schema": false,
+          "funktionen": 0,
+          "tabellen": 0,
+          "klasse": "K0"
+        },
+        "status": "PASS"
+      },
+      {
+        "id": 4,
+        "name": "timeout_oder_verbindungsunterbrechung",
+        "fehler": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-KZk8S4/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
+        "unabhaengiger_readback": {
+          "schema": false,
+          "funktionen": 0,
+          "tabellen": 0,
+          "klasse": "K0"
+        },
+        "status": "PASS"
+      },
+      {
+        "id": 5,
+        "name": "unklarer_oder_abweichender_katalog",
+        "entscheidung": "STOP",
+        "auto_retry": false,
+        "nachpruefung": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-KZk8S4/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/pgSQL function inli",
+        "status": "PASS"
+      },
+      {
+        "id": "5b",
+        "name": "kein_auto_retry_nach_stop",
+        "auto_retry": false,
+        "stand": {
+          "schema": true,
+          "funktionen": 10,
+          "tabellen": 3,
+          "klasse": "K1"
+        },
+        "hinweis": "Abweichender Katalog bleibt STOP. Der folgende Rückbau ist ein eigener, unabhängiger Schritt und keine Wiederholung der Installation.",
+        "status": "PASS"
+      },
+      {
+        "id": 6,
+        "name": "ordnungsgemasser_rueckbau",
+        "k4_gleich_k0": false,
+        "residual": {
+          "auth.users.has_triggers": {
+            "k0": false,
+            "k4": true
+          }
+        },
+        "status": "FAIL"
+      }
+    ],
+    "auto_retry": false
+  },
+  "auto_retry": false
+}
