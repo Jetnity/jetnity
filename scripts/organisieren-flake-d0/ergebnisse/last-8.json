@@ -1,0 +1,175 @@
+{
+  "modus": "last",
+  "anzahl": 8,
+  "fehlgeschlagen": 2,
+  "bestanden": 6,
+  "reproduktionsrate": "2/8",
+  "laeufe": [
+    {
+      "n": 1,
+      "status": 0,
+      "ms": 31217,
+      "fehlgeschlagen": false,
+      "original": {
+        "status": 0,
+        "signal": null,
+        "ms": 31159,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 2,
+      "status": 0,
+      "ms": 30195,
+      "fehlgeschlagen": false,
+      "original": {
+        "status": 0,
+        "signal": null,
+        "ms": 30127,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 3,
+      "status": 0,
+      "ms": 29235,
+      "fehlgeschlagen": false,
+      "original": {
+        "status": 0,
+        "signal": null,
+        "ms": 29170,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 4,
+      "status": 0,
+      "ms": 28885,
+      "fehlgeschlagen": false,
+      "original": {
+        "status": 0,
+        "signal": null,
+        "ms": 28821,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 5,
+      "status": 0,
+      "ms": 30221,
+      "fehlgeschlagen": false,
+      "original": {
+        "status": 0,
+        "signal": null,
+        "ms": 30169,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 6,
+      "status": 1,
+      "ms": 23422,
+      "fehlgeschlagen": true,
+      "original": {
+        "status": 1,
+        "signal": null,
+        "ms": 23356,
+        "fehlgeschlagen": true,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    not ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "      location: '/agent/repos/jetnity/lib/trips/organisieren/bedienung.browser.test.ts:3:14095'",
+          "        -   '3',",
+          "        +   '2'",
+          "      expected:",
+          "        0: '3'",
+          "        1: '2'",
+          "        2: '2'",
+          "      actual:",
+          "        0: '2'",
+          "        1: '2'",
+          "        2: '2'",
+          "      operator: 'deepStrictEqual'",
+          "        TestContext.<anonymous> (/agent/repos/jetnity/lib/trips/organisieren/bedienung.browser.test.ts:318:16)",
+          "not ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "  location: '/agent/repos/jetnity/lib/trips/organisieren/bedienung.browser.test.ts:3:6363'"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 7,
+      "status": 0,
+      "ms": 28375,
+      "fehlgeschlagen": false,
+      "original": {
+        "status": 0,
+        "signal": null,
+        "ms": 28301,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 8,
+      "status": 1,
+      "ms": 23311,
+      "fehlgeschlagen": true,
+      "original": {
+        "status": 1,
+        "signal": null,
+        "ms": 23239,
+        "fehlgeschlagen": true,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    not ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "      location: '/agent/repos/jetnity/lib/trips/organisieren/bedienung.browser.test.ts:3:14095'",
+          "        -   '3',",
+          "        +   '2'",
+          "      expected:",
+          "        0: '3'",
+          "        1: '2'",
+          "        2: '2'",
+          "      actual:",
+          "        0: '2'",
+          "        1: '2'",
+          "        2: '2'",
+          "      operator: 'deepStrictEqual'",
+          "        TestContext.<anonymous> (/agent/repos/jetnity/lib/trips/organisieren/bedienung.browser.test.ts:318:16)",
+          "not ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "  location: '/agent/repos/jetnity/lib/trips/organisieren/bedienung.browser.test.ts:3:6363'"
+        ]
+      },
+      "stderr": ""
+    }
+  ]
+}
