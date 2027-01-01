@@ -94,6 +94,7 @@ export default function Reiseablauf({ reise, route, strecken, luecken, gewaehlt,
     const still = ohneSprung.current?.tag === gewaehlt ? ohneSprung.current : null
     ohneSprung.current = null
     if (!still) return void zumTag(wurzel.current, gewaehlt)
+    halten?.()
     // Über dem Ablauf ändert sich beim Wählen die Höhe. Der Tag bleibt trotzdem unter dem Zeiger.
     const oben = abschnittVon(wurzel.current, gewaehlt)?.getBoundingClientRect().top
     if (oben !== undefined && Math.abs(oben - still.oben) >= 1) window.scrollBy({ top: oben - still.oben, behavior: 'instant' })
@@ -163,11 +164,34 @@ export default function Reiseablauf({ reise, route, strecken, luecken, gewaehlt,
 
 const abschnittVon = (wurzel: ParentNode | null, tagId: string) => wurzel?.querySelector<HTMLElement>(`[data-ablauf-tag="${CSS.escape(tagId)}"]`) ?? null
 
+const EINGABEN = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+let halten: (() => void) | null = null
+
+/** Direkt nach dem Öffnen ordnet sich die Seite noch. Der Tag bleibt dabei oben, bis jemand etwas tut oder eine Sekunde um ist. */
+function obenHalten(abschnitt: HTMLElement) {
+  halten?.()
+  const beobachter = new ResizeObserver(() => {
+    if (abschnitt.getClientRects().length === 0) return halten?.()
+    abschnitt.scrollIntoView({ block: 'start', behavior: 'instant' })
+  })
+  const ende = () => {
+    beobachter.disconnect()
+    window.clearTimeout(uhr)
+    for (const art of EINGABEN) window.removeEventListener(art, ende, true)
+    halten = null
+  }
+  const uhr = window.setTimeout(ende, 1000)
+  for (const art of EINGABEN) window.addEventListener(art, ende, { capture: true, passive: true })
+  beobachter.observe(document.body)
+  halten = ende
+}
+
 /** Springt an den Anfang eines Tages. Der Abstand zur Kopfzeile steht als `scroll-margin` in CSS. */
 export function zumTag(wurzel: ParentNode | null, tagId: string): boolean {
   const abschnitt = abschnittVon(wurzel, tagId)
   if (!abschnitt || abschnitt.getClientRects().length === 0) return false
   abschnitt.scrollIntoView({ block: 'start', behavior: 'instant' })
+  obenHalten(abschnitt)
   return true
 }
 
@@ -267,7 +291,7 @@ function Ablauftag({ tag, gewaehlt, offen, gesperrt, ortOffen, konflikt, summen,
     datum ?? 'Datum noch offen',
     tag.items.length > 0 ? eintraegeText(tag.items.length) : 'Noch frei',
     summen.length > 0 ? `${summen.map((summe) => betragLesbar(summe.amount, summe.currency)).join(' + ')} eingetragen` : null,
-  ].filter(Boolean).join(' · ')
+  ].filter((teil) => teil !== null)
   return (
     <section className="ablauf-tag" data-ablauf-tag={tag.id} data-gewaehlt={gewaehlt || undefined} data-plan-tag-kontext={gewaehlt ? '' : undefined} aria-labelledby={`${id}-titel`} style={tagesfarbeStil(tag.dayIndex)}>
       <div className="ablauf-tagkopf">
@@ -279,7 +303,7 @@ function Ablauftag({ tag, gewaehlt, offen, gesperrt, ortOffen, konflikt, summen,
             <span className="ablauf-datum" aria-hidden="true"><span>{kurz}</span><span>{zahl}</span></span>
             <span className="min-w-0 flex-1">
               <span data-plan-tag-datum className="ablauf-name">{name}</span>
-              <span data-plan-tag-zaehler className="ablauf-umfang"><span className="sr-only">, </span>{umfang}</span>
+              <span data-plan-tag-zaehler className="ablauf-umfang"><span className="sr-only">, </span>{umfang.map((teil, stelle) => <Fragment key={stelle}>{stelle > 0 ? ' · ' : null}<span className="ablauf-teil">{teil}</span></Fragment>)}</span>
               {konflikt && !offen ? <span className="ablauf-umfang flex items-center gap-1.5 font-medium text-status-achtung"><TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Zeiten überschneiden sich</span> : null}
             </span>
             {gewaehlt ? <span className="ablauf-gewaehlt"><MapPin className="h-4 w-4" aria-hidden="true" /><span className="sr-only">Gewählter Tag</span></span> : null}

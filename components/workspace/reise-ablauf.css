@@ -24,6 +24,8 @@
 /* ---- Tag ------------------------------------------------------------------------------------ */
 [data-reise-stil] .ablauf-tag { min-width: 0; margin-top: 1.75rem; scroll-margin-top: .25rem; }
 @media (min-width: 64rem) { [data-reise-stil] .ablauf-tag { scroll-margin-top: -3.75rem; } }
+/* Bei grosser Schrift klebt die Kopfzeile nicht mehr und braucht oben keinen Platz. */
+@media (max-width: 63.9375rem) { .workspace-shell:has(.workspace-header[data-flow="true"]) [data-reise-stil] .ablauf-tag { scroll-margin-top: -4rem; } }
 [data-reise-stil] .ablauf-tagkopf { display: flex; align-items: center; gap: .125rem; min-width: 0; }
 [data-reise-stil] .ablauf-klappen { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin-left: -.75rem; border-radius: 999px; color: var(--wn-text-ruhig); }
 [data-reise-stil] .ablauf-klappen[aria-expanded="false"] svg { transform: rotate(-90deg); }
@@ -37,8 +39,19 @@
 [data-reise-stil] .ablauf-datum > :last-child { font-size: 1.25rem; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; }
 [data-reise-stil] .ablauf-name { display: block; font-size: 1.375rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; color: var(--wn-text); overflow-wrap: anywhere; }
 [data-reise-stil] .ablauf-umfang { display: block; margin-top: .125rem; font-size: .875rem; line-height: 1.4; color: var(--wn-text-ruhig); overflow-wrap: anywhere; }
+/* Betrag und Währung bleiben beisammen, solange die Breite reicht. */
+[data-reise-stil] .ablauf-teil { display: inline-block; max-width: 100%; }
 [data-reise-stil] .ablauf-umfang.flex { display: flex; color: rgb(var(--status-achtung)); }
 [data-reise-stil] .ablauf-gewaehlt { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: rgb(var(--tagesfarbe)); color: rgb(var(--jet-tag-auf)); }
+/* Stark vergrössert: Der Wochentag bekommt die ganze Breite unter dem Datum, statt zwischen den Buchstaben umzubrechen. */
+@container reiseplan (max-width: 17rem) {
+  [data-reise-stil] .ablauf-tagkopf { align-items: flex-start; }
+  [data-reise-stil] .ablauf-klappen { margin-top: .5rem; }
+  [data-reise-stil] .ablauf-waehlen { flex-wrap: wrap; gap: .5rem; }
+  [data-reise-stil] .ablauf-waehlen > :nth-child(2) { order: 3; flex: 0 0 calc(100% + 2.375rem); margin-left: -2.375rem; }
+  [data-reise-stil] .ablauf-name { hyphens: auto; }
+  [data-reise-stil] .ablauf-gewaehlt { margin-left: auto; }
+}
 [data-reise-stil] .ablauf-inhalt { min-width: 0; }
 [data-reise-stil] .ablauf-inhalt > [data-plan-tages-timeline] { margin-top: .75rem; }
 [data-reise-stil] .ablauf-ort {

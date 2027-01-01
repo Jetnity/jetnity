@@ -385,6 +385,38 @@ test('Karte: «Ganze Reise» und Tag umschalten; die Auswahl bleibt hervorgehobe
   } finally { await page.close() }
 })
 
+test('Direkt geöffnet steht der gewählte Tag oben, und der Wochentag bleibt auch gross auf einer Zeile', { timeout: 90_000 }, async () => {
+  for (const [breite, schrift, hoechstens] of [[320, 16, 150], [390, 16, 150], [390, 24, 60], [320, 32, 60], [390, 32, 60], [900, 32, 60], [1440, 16, 100], [1440, 32, 60]] as const) {
+    const reise = lang(9)
+    const { page } = await oeffnen(breite, { reise, schrift, query: '?ansicht=plan&tag=lang-4' })
+    try {
+      const tag = abschnitt(page, 'lang-4')
+      await tag.waitFor()
+      await page.waitForFunction(({ grenze }) => {
+        const oben = document.querySelector('[data-ablauf-tag="lang-4"]')!.getBoundingClientRect().top
+        return oben >= 0 && oben <= grenze
+      }, { grenze: hoechstens })
+      const zeilen = await page.locator('.ablauf-name').evaluateAll((namen) => namen.map((name) => Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight))))
+      assert.deepEqual(zeilen, zeilen.map(() => 1), `${breite} ${schrift}`)
+      assert.equal(await passt(page), true, `${breite} ${schrift}`)
+    } finally { await page.close() }
+  }
+})
+
+test('Nach dem Öffnen hält der Plan den Tag nur, bis jemand scrollt', { timeout: 60_000 }, async () => {
+  const { page } = await oeffnen(1440, { reise: lang(9), query: '?ansicht=plan&tag=lang-5' })
+  try {
+    await abschnitt(page, 'lang-5').waitFor()
+    await page.mouse.move(400, 500)
+    await page.mouse.wheel(0, -400)
+    await page.waitForTimeout(200)
+    const stand = await page.evaluate(() => window.scrollY)
+    await page.evaluate(() => { document.body.style.paddingBottom = '40px' })
+    await page.waitForTimeout(200)
+    assert.equal(await page.evaluate(() => window.scrollY), stand)
+  } finally { await page.close() }
+})
+
 test('200 % Schrift, langer Ortsname, hell und dunkel: nichts scrollt seitlich', { timeout: 90_000 }, async () => {
   const reise = lang(9)
   reise.stages[0]!.name = 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch'
