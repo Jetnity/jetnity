@@ -7358,3 +7358,25 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 **Alternativen** Nur den gewählten Tag zeigen und darunter Verweise (löst das Wechseln nicht); Ortsvorschläge beim Tippen (braucht einen Dienst und Koordinaten, RP-07); die Karte beim Hinzufügen ersetzen (lädt sie danach neu); eine eigene Ideenliste je Ziel erfinden. Verworfen.
 
 **Folgen** Ein eigener Ort hat keine Position und erscheint nicht auf der Karte. Ideen gibt es heute nur für Bangkok, Ko Chang und Phuket; sonst steht dort nur die Eingabe. Die Anbieterkarte hat ihren eigenen Umschalter und trägt die Tagesfarbe nicht.
+
+## ADR-0289 – Ideen für Tokio und Kyoto mit geprüften Quellen (01.01.2027)
+
+**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-04, Schritt 9. Die Texte brauchen vor dem Merge die Inhaltsfreigabe durch den Product Owner.
+
+**Entscheidung** Übersicht und Reiseplan lesen ihre Ideen aus `lib/trips/reiseideen.ts`. Tokio und Kyoto sind neu, die Thailand-Ideen kommen unverändert aus `lib/trips/organisieren/katalog.ts`. Das ersetzt in ADR-0288 den Satz «Ideen kommen nur aus `organisieren/katalog.ts`».
+
+| Punkt | Inhalt |
+|---|---|
+| Zuordnung | Über die gespeicherte Ortskennung (`placeId`). Der Name allein genügt für Japan nicht. Widerspricht das Land, erscheint nichts. |
+| Inhalt | Name, Thema, ein bis zwei eigene Sätze. Keine Preise, Öffnungszeiten, Entfernungen, Bewertungen, Koordinaten oder Routen. |
+| Quellen | Jede Idee steht wortgleich mit offizieller Adresse und Prüfdatum in `docs/REISEIDEEN_QUELLEN.md`. Ein Test hält beides zusammen: Ohne Quelle ist die Idee nicht lieferbar. |
+| Geplantes | Was schon in der Reise steht, mit oder ohne Tag, wird nicht mehr vorgeschlagen. Verglichen wird der Name ohne Gross- und Kleinschreibung. |
+| Speichern | Im Plan über «Ort hinzufügen» (ADR-0288, eine Sperre, eine Kennung). In der Übersicht öffnet «Eintragen» das bestehende Formular mit dem gewählten Tag. |
+| Ohne Ideen | Der Plan sagt es und führt zu «Organisieren». Es gibt keinen Ersatzinhalt. |
+| Bild | `Reisefoto` zeigt den Ort beim Zieltitel, nie die einzelne Idee. Unsplash bleibt in Production aus; dort steht das neutrale Motiv. |
+
+**Kontext** Ideen gab es nur für drei Ziele in Thailand. «Organisieren» und die Flughafen-Vorschläge lesen denselben Katalog und mussten bytegleich bleiben.
+
+**Alternativen** Japan in den bestehenden Katalog aufnehmen (ändert «Organisieren» und die Flughafen-Vorschläge); Ideen von einem Anbieter oder Modell holen (Kosten, neuer Abruf, ungeprüfte Aussagen); Quellen-Adressen in der Oberfläche zeigen (nicht beauftragt, lenkt ab). Verworfen.
+
+**Folgen** «Organisieren» zeigt für Japan weiter keine Ideen. Flughäfen als Reiseziel (etwa Narita) sind nicht zugeordnet. Ändert sich ein Ort in Wirklichkeit, muss der Text neu geprüft werden; das Prüfdatum zeigt, wie alt die Prüfung ist. Datenbank, Anmeldung, Anbieter und Kosten sind unverändert, es gibt keinen neuen externen Abruf.

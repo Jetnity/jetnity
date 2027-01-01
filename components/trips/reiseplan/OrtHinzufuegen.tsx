@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, type FormEvent, type KeyboardEvent } from 'react'
-import { MapPin, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 
+import IdeeSymbol from '@/components/trips/uebersicht/IdeeSymbol'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { tagKurz } from '@/lib/trips/datum-anzeige'
-import { etappenZiel } from '@/lib/trips/organisieren/katalog'
+import { offeneReiseideen, reiseideen } from '@/lib/trips/reiseideen'
 import { GRENZEN } from '@/lib/trips/schema'
 import { tagesfarbeStil } from '@/lib/trips/tagesfarbe'
 import { cn } from '@/lib/utils'
@@ -40,10 +41,8 @@ export default function OrtHinzufuegen({ form, reise, ohneTag, tag, etappe, text
   const eingabe = useRef<HTMLInputElement>(null)
   const ziel = etappe ? gespeicherteEtappeAnzeigen(etappe) : null
   const datum = tagKurz(tag.dayDate) ?? `Tag ${tag.dayIndex}`
-  const ideen = useMemo(() => {
-    const geplant = new Set([...reise.days.flatMap((eintrag) => eintrag.items), ...ohneTag].map((punkt) => punkt.title.trim().toLocaleLowerCase('de-CH')))
-    return (etappe ? etappenZiel(etappe)?.aktivitaeten ?? [] : []).filter((idee) => !geplant.has(idee.name.toLocaleLowerCase('de-CH')))
-  }, [reise, ohneTag, etappe])
+  const ideen = useMemo(() => offeneReiseideen(reise, ohneTag, etappe), [reise, ohneTag, etappe])
+  const alleGeplant = ideen.length === 0 && reiseideen(etappe).length > 0
 
   useEffect(() => {
     if (form === 'voll' && dialog.current && !dialog.current.open) dialog.current.showModal()
@@ -95,7 +94,7 @@ export default function OrtHinzufuegen({ form, reise, ohneTag, tag, etappe, text
           <ul className="mt-3 grid min-w-0 gap-2">
             {ideen.map((idee) => (
               <li key={idee.name} data-ort-idee={idee.name} className="ort-idee flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-card p-3.5">
-                <span className="ort-symbol" aria-hidden="true"><MapPin className="h-5 w-5" /></span>
+                <span className="ort-symbol" aria-hidden="true"><IdeeSymbol thema={idee.thema} /></span>
                 <span className="min-w-0 flex-[1_1_9rem]">
                   <span className="block text-body font-semibold text-foreground [overflow-wrap:anywhere]">{idee.name}</span>
                   <span className="block text-meta text-muted-foreground">{idee.text}</span>
@@ -106,6 +105,11 @@ export default function OrtHinzufuegen({ form, reise, ohneTag, tag, etappe, text
             ))}
           </ul>
         </section>
+      ) : ziel ? (
+        <p data-ort-ohne-ideen="" className="mt-7 text-body text-muted-foreground [overflow-wrap:anywhere]">
+          {alleGeplant ? `Alle Ideen für ${ziel} stehen schon in deiner Reise.` : `Für ${ziel} hat Jetnity noch keine Ideen.`}
+          {onSuche ? ' Weitere Aktivitäten findest du unter «Organisieren».' : ''}
+        </p>
       ) : null}
 
       <div className="mt-6 flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">

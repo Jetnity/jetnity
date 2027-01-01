@@ -131,6 +131,9 @@ html:has([data-reise-stil]) { scroll-padding-top: calc(var(--jet-header-h) + env
 [data-reise-stil] .reise-mehr:hover { text-decoration-color: currentColor; }
 [data-reise-stil] .reise-tagesstrich { align-self: stretch; width: .25rem; min-height: 2.5rem; flex-shrink: 0; border-radius: 1rem; background: rgb(var(--tagesfarbe)); }
 .workspace-content [data-reise-stil] [data-workspace-overview] h3 { font-size: 1.0625rem; font-weight: 650; }
+.workspace-content [data-reise-stil] [data-workspace-overview] [data-entdecken-ziel] h3 { font-size: 1.1875rem; }
+[data-reise-stil] .entdecken-bild { width: 64px; height: 64px; }
+[data-reise-stil] .entdecken-symbol { display: inline-flex; flex-shrink: 0; color: var(--white-mint-accent); }
 
 /* Jeder offene Schritt ist eine eigene Karte. */
 .workspace-content [data-reise-stil] .reise-schritte { display: grid; gap: .5rem; overflow: visible; background: none; box-shadow: none; }

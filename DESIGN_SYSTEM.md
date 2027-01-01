@@ -733,6 +733,18 @@ Ergänzt 6.33 und 6.34. Regeln in `components/workspace/reise-ablauf.css`, jede 
 
 **Karte.** Mit gewähltem Tag steht oben «Ganze Reise» neben dem Datum. «Ziele» und «Mit Anreise» erscheinen nur, wenn die ganze Reise zu sehen ist.
 
+### 6.36 Ideen je Ziel (01.01.2027, ADR-0289)
+
+Ergänzt 6.34 und 6.35. Keine neuen Farben.
+
+**Übersicht, «Entdecken».** Eine Gruppe je Ziel: Ortsbild 64 px (`Reisefoto`, ohne Foto das neutrale Motiv, ⓘ nur beim echten Foto), daneben der Ortsname, darunter weisse Karten. Je Ziel sind vier Ideen offen, «Alle 10 Ideen für Kyoto anzeigen» klappt nur dieses Ziel auf. Ein mehrmals besuchtes Ziel steht einmal. Geplante Ideen fallen weg; sind alle geplant, steht ein Satz mit Haken.
+
+**Karte einer Idee.** Themensymbol und Thema, Name, ein bis zwei Sätze, «Eintragen». Kein Bild: Ein Ortsfoto sagt nichts über die einzelne Idee.
+
+**Themensymbole** (`IdeeSymbol`, Lucide): Kultur = Gebäude, Natur = Bäume, Wasser = Wellen. Sie sind Schmuck; das Thema steht in der Übersicht als Wort daneben, im Plan trägt der Name die Aussage.
+
+**Plan, «Ort hinzufügen».** Dieselben Ideen mit Themensymbol. Ohne Ideen steht «Für Osaka hat Jetnity noch keine Ideen.» mit dem Hinweis auf «Organisieren», nie eine leere Fläche.
+
 ## 7. Responsive-Regeln
 
 Verbindlich für alle V2-Oberflächen. Referenzbreiten: **280, 320, 360, 375, 390, 430, 768, 1280 px**, dazu Landscape (844×390 und 667×375).
