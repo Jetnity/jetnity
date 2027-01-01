@@ -82,6 +82,7 @@ export default function TripWorkspacePlan({
   ohneTag,
   quelle,
   onReiseGespeichert,
+  Reihenfolge,
   onTagWechseln,
   onPunktAnlegen,
   onPunktBearbeiten,
@@ -114,6 +115,11 @@ export default function TripWorkspacePlan({
   ohneTag: TripItem[]
   quelle?: TripSource
   onReiseGespeichert?: (graph: Trip) => void
+  /** Optionaler Verbraucher im vorbereiteten Plan. Im regulären Arbeitsbereich nicht gesetzt. */
+  Reihenfolge?: React.ComponentType<{
+    reise: Trip; tagId: string; quelle: TripSource
+    onBestaetigt: (graph: Trip) => void; onOffen: (offen: boolean) => void
+  }>
   onTagWechseln: (tagId: string) => void
   onPunktAnlegen: (tagId: string, eingabe: PlanpunktFormular) => Promise<string | null>
   onPunktBearbeiten?: (original: TripItem, change: PlanAenderung) => Promise<string | null>
@@ -170,6 +176,7 @@ export default function TripWorkspacePlan({
   const [geseheneReise, setGeseheneReise] = React.useState(reise.id)
   const [auftrag, setAuftrag] = React.useState<Auftrag | null>(null)
   const [begonnen, setBegonnen] = React.useState(false)
+  const [folgeOffen, setFolgeOffen] = React.useState(false)
   const [nummer, setNummer] = React.useState(0)
   const [erledigteAnfrage, setErledigteAnfrage] = React.useState(0)
   const [ueberblickTag, setUeberblickTag] = React.useState<string | null>(null)
@@ -240,8 +247,8 @@ export default function TripWorkspacePlan({
     if (eintragAnfrage && eintragAnfrage.nummer === erledigteAnfrage) onAnfrageUebernommen?.()
   }, [eintragAnfrage, erledigteAnfrage, onAnfrageUebernommen])
   React.useEffect(() => {
-    onEditorAktiv?.((auftrag !== null && begonnen) || leben.loescht)
-  }, [auftrag, begonnen, leben.loescht, onEditorAktiv])
+    onEditorAktiv?.(folgeOffen || (auftrag !== null && begonnen) || leben.loescht)
+  }, [auftrag, begonnen, leben.loescht, onEditorAktiv, folgeOffen])
   React.useEffect(() => {
     if (!meldung || meldungOp.current == null || meldungFokus.current == null) return
     if (!loeschungAktuellRef.current(meldungOp.current) || !fokusAktuellRef.current(meldungFokus.current)) return
@@ -536,6 +543,8 @@ export default function TripWorkspacePlan({
   /** Wohin das Detail zurückführt: genau die Stelle, die dahinter stehen geblieben ist. */
   const herkunftImPlan = strecke ? `${strecke.von} → ${strecke.nach}` : ueberblick && etappe ? name : tag ? tagKurz(tag.dayDate) ?? `Tag ${tag.dayIndex}` : 'Ganze Route'
 
+  const formularOffen = editorSichtbar || zielForm !== null
+  const planVerborgen = formularOffen || detailOffen
   const inhalt = ansicht === 'strecke' && strecke && kanteWahl.art === 'eindeutig' ? (
     <>
       {rueckweg}
@@ -579,6 +588,9 @@ export default function TripWorkspacePlan({
         ) : tag ? (
           <div className="mt-6">
             <Tagesansicht tag={tag} navigator={navigator} gruppen={tagesTimelineAbleiten(tag.items)} gesperrt={leben.loescht} schnellwahlOffen={Boolean(schnellwahl)} schnellwahl={schnellwahlFlaeche}
+              zusatz={Reihenfolge && quelle && onReiseGespeichert && !leben.loescht && !schnellwahl && !planVerborgen
+                ? <Reihenfolge key={JSON.stringify([quelle, reise.id, tag.id])} quelle={quelle} reise={{ ...reise, ohneTag }}
+                    tagId={tag.id} onOffen={setFolgeOffen} onBestaetigt={onReiseGespeichert} /> : null}
               ankuenfte={chronologie.hinweise.filter((ankunft) => ankunft.sichtbarAufTagId === tag.id && ankunft.rolle === 'fortsetzung')}
               kosten={gespeicherteKosten({ ...reise, ohneTag }, tag.id)}
               onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} onHinzufuegen={hinzufuegen} onItem={onPunktOeffnen}
@@ -614,8 +626,6 @@ export default function TripWorkspacePlan({
     </>
   )
 
-  const formularOffen = editorSichtbar || zielForm !== null
-  const planVerborgen = formularOffen || detailOffen
   return (
     <section ref={root} tabIndex={-1} aria-label="Reiseplan" data-tagesplan-modul="ein" data-plan-premium="4"
       data-plan-chronologie={chronologie.gueltig ? 'tag-zuerst' : 'ungueltig'} className="col-span-full min-w-0 overflow-x-clip outline-none">

@@ -1817,22 +1817,82 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
       for (const [index, badKind] of ['duplicate', 'missing'].entries()) {
         const base = m04Fixture('native-bad-batch-context'), input = m04Fixture('native-bad-batch-' + badKind,
           { count: 16, context: base.originals.context(index === 0 ? 'DE' : 'FR') })
-        const api = createV3PostgresDurableJobs(config(input, native, method, { producer: { async produce(request, s) {
-          const delivery = await input.producer.produce(request, s); assert.equal(delivery.status, 'delivered')
-          if (delivery.status !== 'delivered') return delivery
-          const batch = [...delivery.deliveries]
-          if (badKind === 'duplicate') batch[15] = batch[0]
-          else delete batch[15]
-          return { status: 'delivered', deliveries: batch }
-        } } }))
-        assert.equal((await api.enqueueDiscovery(input.discoveryInput)).status, 'confirmed')
+        // Only observe the original calls. Never retry an uncertain START or manufacture a disposition.
+        const calls: { operation: string; status: string; elapsedMs: number; remainingMs: number | null; aborted: boolean }[] = []
+        let delivered = false
+        const api = createV3PostgresDurableJobs(config(input, native, method, {
+          jobsExecutor: { async executeFixed(request, signal) {
+            const at = performance.now()
+            const reply = await native.jobs.executeFixed(request, signal)
+            const end = performance.now(), wallEnd = Date.now()
+            const { operation } = JSON.parse(request.operationText) as M04Operation
+            const status = reply.status === 'acknowledged' ? readM04NativeReply(reply.rows, operation)?.status ?? 'invalid_reply' : reply.status
+            calls.push({ operation, status, elapsedMs: Math.ceil(end - at), aborted: signal.aborted,
+              remainingMs: Math.floor(Math.min(request.budget.deadline - end, Date.parse(request.notAfter) - wallEnd)) })
+            return reply
+          } },
+          methodExecutor: { async readCurrent(request, signal, budget) {
+            const at = performance.now()
+            const reply = await method.executor.readCurrent(request, signal, budget)
+            const end = performance.now()
+            calls.push({ operation: 'method', status: reply.status, elapsedMs: Math.ceil(end - at), aborted: signal.aborted,
+              remainingMs: budget ? Math.floor(budget.deadline - end) : null })
+            return reply
+          } },
+          producer: { async produce(request, s) {
+            const delivery = await input.producer.produce(request, s); assert.equal(delivery.status, 'delivered')
+            if (delivery.status !== 'delivered') return delivery
+            const batch = [...delivery.deliveries]
+            if (badKind === 'duplicate') batch[15] = batch[0]
+            else delete batch[15]
+            delivered = true
+            return { status: 'delivered', deliveries: batch }
+          } },
+        }))
+        assert.equal((await api.enqueueDiscovery(input.discoveryInput)).status, 'confirmed', badKind)
+        calls.length = 0
         const beforeIntake = native.evidence.calls.filter(c => c.kind === 'intake').length
-        assert.notEqual((await api.workOnce(input.claim('combination_discovery'))).status, 'processed')
-        assert.equal(native.evidence.calls.filter(c => c.kind === 'intake').length, beforeIntake)
-        assert.equal((await f.owner.query("SELECT count(*)::text AS n FROM official_v3_intake_private.operations_v1 WHERE binding->>'jobId'=$1", text([input.ruleInput.jobId])))[0]?.n, '0')
+        const codes = native.evidence.sqlCodes.length, methodCodes = method.evidence.sqlCodes.length
+        const firstCall = native.evidence.calls.length
+        const claim = input.claim('combination_discovery'), at = performance.now()
+        const done = await api.workOnce(claim)
+        const elapsedMs = Math.ceil(performance.now() - at)
+        const intakeRows = (await f.owner.query("SELECT count(*)::text AS n FROM official_v3_intake_private.operations_v1 WHERE binding->>'jobId'=$1", text([input.ruleInput.jobId])))[0]?.n
         const state = JSON.parse((await f.state(input.discovery.jobKey))[0]!.state!)
-        assert.equal(state.starts.length, 1); assert.equal(state.results, null); assert.equal(state.dispositions[0].kind, 'settled_failure')
-        assert.equal(state.dispositions[0].failure_reason, 'invalid_proposal')
+        const worker = done.status === 'worker_only' ? done.worker.status : null
+        const intakeCalls = native.evidence.calls.filter(c => c.kind === 'intake').length
+        const subject = state.subjects?.[0]
+        // jsonb_agg returns SQL NULL for zero rows. Report only bounded metadata, never credentials or row contents.
+        t.diagnostic('M04_N08_U04 ' + JSON.stringify({ badKind, status: done.status, worker, elapsedMs,
+          leaseMs: claim.leaseMilliseconds, producers: input.producerCalls(), delivered, intakeCalls: intakeCalls - beforeIntake, intakeRows,
+          starts: state.starts?.length ?? 0, results: state.results?.length ?? 0, dispositions: state.dispositions?.length ?? 0,
+          open: subject?.open_attempt != null, job: subject?.current_job?.state, failure: subject?.current_job?.lastFailure,
+          sqlStates: native.evidence.sqlCodes.slice(codes, codes + 8),
+          methodSqlStates: method.evidence.sqlCodes.slice(methodCodes, methodCodes + 8).filter(c => /^[0-9A-Z]{5}$/.test(c)),
+          incomplete: native.evidence.calls.slice(firstCall).filter(c => !c.committed || !c.drained).slice(-8)
+            .map(({ operation, dispatched, committed, drained }) => ({ operation, dispatched, committed, drained })),
+          calls: calls.slice(-24) }))
+        assert.notEqual(done.status, 'processed', badKind)
+        assert.equal(intakeCalls, beforeIntake, badKind)
+        assert.equal(intakeRows, '0', badKind)
+        assert.ok(Array.isArray(state.starts), badKind)
+        assert.equal(state.starts.length, 1, badKind)
+        assert.equal(state.starts[0].leased_job.jobId, input.discoveryInput.jobId, badKind)
+        assert.equal(state.results, null, badKind)
+        assert.equal(input.producerCalls(), 1, badKind)
+        assert.equal(delivered, true, badKind)
+        assert.equal(input.delivered.length, 16, badKind)
+        assert.equal(done.status, 'worker_only', badKind)
+        assert.equal(worker, 'backoff', badKind)
+        assert.ok(Array.isArray(state.dispositions), badKind + ': missing terminal disposition')
+        assert.equal(state.dispositions.length, 1, badKind)
+        assert.equal(state.dispositions[0].attempt_key, state.starts[0].attempt_key, badKind)
+        assert.equal(state.dispositions[0].kind, 'settled_failure', badKind)
+        assert.equal(state.dispositions[0].failure_reason, 'invalid_proposal', badKind)
+        assert.equal(subject?.current_job?.state, 'backoff', badKind)
+        assert.equal(subject.current_job.lastFailure, 'invalid_proposal', badKind)
+        assert.equal(subject.open_attempt, null, badKind)
+        await assertNativeEmpty(native, method)
       }
     })
     await proof('N02/U04', 'maximum node/support cardinalities fit the source-derived worst-valid wire bound', async () => {

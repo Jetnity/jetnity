@@ -199,8 +199,15 @@ export const AT_DEV_INSTALLED_RPCS = Object.freeze([
     sqlPath: 'scripts/db/official-truth-source-bound-renewal-dev-1/install.sql' }),
 ])
 
+const RP06_POSITIONEN = Object.freeze({
+  name: 'reise_tagespositionen_v1',
+  sourcePath: 'lib/trips/rp06-reihenfolge-integration-1/konto.ts',
+  sqlPath: 'scripts/db/rp06-reihenfolge-positionsschreibweg-1/install-candidate.sql',
+})
+
 function lokaleRpcRegel(name) {
   const kurz = name.replace(/^public\./, '')
+  if (kurz === RP06_POSITIONEN.name) return RP06_POSITIONEN
   return [...LOCAL_UNAPPLIED_RPCS, ...WEATHER_LOCAL_UNAPPLIED_RPCS, ...UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS, ...MFA_WIEDERHERSTELLUNG_LOCAL_UNAPPLIED_RPCS, ...ABO_KI_LOCAL_UNAPPLIED_RPCS, ...AT_DEV_INSTALLED_RPCS]
     .find((regel) => regel.name === kurz) ?? null
 }
