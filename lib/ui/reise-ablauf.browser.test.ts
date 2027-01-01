@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { build } from 'esbuild'
+import { build, type Plugin } from 'esbuild'
 import type { Browser, Page } from 'playwright'
 
 import { kontoAttrappe, kuenftigeReise, motorStarten, SPEICHER, werkbankServer } from '@/lib/trips/organisieren/browser-werkbank'
@@ -357,4 +358,108 @@ test('200 % Schrift, langer Ortsname, hell und dunkel: nichts scrollt seitlich',
       assert.ok(knopf && knopf.x >= 0 && knopf.x + knopf.width <= breite, `${breite} ${dunkel} Eintragen`)
     } finally { await page.close() }
   }
+})
+
+/** Die echte Kontoansicht; nur die Serveraktionen sind ersetzt. Gespeichert wird wie in der Datenbank je Kennung genau einmal. */
+const kontoAktionen: Plugin = {
+  name: 'konto-aktionen',
+  setup(bau) {
+    bau.onResolve({ filter: /^ablauf-konto$/ }, () => ({ path: 'ablauf-konto', namespace: 'ablauf-konto' }))
+    bau.onLoad({ filter: /.*/, namespace: 'ablauf-konto' }, () => ({ loader: 'tsx', resolveDir: process.cwd(), contents: `
+      import { createRoot } from 'react-dom/client'
+      import WorkspaceShell from '@/components/workspace/WorkspaceShell'
+      import KontoArbeitsbereich from '@/components/trips/KontoArbeitsbereich'
+      const reise = JSON.parse(localStorage.getItem('pruef-konto'))
+      createRoot(document.getElementById('root')).render(<WorkspaceShell><KontoArbeitsbereich reise={reise} ohneTag={[]} officialEvaluations={[]} /></WorkspaceShell>)` }))
+    bau.onResolve({ filter: /^@\/lib\/trips\/aktionen$/ }, () => ({ path: 'aktionen', namespace: 'konto-aktionen' }))
+    // Wie Next: Dateien mit 'use server' kommen nie ins Bündel, auch nicht die übrigen.
+    bau.onResolve({ filter: /^(@\/|\.)/ }, (args) => {
+      const stamm = args.path.startsWith('@/') ? join(process.cwd(), args.path.slice(2)) : join(args.resolveDir, args.path)
+      const datei = [`${stamm}.ts`, `${stamm}.tsx`].find((pfad) => existsSync(pfad))
+      if (!datei || args.path === '@/lib/trips/aktionen' || !/^(?:\s|\/\/.*\n|\/\*[\s\S]*?\*\/)*['"]use server['"]/.test(readFileSync(datei, 'utf8'))) return undefined
+      return { path: datei, namespace: 'server-aktion' }
+    })
+    bau.onLoad({ filter: /.*/, namespace: 'server-aktion' }, (args) => ({ loader: 'js', contents: [...readFileSync(args.path, 'utf8').matchAll(/^export async function (\w+)/gm)]
+      .map((treffer) => `export async function ${treffer[1]}() { return { ok: false, meldung: '', message: '' } }`).join('\n') }))
+    bau.onLoad({ filter: /.*/, namespace: 'konto-aktionen' }, () => {
+      const namen = [...readFileSync('lib/trips/aktionen.ts', 'utf8').matchAll(/^export async function (\w+)/gm)].map((treffer) => treffer[1]!)
+      const lesen = "JSON.parse(localStorage.getItem('pruef-konto'))"
+      return { loader: 'js', contents: `
+        window.__konto = { rufe: [], tor: null }
+        const schreiben = (reise) => { localStorage.setItem('pruef-konto', JSON.stringify(reise)); return { ok: true, wert: reise } }
+        export async function planpunktAnlegen(eingabe) {
+          window.__konto.rufe.push(eingabe)
+          const ausgang = await new Promise((weiter) => { window.__konto.tor = weiter })
+          if (ausgang === 'absage') return { ok: false, meldung: 'Der Punkt konnte nicht gespeichert werden.' }
+          const reise = ${lesen}, tag = reise.days.find((t) => t.id === eingabe.dayId), id = 'item-' + eingabe.clientRef
+          if (!tag.items.some((p) => p.id === id)) tag.items.push({ ...window.__vorlage, id, dayId: tag.id, kind: eingabe.kind, title: eingabe.title, note: eingabe.note ?? null, startsOn: eingabe.startsOn ?? null, startsAt: null, endsOn: null, endsAt: null, priceAmount: null, priceCurrency: null })
+          const antwort = schreiben(reise)
+          if (ausgang === 'abbruch-nachher') throw new Error('Verbindung unterbrochen')
+          return antwort
+        }
+        export async function planpunktEntfernen({ itemId }) {
+          const reise = ${lesen}
+          for (const tag of reise.days) tag.items = tag.items.filter((p) => p.id !== itemId)
+          return schreiben(reise)
+        }
+        ${namen.filter((name) => name !== 'planpunktAnlegen' && name !== 'planpunktEntfernen').map((name) => `export async function ${name}() { return { ok: false, meldung: 'nicht Teil dieser Prüfung' } }`).join('\n')}` }
+    })
+  },
+}
+
+test('Kontoreise: langsames Speichern, Absage und Abbruch nach dem Speichern ergeben genau einen Eintrag', { timeout: 90_000 }, async () => {
+  const html = dokument(css, await bundeln(false, 'ablauf-konto', [kontoAktionen, kontoAttrappe]))
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'de-CH', reducedMotion: 'reduce' })
+  page.setDefaultTimeout(8000)
+  type Konto = { __konto: { rufe: { clientRef: string; title: string }[]; tor: ((ausgang: string) => void) | null } }
+  const weiter = async (anzahl: number, ausgang: string) => {
+    await page.waitForFunction((n) => (window as unknown as Konto).__konto.rufe.length === n && (window as unknown as Konto).__konto.tor, anzahl)
+    await page.evaluate((wert) => { const konto = (window as unknown as Konto).__konto; const tor = konto.tor!; konto.tor = null; tor(wert) }, ausgang)
+  }
+  const gespeichert = () => page.evaluate(() => (JSON.parse(localStorage.getItem('pruef-konto')!) as Trip).days[1]!.items.map((punkt) => punkt.title))
+  try {
+    await page.route('**/*', (route) => route.request().resourceType() === 'document' ? route.fulfill({ contentType: 'text/html', body: html }) : new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort())
+    await page.addInitScript(({ trip, vorlage }) => {
+      if (!localStorage.getItem('pruef-konto')) localStorage.setItem('pruef-konto', JSON.stringify(trip))
+      Object.assign(window, { __vorlage: vorlage })
+    }, { trip: lang(3), vorlage: mitOrten().days.flatMap((tag) => tag.items)[0]! })
+    await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=plan`)
+    await ortKnopf(page, 'lang-2').click()
+    await eingabe(page).fill('Stadtpark')
+    const eintragen = flaeche(page).locator('form button')
+    await eintragen.dblclick()
+    await eintragen.click({ force: true })
+    await weiter(1, 'absage')
+    await page.locator('[data-ort-fehler]').waitFor()
+    assert.equal(await eingabe(page).inputValue(), 'Stadtpark')
+    assert.deepEqual(await gespeichert(), [])
+    await eintragen.click()
+    await weiter(2, 'abbruch-nachher')
+    await page.locator('[data-ort-fehler]').waitFor()
+    assert.equal(await eingabe(page).inputValue(), 'Stadtpark')
+    await eintragen.click()
+    await weiter(3, 'ja')
+    await flaeche(page).waitFor({ state: 'detached' })
+    const refs = await page.evaluate(() => (window as unknown as Konto).__konto.rufe.map((ruf) => ruf.clientRef))
+    assert.equal(new Set(refs).size, 1)
+    assert.deepEqual(await gespeichert(), ['Stadtpark'])
+    await abschnitt(page, 'lang-2').locator('[data-plan-punkt]').waitFor()
+    await page.reload()
+    await abschnitt(page, 'lang-2').locator('[data-plan-punkt]').waitFor()
+    assert.equal(await abschnitt(page, 'lang-2').locator('[data-plan-punkt]').count(), 1, 'auch nach dem Neuladen')
+
+    // Entfernen mit Rückfrage; der Fokus bleibt an diesem Tag.
+    const zeile = abschnitt(page, 'lang-2').locator('[data-plan-punkt]')
+    await zeile.getByRole('button', { name: /Aktionen/ }).click()
+    await zeile.getByRole('button', { name: /[Ll]öschen|Entfernen/ }).first().click()
+    assert.deepEqual(await gespeichert(), ['Stadtpark'], 'zuerst kommt die Rückfrage')
+    await zeile.getByRole('button', { name: /[Ll]öschen|Entfernen/ }).first().click()
+    await abschnitt(page, 'lang-2').locator('[data-plan-erfolg]').getByText('ist gelöscht').waitFor()
+    assert.deepEqual(await gespeichert(), [])
+    await page.waitForFunction(() => document.activeElement?.closest('[data-ablauf-tag]')?.getAttribute('data-ablauf-tag') === 'lang-2')
+    // Die Kontoansicht liest nach dem Entfernen neu vom Server; hier steht das Neuladen dafür.
+    await page.reload()
+    await ortKnopf(page, 'lang-2').waitFor()
+    assert.equal(await zeile.count(), 0)
+  } finally { await page.close() }
 })
