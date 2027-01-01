@@ -1,10 +1,11 @@
 'use client'
 
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 
 import PlanKartenplatz, { PlanKartenKontext } from '@/components/trips/reisekarte/PlanKartenplatz'
 import type { KartenPosition, KartenVerbindung } from '@/lib/maps/etappen-kartenauswahl'
 import { tripMapStops } from '@/lib/maps/trip-map'
+import { tagKurz } from '@/lib/trips/datum-anzeige'
 import { planStrecken } from '@/lib/trips/reiseplan'
 import { tagesfarbeKarte } from '@/lib/trips/tagesfarbe'
 import { routeModell } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
@@ -70,14 +71,17 @@ export default function ReiseKarte({ reise, ohneTag, meldung, onZiel }: {
     onZiel(id, lauf?.art === 'lauf' ? lauf.tagIds[0] : undefined)
   }
   const nichts = () => {}
+  const [ganzeReise, setGanzeReise] = useState(false)
   const etappeId = meldung?.etappeId ?? null
   const setzen = meldung?.setzen ?? false
   const tag = meldung?.tagId ? reise.days.find((eintrag) => eintrag.id === meldung.tagId) : undefined
+  const name = tag ? tagKurz(tag.dayDate) ?? `Tag ${tag.dayIndex}` : null
   return (
     <PlanKartenplatz reise={reise} route={route} etappe={etappeId ?? undefined} tag={meldung?.tagId} verbindung={meldung?.verbindung} setzen={setzen}
       hinreise={strecken.some((strecke) => strecke.art === 'outbound')} rueckreise={strecken.some((strecke) => strecke.art === 'return')}
       onAuswahl={auswaehlen} onSuche={meldung?.onSuche} onEdge={meldung?.onEdge} onPosition={meldung?.onPosition ?? nichts}>
       <Etappenkarte reise={reise} auswahl={etappeId} tagesfarbe={tag ? tagesfarbeKarte(tag.dayIndex) : undefined} verbindung={meldung?.verbindung}
+        umfang={name && etappeId ? { name, ganzeReise, setzen: setGanzeReise } : undefined}
         onAuswahl={auswaehlen} setzen={setzen} onAbbrechen={meldung?.onAbbrechen ?? nichts} onPosition={meldung?.onPosition ?? nichts} />
     </PlanKartenplatz>
   )

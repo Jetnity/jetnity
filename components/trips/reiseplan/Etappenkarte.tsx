@@ -80,6 +80,7 @@ export default function Etappenkarte({
   reise,
   auswahl,
   tagesfarbe,
+  umfang,
   verbindung,
   onAuswahl,
   setzen,
@@ -90,6 +91,8 @@ export default function Etappenkarte({
   auswahl: string | null
   /** Farbe des gewählten Tages für das Ziel dieses Tages. Ohne Tag bleiben alle Ziele neutral. */
   tagesfarbe?: string
+  /** Umschalter zwischen der ganzen Reise und dem gewählten Tag. Die Auswahl bleibt in beiden hervorgehoben. */
+  umfang?: { name: string; ganzeReise: boolean; setzen: (ganzeReise: boolean) => void }
   verbindung?: KartenVerbindung | null
   onAuswahl: (id: string) => void
   setzen: boolean
@@ -113,7 +116,8 @@ export default function Etappenkarte({
     [stops, fromId, toId],
   )
   const etappe = stops.find((s) => s.stageId === auswahl)
-  const kontext = JSON.stringify([reise.id, fromId, toId, auswahl])
+  const alleZeigen = umfang?.ganzeReise ?? false
+  const kontext = JSON.stringify([reise.id, fromId, toId, auswahl, alleZeigen])
   const [anreiseKontext, setAnreiseKontext] = useState<string | null>(null)
   const mitAnreise = anreiseKontext === kontext && !!reise.originPlaceId && !!reise.origin
   const [anreise, setAnreise] = useState<Anreise | null>(null)
@@ -217,7 +221,7 @@ export default function Etappenkarte({
       : stops
     const alle = stopsMitAnreise.flatMap((s) => (s.position ? [s.position] : []))
     const endpunkte = [strecke?.von?.position, strecke?.nach?.position].flatMap((p) => (p ? [p] : []))
-    const fokus = strecke ? endpunkte : etappe?.position ? [etappe.position] : alle
+    const fokus = strecke ? endpunkte : etappe?.position && !alleZeigen ? [etappe.position] : alle
     const ziele = start?.position && fokus !== alle ? [...fokus, start.position] : fokus
     const rahmen = ziele.length ? ziele : alle
     const mitte = ausschnittMitte(rahmen)
@@ -308,7 +312,7 @@ export default function Etappenkarte({
       layer.remove()
       fitRef.current = () => {}
     }
-  }, [atlas, stops, start, strecke, etappe, reise.origin, auswahl, tagesfarbe, kontext, mitAnreise])
+  }, [atlas, stops, start, strecke, etappe, reise.origin, auswahl, tagesfarbe, kontext, mitAnreise, alleZeigen])
 
   let titel = etappe?.name ?? ''
   let detail = etappe && !etappe.position ? 'Dieses Ziel hat noch keine Position auf der Karte.' : ''
@@ -322,7 +326,14 @@ export default function Etappenkarte({
     <aside className="et-map" aria-label="Interaktive Reisekarte">
       {setzen ? null : (
         <div className="et-map-tools">
-          {reise.originPlaceId && reise.origin ? (
+          {umfang && !strecke ? (
+            <div className="et-map-umfang" role="group" aria-label="Kartenausschnitt">
+              <button type="button" aria-pressed={alleZeigen} onClick={() => umfang.setzen(true)}>Ganze Reise</button>
+              <button type="button" aria-pressed={!alleZeigen} onClick={() => umfang.setzen(false)}>{umfang.name}</button>
+            </div>
+          ) : null}
+          {/* Am einzelnen Ziel ändert der Startort den Ausschnitt nicht; dort entfällt die zweite Wahl. */}
+          {reise.originPlaceId && reise.origin && (strecke || !umfang || alleZeigen) ? (
             <>
               <button type="button" aria-pressed={!mitAnreise} onClick={() => setAnreiseKontext(null)}>{strecke ? 'Strecke' : 'Ziele'}</button>
               <button type="button" aria-pressed={mitAnreise} onClick={() => setAnreiseKontext(kontext)}>Mit Anreise</button>
