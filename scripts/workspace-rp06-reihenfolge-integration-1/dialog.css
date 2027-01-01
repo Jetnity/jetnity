@@ -1,0 +1,29 @@
+[data-plan-folge], [data-folge-dialog] > button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  margin-top: .625rem;
+  color: var(--white-mint-accent);
+}
+dialog[data-folge-dialog] {
+  background: var(--white-mint-card);
+  color: var(--white-mint-ink);
+  border-radius: 1.25rem;
+  border: 1px solid var(--white-mint-edge);
+  box-shadow: var(--white-mint-lift-3);
+  padding: .25rem;
+  margin: auto;
+  width: min(43rem, calc(100% - 1rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+dialog[data-folge-dialog]::backdrop { background: rgb(10 25 22 / .52); }
+[data-folge-dialog] [data-rp-folge] { margin: 0; border: 0; box-shadow: none; }
+[data-folge-dialog] > button { margin: 0 1rem .5rem; }
+[data-plan-folge]:focus-visible, [data-folge-dialog] > button:focus-visible {
+  outline: 3px solid var(--white-mint-accent);
+  outline-offset: 2px;
+}

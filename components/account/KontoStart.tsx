@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { ChevronRight, Database, Globe2, Heart, Luggage, Settings, ShieldCheck, TicketCheck, UserRound, UsersRound } from 'lucide-react'
+import { ChevronRight, Compass, Database, Globe2, Heart, Luggage, Settings, ShieldCheck, TicketCheck, UserRound, UsersRound } from 'lucide-react'
 
 type Bereich = { href: string; name: string; text: string; symbol: ComponentType<{ className?: string }> }
 
@@ -13,6 +13,7 @@ const REISEN: readonly Bereich[] = [
 ]
 
 const KONTO: readonly Bereich[] = [
+  { href: '/account/abo', name: 'Jetnity Pro', text: 'Abo, Rechnungen und Testkontingent', symbol: Compass },
   { href: '/account/travellers', name: 'Reisende', text: 'Du und deine Mitreisenden', symbol: UsersRound },
   { href: '/account/security', name: 'Anmeldung & Sicherheit', text: 'Passwort, Passkeys und zweiter Faktor', symbol: ShieldCheck },
   { href: '/account/settings', name: 'Einstellungen', text: 'Sprache und Darstellung', symbol: Settings },

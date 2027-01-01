@@ -7275,3 +7275,19 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Nachtrag 30.12.2026, 19:30 CET** Work R3 bestätigt, dass die optionale Auswahl für Karte und Wetter im bestehenden Konto fehlt. Der Verzeichniseintrag und die mit Werbung gekoppelte Personalisierung bleiben ohne Wirkung auf beide Funktionen. Eine gemeinsame optionale Wahl erfordert eine verständliche Erklärung der passenden Zwecke und eine von Werbung unabhängige Entscheidung. Die Freigabe des koordinierten Live-Tests bleibt offen.
 
 **Verbindliche PO-Ausnahme 30.12.2026, 19:36 CET** Die zwei Funktionen Google-Reisekarte und Reisewetter dürfen vorläufig unabhängig vom Banner mit einem eigenen Klick und lokaler Widerrufsmöglichkeit genutzt werden. Die Zustimmung bleibt auf die jeweilige Ansicht beschränkt. Alle übrigen optionalen Dienste bleiben bei PrivacyBee und ihren technischen Sperren. Eine Freigabe per Werbeeinwilligung oder notwendiger Kategorie ist ausgeschlossen. Sobald die geeignete unabhängige Auswahl in PrivacyBee belegt ist, wird auf die gemeinsame Oberfläche umgestellt. Die Live-Abnahme erfolgt erst nach einem getrennt freigegebenen Deployment.
+
+## ADR-0284 – Aktive Reise und Einwilligung nach der Live-Abnahme (31.12.2026)
+
+Der PO hat am 31.12. um 01:45 CET entschieden, dass nur «Organisieren» wieder das frühere Layout erhält. Übersicht, Reiseplan, Vorbereitung, Einreise und mobiles Menü behalten den Stand aus #1430. Die späteren Fach- und Schutzverträge aus #1432 und #1435 bleiben wirksam. Das betrifft auch die Fokusübergabe bei der Länderauswahl, die mobile Flughafenwahl und die vollständigen Anbieterhinweise.
+
+Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-Anfragen. Bis zum Endnachweis bieten wir im Vergleich nur Economy und Business an. Eine geänderte Bannerwahl entwertet offene fremde Dokumente. Eine neue Suche erfordert eine aktuelle, ausdrückliche PrivacyBee-Wahl und eine neue Nutzeraktion. Für Karte und Wetter gilt die Ausnahme aus ADR-0283. Die [Einzelheiten](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) halten die externe Kartensperre und die Auslieferungsreihenfolge fest.
+
+## ADR-0287 – Jetnity Pro mit getrennter Anzeige und lokaler Verarbeitung (30.12.2026)
+
+**Kontext** Der TL-Auftrag verlangt ein gemeinsam prüfbares Angebot bei unveränderten Sperren aus #1381, #1385, #1389 und #1390. Die privaten SQL-Pakete sind auf keinem Ziel installiert.
+
+**Entscheidung** Das Produkt erhält Anzeigekomponenten ohne angeschlossene Quelle und ohne Kaufaktion. Die lokale Prüfstrecke verbindet dieselben Komponenten mit dem synthetischen Anbieter, den vorhandenen Bindungs- und Ereignisfunktionen und der kanonischen Kontingententscheidung. Sie verwendet keine echten Anbieterzugänge.
+
+**Alternativen** Ein deaktivierbarer HTTP-Endpunkt würde einen zusätzlichen Schreibpfad schaffen. Eigene Abo- oder Verbrauchstabellen könnten vom geltenden Entscheid abweichen.
+
+**Folgen** Die manuelle Planung bleibt unabhängig. Ohne Lesefreigabe behauptet die Anzeige keine Zahlen. Rückkehrparameter und Portalaufrufe erteilen keine Berechtigung. [Nachweise und offene Aktivierungsschritte](docs/STRIPE_SLICE_4_2026-12-30.md).

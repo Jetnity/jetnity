@@ -1,10 +1,18 @@
 # Jetnity – Architektur
 
+## 31.12.2026 – Widerruf bei mehreren geöffneten Reisen
+
+Vor dem Banner richtet der [CMP-Start](lib/privacy/privacybee-cmp/bootstrap.ts) auf dem lizenzierten Ursprung eine gemeinsame Änderungsnummer ein. Sie sperrt veraltete Dokumente. Ausschliesslich die geprüfte PrivacyBee-API kann die zweckgebundene Freigabe bestätigen. Suchauftrag und Ausführung müssen dieselbe gültige Nummer sehen. Für Karte und Wetter gilt weiterhin die eigenständige, flüchtige Zustimmung. Die [Abnahme](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) trennt die lokalen Prüfungen von der offenen Kontofrage.
+
 > 30.12.2026 · Beide Dokumente des [Flug-Widgets](widgets/travelpayouts/README.md) prüfen vor dem Laden eines Anbieters den unmittelbaren Einbettungskontext zusätzlich zur CSP. Der aktuelle Einwilligungsentscheid und das Entfernen des Rahmens bleiben Aufgabe der App.
 
 ## 30.12.2026 – PrivacyBee und die optionalen Reiseanbieter
 
 Jetnity prüft die aktuelle PrivacyBee-Entscheidung für bannergebundene Dienste im geöffneten Bereich. Der [Dienstvertrag](lib/privacy/privacybee-cmp/dienste.ts) trennt fachliche Zwecke von technischen Voraussetzungen. Anbieterfreigaben bleiben eigenständig. Gemäss PO-Ausnahme vom 30.12.2026 um 19:36 CET verwenden nur Google-Reisekarte und Reisewetter je eine eigene widerrufbare Zustimmung in der geöffneten Ansicht. Das Banner entscheidet über keine dieser zwei Funktionen. Kartenpilot und Wetterquote bleiben eigenständige Schranken. Die [Anbieter-Matrix](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) beschreibt die Datenflüsse und die Stilllegung der bisherigen Vermittlung.
+
+## 30.12.2026 – Jetnity Pro und die isolierte Abrechnung
+
+Die Preis-, Konto- und Admin-Ansichten nutzen reine Anzeigedaten aus `lib/jetnity-pro/`. In der Auslieferung fehlen Datenquelle und Kaufaktionen. Nur die [lokale Prüfung von Slice 4](docs/STRIPE_SLICE_4_2026-12-30.md) verbindet die Komponenten mit einem synthetischen Anbieter und den bestehenden SQL-Verträgen. Sie liest den kanonischen Abo-Stand, trennt Rückkehr und Bindung von der Übernahme und verwendet für Webhooks die Integration aus #1390. Keine neue Datenbankstruktur, Route zum Schreiben oder Aktivierung.
 
 ## 24.12.2026 – BG1 V11 für eine geprüfte Provider-Änderung, nicht installiert
 
