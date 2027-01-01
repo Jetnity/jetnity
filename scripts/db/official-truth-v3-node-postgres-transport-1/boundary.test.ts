@@ -14,13 +14,15 @@ const selection = RUNTIME + 'node-postgres-selection.ts'
 const executors = RUNTIME + 'node-postgres-executors.ts'
 const composition = 'lib/readiness/official-truth-product-v3/runtime/ch-de-server.ts'
 const humanRelease = 'lib/readiness/official-truth-product-v3/method/human-release.ts'
+const rp06Local = 'scripts/workspace-rp06-reihenfolge-integration-1/konto-lokal.mjs'
 const allowed: Readonly<Record<string, readonly string[]>> = {
   [sessions]: [executors, PROOF + 'offline.test.ts'],
   [selection]: [sessions, executors, PROOF + 'offline.test.ts', PROOF + 'native.test.ts', PROOF + 'owned-tls-fixture.ts', composition, humanRelease],
   [executors]: [PROOF + 'offline.test.ts', PROOF + 'native.test.ts', composition],
   // Der Unsplash-Zähler beweist Atomarität mit echten parallelen Verbindungen.
   // Das ist ein lokaler Nachweis, kein Laufzeitpfad und kein zweiter Transport.
-  pg: [sessions, PROOF + 'owned-tls-fixture.ts', 'scripts/db/unsplash-budget-1/native.test.ts'],
+  // RP-06 öffnet beide Prüfsitzungen am festen lokalen Unix-Socket.
+  pg: [sessions, PROOF + 'owned-tls-fixture.ts', 'scripts/db/unsplash-budget-1/native.test.ts', rp06Local],
 }
 function files(directory: string): string[] {
   return readdirSync(resolve(ROOT, directory), { withFileTypes: true }).flatMap(entry => {
@@ -51,6 +53,7 @@ test('private Node-Postgres construction has only the finite reviewed importers'
       if (!Object.hasOwn(allowed, selected)) return
       assert.ok(allowed[selected]!.includes(path), `${path} may not import the private target ${selected}`)
       if (selected === 'pg') assert.equal(specifier, 'pg', 'no native or unreviewed driver entry point')
+      if (path === rp06Local) assert.ok(ts.isImportDeclaration(node), 'RP-06 requires a static pg import')
       if (selected === sessions && path === PROOF + 'offline.test.ts') {
         assert.ok(ts.isImportDeclaration(node) && node.importClause?.isTypeOnly
           || ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword,
@@ -69,6 +72,7 @@ test('private Node-Postgres construction has only the finite reviewed importers'
         || ts.isIdentifier(node.expression) && node.expression.text === 'require')) {
         const arg = node.arguments[0]
         if (arg && ts.isStringLiteral(arg)) check(arg.text, node)
+        else if (path === rp06Local) assert.fail('RP-06 has no computed loader')
         else if (path.startsWith(RUNTIME) || path === composition || path === humanRelease) assert.fail('runtime transport has no computed loader')
       }
       ts.forEachChild(node, visit)

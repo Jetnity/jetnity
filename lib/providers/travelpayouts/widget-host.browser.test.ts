@@ -13,7 +13,7 @@ const buchung = 'https://booking.example.org/fixture'
 const datei = (name: string) => readFileSync('widgets/travelpayouts/' + name, 'utf8')
 const regeln: { key: string; value: string }[] = JSON.parse(datei('vercel.json')).headers[0].headers
 const headers = Object.fromEntries(regeln.map(h => [h.key, h.value]))
-const vergleich = host + '/?flightSearch=ZRH1501BKKw2&origin_airports=0&destination_airports=0'
+const vergleich = host + '/?flightSearch=ZRH1501BKKc2&origin_airports=0&destination_airports=0'
 const karte = host + '/entdecken.html?ziel=VIE'
 let browser: Browser
 before(async () => { browser = await motorStarten('chromium') })
@@ -90,7 +90,10 @@ for (const src of [vergleich, karte]) {
   test(pfad + ' verwirft mehrdeutige und unbekannte Suchwerte', async t => {
     const { laden, anbieter } = await umgebung(t)
     await laden(src + (src === karte ? '&ziel=BCN' : '&flightSearch=ZRH1501BKK2'))
-    await laden(src === karte ? src.replace('VIE', 'XYZ') : src.replace('w2', 'x2'))
+    await laden(src === karte ? src.replace('VIE', 'XYZ') : src.replace('c2', 'x2'))
+    if (src === vergleich) {
+      for (const alt of ['w2', 'f2', '0612w2', '-HKT3001f211']) await laden(src.replace('c2', alt))
+    }
     assert.deepEqual(anbieter, [])
   })
 }
@@ -106,10 +109,10 @@ test('Zielkarte behält Ziel, Marker und Weiterleitung im zulässigen Rahmen', a
   assert.equal(params.get('marker'), '804084')
 })
 
-test('Vier Kabinen, dynamische Schatten-DOM-Höhe und Buchungsfenster im isolierten Vergleich', async t => {
+test('Economy und Business, dynamische Schatten-DOM-Höhe und Buchungsfenster im isolierten Vergleich', async t => {
   const { laden, page, inhalt, anbieter, buchungen } = await umgebung(t)
   for (const [kabine, code] of [
-    ['economy', ''], ['premium_economy', 'w'], ['business', 'c'], ['first', 'f'],
+    ['economy', ''], ['business', 'c'],
   ] as const) {
     const ziel = flugVergleichUrl({
       art: 'gabel', von: 'ZRH', nach: 'BKK', rueckflugAb: 'HKT', hin: '2027-01-15', rueck: '2027-01-30',
@@ -130,7 +133,7 @@ test('Vier Kabinen, dynamische Schatten-DOM-Höhe und Buchungsfenster im isolier
     assert.ok(folge.every((seq, i) => seq === i + 1))
     t.diagnostic(JSON.stringify({ kabine, meldungen }))
   }
-  assert.equal(anbieter.length, 4)
+  assert.equal(anbieter.length, 2)
   assert.deepEqual(buchungen, [])
   const [popup] = await Promise.all([page.waitForEvent('popup'), inhalt.getByRole('link', { name: 'Testangebot' }).click()])
   await popup.waitForURL(buchung)

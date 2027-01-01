@@ -67,7 +67,11 @@ describe('cmp bruecke und bootstrap', () => {
     assert.equal(text.indexOf('addEventListener') < text.indexOf('createElement'), true)
     assert.equal(text.includes('acceptAll'), false)
     assert.equal(text.includes('setAllConsents'), false)
-    assert.equal(text.includes('localStorage'), false)
+    assert.match(text, /key="jetnity:cmp:revision:1"/)
+    assert.deepEqual(text.match(/localStorage\.setItem\(.*$/gm), [
+      'localStorage.setItem(key,"1");', 'localStorage.setItem(key,String(next));',
+    ])
+    assert.doesNotMatch(text, /sessionStorage|localStorage\[/)
     assert.equal(text.includes('document.cookie'), false)
     assert.equal(text.includes(CMP_BANNER_SRC), true)
     assert.equal(text.includes(CMP_WEBSITE_ID), true)

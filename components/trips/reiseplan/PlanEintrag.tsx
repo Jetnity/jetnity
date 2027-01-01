@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
 import { BedDouble, CalendarArrowDown, Car, MoreHorizontal, PenLine, Plane, StickyNote, Ticket, Trash2, TriangleAlert } from 'lucide-react'
 
 import { PlanpunktStatus } from '@/components/trips/LeistungsStatus'
@@ -9,6 +9,7 @@ import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experi
 import { leistungsstand, leistungsstandText } from '@/lib/trips/angebot-buchung-anzeige'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 import { eintragZeile, tagText, tageNachAufenthalt, ueberschneidungText, type Ueberschneidung } from '@/lib/trips/reiseplan'
+import { verschiebeVorschau } from '@/lib/trips/rp06-verschiebe-vorschau-1/vorschau'
 import type { vorbereitungenFuerPunkt } from '@/lib/trips/trip-plan-integrated/day'
 import { cn } from '@/lib/utils'
 import type { Trip, TripItem, TripItemKind } from '@/types/trips'
@@ -40,6 +41,8 @@ export function TagWaehlen({ reise, punkt, gesperrt, onVerschieben, onAbbrechen 
   const [ziel, setZiel] = useState('')
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState('')
+  const vorschau = useMemo(() => verschiebeVorschau(reise, punkt, ziel), [reise, punkt, ziel])
+  const beschreibung = [vorschau && `${id}-vorschau`, fehler && `${id}-fehler`].filter(Boolean).join(' ') || undefined
   useEffect(() => {
     lebt.current = true
     feld.current?.focus()
@@ -57,7 +60,10 @@ export function TagWaehlen({ reise, punkt, gesperrt, onVerschieben, onAbbrechen 
   return (
     <div role="group" aria-label={`Tag für ${punkt.title} wählen`} data-plan-verschieben={punkt.id} className="grid min-w-0 gap-3">
       <label className={`${FELD} max-w-sm`}>{punkt.dayId ? 'Neuer Tag' : 'Tag im Plan'}
-        <select ref={feld} value={ziel} disabled={laeuft || gesperrt} onChange={(ereignis) => setZiel(ereignis.target.value)} aria-describedby={fehler ? `${id}-fehler` : undefined} className={AUSWAHL}>
+        <select ref={feld} value={vorschau ? ziel : ''} disabled={laeuft || gesperrt} onChange={(ereignis) => {
+          setZiel(ereignis.target.value)
+          setFehler('')
+        }} aria-describedby={beschreibung} className={AUSWAHL}>
           <option value="">Tag wählen</option>
           {tageNachAufenthalt(reise).map(({ schluessel, name, tage }) => {
             const optionen = tage.filter((tag) => tag.id !== punkt.dayId).map((tag) => <option key={tag.id} value={tag.id}>{tagText(tag)}</option>)
@@ -65,9 +71,27 @@ export function TagWaehlen({ reise, punkt, gesperrt, onVerschieben, onAbbrechen 
           })}
         </select>
       </label>
+      <div id={`${id}-vorschau`} role="status" aria-atomic="true" className="min-w-0 empty:sr-only">
+        {vorschau ? (
+          <div className="grid min-w-0 gap-2 rounded-control bg-muted p-3 text-sm text-foreground [overflow-wrap:anywhere]">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1">
+              <dt className="text-muted-foreground">Bisher</dt>
+              <dd>{vorschau.bisher}</dd>
+              <dt className="font-semibold">Neu</dt>
+              <dd className="font-semibold">{vorschau.neu}</dd>
+            </dl>
+            {vorschau.hinweis ? <p>{vorschau.hinweis}</p> : null}
+            {vorschau.konflikte === null ? <p>Zeitüberschneidungen lassen sich gerade nicht prüfen.</p> : vorschau.konflikte.map(konflikt => (
+              <p key={konflikt.andereId} className="flex min-w-0 items-start gap-2 rounded-control bg-status-achtung-soft p-2 font-medium text-status-achtung">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{ueberschneidungText(konflikt)}
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </div>
       {fehler ? <p id={`${id}-fehler`} role="alert" className="text-meta text-destructive">{fehler}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={!ziel || laeuft || gesperrt} onClick={() => void verschieben()} className={HAUPTKNOPF}>{laeuft ? 'Wird verschoben …' : punkt.dayId ? 'Verschieben' : 'Einplanen'}</button>
+        <button type="button" disabled={!vorschau || laeuft || gesperrt} onClick={() => void verschieben()} className={HAUPTKNOPF}>{laeuft ? 'Wird verschoben …' : punkt.dayId ? 'Verschieben' : 'Einplanen'}</button>
         <button type="button" disabled={laeuft} onClick={onAbbrechen} className={NEBENKNOPF}>Abbrechen</button>
       </div>
     </div>

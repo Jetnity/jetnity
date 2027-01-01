@@ -69,7 +69,7 @@ export function createSyntheticSupabase() {
   function userRecord(userId) {
     const row = state.rows.find((item) => item.user_id === userId)
     return {
-      id: userId, aud: 'authenticated', role: 'authenticated', email: row?.email ?? 'ohne@example.test',
+      id: userId, aud: 'authenticated', role: 'authenticated', is_anonymous: false, email: row?.email ?? 'ohne@example.test',
       app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z',
       factors: [{ id: id(900), factor_type: 'totp', status: 'verified', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
     }
