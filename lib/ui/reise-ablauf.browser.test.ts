@@ -135,6 +135,23 @@ test('Ein Tipp auf die Überschrift wählt den Tag, ohne die Seite zu bewegen', 
   } finally { await page.close() }
 })
 
+test('Ein Ziel der Route öffnet weiter den Überblick; die Tagesleiste führt von dort in den Ablauf', { timeout: 60_000 }, async () => {
+  const { page, reise } = await oeffnen(1440)
+  try {
+    await page.locator('[data-u1c-lauf="stage-kc"]').click()
+    await page.locator('[data-aufenthalt-teile]').waitFor()
+    assert.equal(await page.locator('[data-plan-ablauf]').count(), 0)
+    const ziel = reise.days.find((tag) => tag.stageId === 'stage-kc')!
+    await leiste(page).nth(ziel.dayIndex).click()
+    await tagAdresse(page, reise.days[ziel.dayIndex]!.id)
+    await abschnitt(page, reise.days[ziel.dayIndex]!.id).waitFor()
+    const luecke = await abstand(page, reise.days[ziel.dayIndex]!.id)
+    assert.ok(luecke >= -1 && luecke < 60, String(luecke))
+    await abschnitt(page, ziel.id).locator('xpath=ancestor::section[1]').locator('[data-plan-ueberblick]').click()
+    await page.locator('[data-aufenthalt-teile]').waitFor()
+  } finally { await page.close() }
+})
+
 test('21 Tage: die erste Woche ist offen, spätere Tage öffnen sich beim Anwählen', { timeout: 60_000 }, async () => {
   const reise = lang(21)
   const { page } = await oeffnen(390, { reise })
@@ -312,6 +329,34 @@ test('Ruhige Einträge: Name und Uhrzeit in der Zeile, Aktionen hinter «…», 
   } finally { await page.close() }
 })
 
+/** Ein gespeicherter Flug mit Umstieg in London, an dem der Flughafen wechselt. */
+function umsteigeflug(reise: Trip, tag: TripDay): TripDay['items'][number] {
+  const ort = (airportCode: string, countryCode: string, city: string, country: string) => ({ airportCode, countryCode, city, country })
+  const datum = tag.dayDate
+  return { ...mitOrten().days.flatMap((eintrag) => eintrag.items)[0]!, id: 'flug-alt', dayId: tag.id, kind: 'flight', title: 'Zürich nach Bangkok', note: null, startsOn: datum, startsAt: '09:15', endsOn: null, endsAt: null, priceAmount: 640, priceCurrency: 'CHF',
+    routeItinerary: { v: 1, type: 'flight_route_itinerary', legs: [{ segments: [
+      { origin: ort('ZRH', 'CH', 'Zürich', 'Schweiz'), destination: ort('LHR', 'GB', 'London', 'Vereinigtes Königreich'), departureDate: datum, departureTime: '09:15', arrivalDate: datum, arrivalTime: '10:05' },
+      { origin: ort('LGW', 'GB', 'London', 'Vereinigtes Königreich'), destination: ort('BKK', 'TH', 'Bangkok', 'Thailand'), departureDate: datum, departureTime: '15:00', arrivalDate: reise.days[tag.dayIndex]?.dayDate ?? null, arrivalTime: '09:20', surfaceFromAirportCode: 'LHR' },
+    ] }] } }
+}
+
+test('Ein früher gespeicherter Flug mit Umstieg behält seine Route; der Preis steht im Eintrag', { timeout: 60_000 }, async () => {
+  const reise = lang(3)
+  reise.days[1]!.items = [umsteigeflug(reise, reise.days[1]!)]
+  const { page } = await oeffnen(390, { reise })
+  try {
+    const zeile = page.locator('[data-plan-punkt="flug-alt"]')
+    assert.match(await zeile.innerText(), /Zürich nach Bangkok/)
+    assert.match(await zeile.innerText(), /09:15/)
+    assert.doesNotMatch(await zeile.innerText(), /640/)
+    await zeile.locator('strong').click()
+    await page.locator('[data-workspace-detail]').getByText(/640/).first().waitFor()
+    await page.locator('[data-workspace-detail]').getByText(/LHR/).first().waitFor()
+    await page.locator('[data-workspace-detail]').getByText(/LGW/).first().waitFor()
+    assert.equal(await passt(page), true)
+  } finally { await page.close() }
+})
+
 test('Karte: «Ganze Reise» und Tag umschalten; die Auswahl bleibt hervorgehoben', { timeout: 60_000 }, async () => {
   const { page, fremd, reise } = await oeffnen(1440)
   try {
@@ -417,13 +462,17 @@ test('Kontoreise: langsames Speichern, Absage und Abbruch nach dem Speichern erg
     await page.evaluate((wert) => { const konto = (window as unknown as Konto).__konto; const tor = konto.tor!; konto.tor = null; tor(wert) }, ausgang)
   }
   const gespeichert = () => page.evaluate(() => (JSON.parse(localStorage.getItem('pruef-konto')!) as Trip).days[1]!.items.map((punkt) => punkt.title))
+  const reise = lang(4)
+  reise.days[2]!.items = [umsteigeflug(reise, reise.days[2]!)]
   try {
     await page.route('**/*', (route) => route.request().resourceType() === 'document' ? route.fulfill({ contentType: 'text/html', body: html }) : new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort())
     await page.addInitScript(({ trip, vorlage }) => {
       if (!localStorage.getItem('pruef-konto')) localStorage.setItem('pruef-konto', JSON.stringify(trip))
       Object.assign(window, { __vorlage: vorlage })
-    }, { trip: lang(3), vorlage: mitOrten().days.flatMap((tag) => tag.items)[0]! })
+    }, { trip: reise, vorlage: mitOrten().days.flatMap((tag) => tag.items)[0]! })
     await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=plan`)
+    // Der Flughafenwechsel bleibt auch beim ruhigen Eintrag ohne Öffnen sichtbar.
+    assert.match(await abschnitt(page, 'lang-3').locator('[data-plan-flughafenwechsel]').innerText(), /LHR[\s\S]*LGW/)
     await ortKnopf(page, 'lang-2').click()
     await eingabe(page).fill('Stadtpark')
     const eintragen = flaeche(page).locator('form button')

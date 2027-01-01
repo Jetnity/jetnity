@@ -801,6 +801,8 @@ test('Rückkehrkorrektur endet auch ohne Scrollbewegung und ohne scrollend', { t
     assert.equal(vorher.sichtbar, vorher.hoehe)
     await aktion.click()
     await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    // Der Plan springt zum gewählten Tag. Geprüft wird die Rückkehr ohne Bewegung, also beginnt sie am Seitenanfang.
+    await page.evaluate(() => new Promise<void>((fertig) => { window.scrollTo({ top: 0, behavior: 'instant' }); requestAnimationFrame(() => requestAnimationFrame(() => fertig())) }))
     await page.evaluate(() => {
       const stand = { scroll: 0, ende: 0 }
       window.addEventListener('scroll', () => { stand.scroll += 1 })
