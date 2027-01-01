@@ -1,10 +1,14 @@
 # Jetnity – Roadmap
 
-## 01.01.2027 – Reiseplan-Neugestaltung, Schritte 0 bis 8
+## 01.01.2027 – Reiseplan-Neugestaltung, Schritte 0 bis 10
 
-Schritte 0 bis 5 stehen im Draft-PR [#1444](https://github.com/Jetnity/jetnity/pull/1444): Titelfläche mit Route, ruhige Karten, Tagesfarben, Karte neben dem Plan, Handy-Navigation und aufklappbare Abschnitte (ADR-0285, ADR-0286). Schritte 6 bis 8 sind lokal fertig und warten auf die Abnahme durch den Technical Lead: alle Tage untereinander, «Ort hinzufügen» an jedem Tag, ruhige Einträge und der Kartenumschalter (ADR-0288, DESIGN_SYSTEM 6.35, [Stand](docs/REISEPLAN_NEUGESTALTUNG_03_2027-01-01.md)).
+**Fertig, auf `main`:** Schritte 0 bis 8 mit [#1444](https://github.com/Jetnity/jetnity/pull/1444): Titelfläche mit Route, ruhige Karten, Tagesfarben, Karte neben dem Plan, Handy-Navigation, aufklappbare Abschnitte, alle Tage untereinander, «Ort hinzufügen» und der Kartenumschalter (ADR-0285, ADR-0286, ADR-0288).
 
-Blockiert bis zur eigenen Freigabe: Schritte 9 und 10, RP-06 (Reihenfolge) und RP-07 (Koordinaten eigener Orte). Offen ist ein Test auf echten Telefonen. Keine Datenbankänderung, keine neuen Kosten.
+**In Arbeit** · [#1446](https://github.com/Jetnity/jetnity/pull/1446) umfasst Schritt 9 (Ideen für Tokio und Kyoto) und Schritt 10 (Gesamtabnahme). Die [20 unveränderten Texte](docs/REISEIDEEN_QUELLEN.md) sind seit dem 01.01.2027 freigegeben. Die Korrektur der Tageswahl bei fehlenden oder wiederholten Aufenthalten wartet auf die technische Abnahme (ADR-0289, DESIGN_SYSTEM 6.36, [Stand](docs/REISEPLAN_NEUGESTALTUNG_04_2027-01-01.md)).
+
+**Blockiert bis zur eigenen Freigabe:** RP-06 (Reihenfolge) und RP-07 (Koordinaten eigener Orte). **Offen:** ein Test auf echten Telefonen. Keine Datenbankänderung, keine neuen Kosten.
+
+**Geplant** · Nach gesonderter technischer Freigabe die Reiseideen einschliesslich neuer Ziele regelmässig automatisch aktualisieren und Änderungen protokollieren. Offizielle Quellen mit Prüfdatum, Textabgleich und Gegenprüfung soweit verfügbar sind Pflicht. Die [PO-Regel](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8283679938) sieht keine Einzelabnahme je Textpaket vor. Nur ungelöste Probleme oder notwendige Grundsatz- und Risikoentscheide gehen an den PO. Die Automatisierung ist noch nicht aktiv.
 
 ## 31.12.2026 – Aktive Reise und Korrekturen nach der Live-Abnahme
 

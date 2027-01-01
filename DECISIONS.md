@@ -7358,3 +7358,27 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 **Alternativen** Nur den gewählten Tag zeigen und darunter Verweise (löst das Wechseln nicht); Ortsvorschläge beim Tippen (braucht einen Dienst und Koordinaten, RP-07); die Karte beim Hinzufügen ersetzen (lädt sie danach neu); eine eigene Ideenliste je Ziel erfinden. Verworfen.
 
 **Folgen** Ein eigener Ort hat keine Position und erscheint nicht auf der Karte. Ideen gibt es heute nur für Bangkok, Ko Chang und Phuket; sonst steht dort nur die Eingabe. Die Anbieterkarte hat ihren eigenen Umschalter und trägt die Tagesfarbe nicht.
+
+## ADR-0289 – Ideen für Tokio und Kyoto mit geprüften Quellen (01.01.2027)
+
+**Status** Der Product Owner hat die 20 unveränderten Texte für Tokio und Kyoto am 01.01.2027 um 15:48 Uhr (Zürich) auf `0e9534b833386b3ea530956afcb7c8717fde1f99` freigegeben. Der [PO-Grundsatz vom 01.01.2027](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8283679938) gilt auch für weitere Ziele. Die technische Abnahme von [#1446](https://github.com/Jetnity/jetnity/pull/1446) einschliesslich der Korrektur der Tageswahl bleibt davon unabhängig.
+
+**Entscheidung** Übersicht und Reiseplan lesen ihre Ideen aus `lib/trips/reiseideen.ts`. Tokio und Kyoto sind neu, die Thailand-Ideen kommen unverändert aus `lib/trips/organisieren/katalog.ts`. Das ersetzt in ADR-0288 den Satz «Ideen kommen nur aus `organisieren/katalog.ts`».
+
+| Punkt | Inhalt |
+|---|---|
+| Zuordnung | Über die gespeicherte Ortskennung (`placeId`). Der Name allein genügt für Japan nicht. Widerspricht das Land, erscheint nichts. |
+| Inhalt | Name, Thema, ein bis zwei eigene Sätze. Keine Preise, Öffnungszeiten, Entfernungen, Bewertungen, Koordinaten oder Routen. |
+| Quellen | Jede Idee steht wortgleich mit offizieller Adresse und Prüfdatum in `docs/REISEIDEEN_QUELLEN.md`. Ein Test hält beides zusammen: Ohne Quelle ist die Idee nicht lieferbar. |
+| Geplantes | Was schon in der Reise steht, mit oder ohne Tag, wird nicht mehr vorgeschlagen. Verglichen wird der Name ohne Gross- und Kleinschreibung. |
+| Speichern | Im Plan über «Ort hinzufügen» (ADR-0288, eine Sperre, eine Kennung). «Entdecken» behält einen gültigen gewählten Tag an diesem Ziel bei. Sonst gilt der erste Reisetag über alle Aufenthalte am Ziel. Ohne passenden Tag bleiben die Ideen mit einem Hinweis sichtbar und «Eintragen» entfällt. Die Vorbelegung in «Organisieren» bleibt gleich. |
+| Ohne Ideen | Der Plan sagt es und führt zu «Organisieren». Es gibt keinen Ersatzinhalt. |
+| Bild | `Reisefoto` zeigt den Ort beim Zieltitel, nie die einzelne Idee. Unsplash bleibt in Production aus; dort steht das neutrale Motiv. |
+
+**Kontext** Ideen gab es nur für drei Ziele in Thailand. «Organisieren» und die Flughafen-Vorschläge lesen denselben Katalog und mussten bytegleich bleiben.
+
+**Alternativen** Japan in den bestehenden Katalog aufnehmen (ändert «Organisieren» und die Flughafen-Vorschläge); Ideen von einem Anbieter oder Modell holen (Kosten, neuer Abruf, ungeprüfte Aussagen); Quellen-Adressen in der Oberfläche zeigen (nicht beauftragt, lenkt ab). Verworfen.
+
+**Pflege** Für jede Tatsachenaussage gelten offizielle Quellen, Beleg und Prüfdatum, Abgleich mit der eigenen Formulierung und Gegenprüfung, soweit verfügbar. Nach gesonderter technischer Freigabe muss die Pflege Änderungen automatisch abgleichen, protokollieren und die Texte regelmässig automatisch aktualisieren. Für geprüfte Textpakete entfällt die wiederholte PO-Einzelfreigabe. Unbelegte oder widersprüchliche Inhalte bleiben zurückgehalten. Nur ungelöste Fragen und notwendige Grundsatz- oder Risikoentscheide gehen an den PO. Das [Quellenverzeichnis](docs/REISEIDEEN_QUELLEN.md) beschreibt das Verfahren.
+
+**Folgen** «Organisieren» zeigt für Japan weiter keine Ideen. Flughäfen als Reiseziel (etwa Narita) sind nicht zugeordnet. Die automatische Pflege ist geplant. Dieser Schritt richtet keinen Betrieb ein und löst keine externen Abrufe aus. Datenbank, Anmeldung, Anbieter und Kosten bleiben unverändert.

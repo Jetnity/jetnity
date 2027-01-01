@@ -159,7 +159,7 @@ export default function TripWorkspaceUebersicht({
 
       <Reservierungen reise={reise} ohneTag={ohneTag} onKategorie={onKategorie} onItem={onItem} />
 
-      <Entdecken reise={reise} ohneTag={ohneTag} onAktivitaeten={() => onKategorie('aktivitaeten')} onEintragen={onEintragen} />
+      <Entdecken reise={reise} ohneTag={ohneTag} tagId={aktiverTag} onAktivitaeten={() => onKategorie('aktivitaeten')} onEintragen={onEintragen} />
 
       <Klappbereich bereich="budget" titel="Budget" zusatz={bild.budget ? <Preis betrag={bild.budget.betrag} waehrung={bild.budget.waehrung} /> : 'Noch kein Budget'}>
         <TripWorkspaceKosten bild={bild} onItem={onItem} onBudget={onBudget} />
