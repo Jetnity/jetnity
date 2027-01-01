@@ -7,49 +7,21 @@ import { StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
 import { landName } from '@/lib/country/darstellung'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
-import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
-import { naechteHalboffen } from '@/lib/trips/naechte-abdeckung'
+import { halteAus, naechteText, type Halt } from '@/lib/trips/reise-halte'
 import { ortKurz } from '@/lib/trips/reisetitel'
 import { cn } from '@/lib/utils'
-import type { Trip, TripDay, TripItem, TripStage } from '@/types/trips'
-
-type Halt = { schluessel: string; etappe: TripStage; tage: readonly TripDay[] }
-
-/** Aufenthalte in der Reihenfolge der Reise; ein zweiter Besuch ist ein eigener Halt. Ziele ohne Tage folgen danach. */
-function halteAus(reise: Trip): Halt[] {
-  const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
-  const chronologie = chronologischeLaeufe(reise)
-  const besucht: Halt[] = chronologie.gueltig
-    ? chronologie.laeufe.flatMap((lauf) => {
-      const etappe = lauf.lesart === 'ziel' ? etappen.find((kandidat) => kandidat.id === lauf.stageId) : undefined
-      return etappe ? [{ schluessel: lauf.schluessel, etappe, tage: lauf.tage }] : []
-    })
-    : []
-  const mitTagen = new Set(besucht.map((halt) => halt.etappe.id))
-  return [...besucht, ...etappen.filter((etappe) => !mitTagen.has(etappe.id)).map((etappe) => ({ schluessel: etappe.id, etappe, tage: [] }))]
-}
+import type { Trip, TripItem } from '@/types/trips'
 
 function aufenthaltText(halt: Halt): string {
   const { etappe, tage } = halt
   const zeitraum = etappenZeitraumAnzeigen(tage[0]?.dayDate ?? etappe.arrivalDate, etappe.departureDate ?? tage.at(-1)?.dayDate)
   if (!zeitraum) return tage.length > 0 ? `${tage.length} ${tage.length === 1 ? 'Tag' : 'Tage'}` : 'Dauer noch offen'
-  const naechte = etappe.arrivalDate && etappe.departureDate ? naechteHalboffen(etappe.arrivalDate, etappe.departureDate).length : 0
-  return naechte > 0 ? `${zeitraum} · ${naechte} ${naechte === 1 ? 'Nacht' : 'Nächte'}` : zeitraum
-}
-
-/** Ohne Lücke in der letzten Reihe: feste Spalten bis vier und bei sechs Halten, sonst eine Reihe zum Wischen. */
-function rasterKlasse(anzahl: number): string {
-  if (anzahl === 1) return 'grid'
-  if (anzahl === 2) return 'grid gap-3 sm:grid-cols-2 sm:gap-4'
-  if (anzahl === 3) return 'grid gap-3 lg:grid-cols-3 sm:gap-4'
-  if (anzahl === 4) return 'grid gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-4'
-  if (anzahl === 6) return 'grid gap-3 lg:grid-cols-3 sm:gap-4'
-  return 'grid gap-3 sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto sm:overscroll-x-contain sm:pb-2 sm:[&>li]:w-64 sm:[&>li]:shrink-0 sm:[&>li]:snap-start'
+  return [zeitraum, naechteText(etappe)].filter(Boolean).join(' · ')
 }
 
 /**
  * «Deine Route»: wo du wann bist. Nur, was feststeht. Offene Strecken und Nächte
- * stehen unter «Als Nächstes» und werden hier nicht wiederholt.
+ * stehen unter «Noch zu erledigen» und werden hier nicht wiederholt.
  */
 export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
   reise: Trip
@@ -70,7 +42,7 @@ export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
     <section aria-labelledby="deine-route-titel" data-routenkarten="" className="min-w-0">
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <h2 id="deine-route-titel" className="text-title text-foreground">Deine Route</h2>
+          <h3 id="deine-route-titel" className="text-title text-foreground">Deine Route</h3>
           {umfang ? <p className="mt-1 text-body text-muted-foreground">{umfang}</p> : null}
         </div>
         <button type="button" onClick={() => onRoute()} className="-mx-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-foreground hover:bg-muted">
@@ -81,7 +53,7 @@ export default function Routenkarten({ reise, ungeplantePunkte, onRoute }: {
       {halte.length === 0 ? (
         <p className="mt-4 rounded-card border border-dashed border-input p-6 text-body text-muted-foreground">Noch kein Ziel. Im Reiseplan fügst du deinen ersten Stopp hinzu.</p>
       ) : (
-        <ol className={cn('mt-4 min-w-0', rasterKlasse(halte.length))} tabIndex={halte.length > 6 || halte.length === 5 ? 0 : undefined}>
+        <ol className="reise-karten mt-4 grid min-w-0 gap-2">
           {halte.map((halt, index) => (
             <Haltkarte key={halt.schluessel} halt={halt} nummer={index + 1} ungeplant={ungeplant} onOeffnen={() => onRoute(halt.tage[0]?.id)} />
           ))}

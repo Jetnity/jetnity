@@ -9,7 +9,7 @@
 .workspace-trip-kopf { margin-bottom: 1.5rem; }
 
 /* ---- Reisekopf ------------------------------------------------------------------
-   Reisekopf auf Übersicht und Reiseplan. Das Ortsbild liegt unter einem Verlauf: dort, wo
+   Reisekopf von «Organisieren»; Übersicht und Reiseplan stehen in reise-stil.css. Das Ortsbild liegt unter einem Verlauf: dort, wo
    der Text steht, dunkel, zur anderen Seite hin durchsichtig. In Hell und Dunkel gleich,
    deshalb eigene Textwerte statt --workspace-ink. */
 .workspace-content .reisekopf {
@@ -22,7 +22,6 @@
   padding: 1.25rem 1.25rem 1.125rem; border-radius: 1.5rem;
   background-color: rgb(var(--jet-brand-800)); color: var(--reisekopf-text);
 }
-.workspace-content .reisekopf[data-kopf-dichte="voll"] { min-height: 15rem; }
 .workspace-content .reisekopf[data-kopf-dichte="kompakt"] { padding-block: 1rem .875rem; }
 .reisekopf-grund { position: absolute; inset: 0; z-index: -1; display: block; overflow: hidden; border-radius: inherit; }
 .reisekopf-grund img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 55%; }
@@ -46,16 +45,12 @@
 .trip-bar .reise-aendern-knopf svg { width: 17px; height: 17px; }
 .workspace-content .trip-bar .reise-aendern-knopf:is(:hover, [aria-expanded="true"]) { background: var(--wn-gewaehlt); }
 .workspace-content .trip-bar .reise-aendern-knopf:focus-visible { outline-color: var(--wn-fokus); }
-.workspace-content .reisekopf :is(.reisekopf-heute, .reisekopf-route) { margin: 0; color: var(--reisekopf-text-leise); font-size: .9375rem; font-weight: 500; line-height: 1.45; }
+.workspace-content .reisekopf .reisekopf-heute { margin: 0; color: var(--reisekopf-text-leise); font-size: .9375rem; font-weight: 500; line-height: 1.45; }
 .reisekopf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin: .125rem 0 0; }
 .reisekopf-meta > div { display: flex; align-items: center; min-width: 0; gap: .4rem; }
 .workspace-content .reisekopf .reisekopf-meta dd { margin: 0; color: var(--reisekopf-text-leise); font-size: .9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .reisekopf svg { width: 1rem; height: 1rem; flex-shrink: 0; }
 .reisekopf-meta svg { color: var(--reisekopf-akzent); }
-.workspace-content .reisekopf .reisekopf-speicher {
-  display: flex; align-items: center; gap: .4rem; margin: 0; color: var(--reisekopf-text-leise); font-size: .8125rem; line-height: 1.4;
-}
-.reisekopf-speicher svg { color: var(--reisekopf-akzent); }
 .reisekopf-meldung { margin-top: .25rem; }
 .workspace-content .reisekopf .reisekopf-meldung > [role="alert"] {
   margin: 0; padding: .5rem .75rem; border-radius: .75rem; background: #fff1ee; color: #7a1f12; font-size: .875rem; line-height: 1.4; text-shadow: none;
@@ -80,7 +75,6 @@
   position: absolute; right: 0; top: calc(100% + .5rem); z-index: 5; width: min(20rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); padding: .5rem;
   border: 1px solid var(--workspace-edge); border-radius: 1rem; background: var(--workspace-panel); color: var(--workspace-ink); box-shadow: var(--white-mint-lift-3);
 }
-.workspace-content .reisekopf .reiseoptionen-feld :is(p, h2, h3) { color: inherit; text-shadow: none; }
 @media (max-width: 40rem) { .reiseoptionen-feld { right: auto; left: 0; } }
 
 /* Bildnachweis: das ⓘ selbst steht in styles/bildnachweis.css. Hier nur die Ecke im Reisekopf. */
@@ -95,7 +89,6 @@
 @container reisekopf (max-width: 14em) { .reisekopf-zeile { padding-block-start: calc(44px + .25rem); } }
 @media (min-width: 40.0625rem) {
   .workspace-content .reisekopf { padding: 1.75rem 2rem 1.75rem; border-radius: 1.75rem; }
-  .workspace-content .reisekopf[data-kopf-dichte="voll"] { min-height: 18rem; }
   .workspace-content .reisekopf[data-kopf-dichte="kompakt"] { padding: 1.25rem 1.75rem 1.125rem; border-radius: 1.5rem; }
   .reisekopf-grund::after {
     background: linear-gradient(

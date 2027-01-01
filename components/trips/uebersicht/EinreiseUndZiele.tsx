@@ -36,7 +36,7 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
 
   return (
     <section aria-labelledby="einreise-ziele-titel" data-destination-essentials="ein" data-destination-search="nein" className="flex min-w-0 flex-col rounded-card border border-border bg-card p-5 sm:p-6">
-      <h2 id="einreise-ziele-titel" className="text-title text-foreground">Einreise &amp; Reiseziele</h2>
+      <h3 id="einreise-ziele-titel" className="text-title text-foreground">Einreise &amp; Reiseziele</h3>
       {laender.length === 0 ? (
         <p className="mt-1 text-body text-muted-foreground">Sobald ein Ziel mit Land feststeht, findest du hier die Einreise dazu.</p>
       ) : (

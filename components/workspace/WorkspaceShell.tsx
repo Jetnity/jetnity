@@ -17,6 +17,9 @@ import useWorkspaceTheme from './useWorkspaceTheme'
 import './workspace.css'
 import './workspace-surfaces.css'
 import './workspace-niveau.css'
+import './reise-stil.css'
+import './reise-rahmen.css'
+import './reise-ablauf.css'
 
 const PERSONAL = [
   { label: 'Meine Reisen', href: '/reisen', icon: Luggage, konto: false },
@@ -234,7 +237,7 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
             {touchOpen ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
           </button>
           {/* Nur in einer geöffneten Reise: Die Bereiche kommen per Portal aus WorkspaceTripChrome. */}
-          <section className="workspace-nav-group workspace-trip-group hidden lg:block" aria-label="Reiseplanung">
+          <section className="workspace-nav-group workspace-trip-group" aria-label="Reiseplanung">
             <p className="workspace-kicker">Diese Reise</p>
             <div ref={setNavigation} className="workspace-trip-navigation" />
           </section>

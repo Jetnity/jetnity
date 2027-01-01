@@ -185,7 +185,7 @@ test('A10/A16: Ein fehlender Transferpreis verweist im Bericht auf den Eintrag; 
   zug.priceCurrency = null
   const kosten = pruefen(r).findings.find(f => f.domain === 'costs')!
   assert.deepEqual(kosten.aktion?.planZiel, { art:'item', id:zug.id })
-  // Preise haben ihren Platz unter «Kosten» und werden unter «Als Nächstes» nicht wiederholt.
+  // Preise haben ihren Platz unter «Kosten» und werden unter «Noch zu erledigen» nicht wiederholt.
   assert.equal(schritt(r, kosten.id), undefined)
   zug.priceAmount = 0
   zug.priceCurrency = 'EUR'

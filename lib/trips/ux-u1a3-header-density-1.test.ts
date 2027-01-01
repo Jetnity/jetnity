@@ -40,7 +40,7 @@ test('Kopf und Aktionen behalten Titel, Speicherwahrheit, 44px und die Erklärun
   assert.equal(kopf.slice(kopf.indexOf('export default function TripWorkspaceKopf')).includes('truncate'), false)
   assert.match(kopf, /title=\{titel\}>\{titel\}/)
   assert.match(kopf, /title=\{datum\}/)
-  assert.match(readFileSync(join(hier, '../../components/trips/Reisekopf.tsx'), 'utf8'), /<h1[\s\S]*?data-workspace-modus-heading/)
+  assert.match(readFileSync(join(hier, '../../components/trips/ReiseTitelflaeche.tsx'), 'utf8'), /<h1[\s\S]*?data-workspace-modus-heading/)
   assert.match(uebersicht, /Grunddaten, Zeitraum und Etappen/)
   assert.match(uebersicht, /ändert nichts/)
   assert.match(uebersicht, /aria-controls="reise-aenderung"/)

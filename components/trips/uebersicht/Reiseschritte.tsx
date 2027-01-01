@@ -5,6 +5,7 @@ import { ArrowRightLeft, BedDouble, CalendarRange, Check, CircleHelp, IdCard, Pa
 
 import type { Reiseschritt, Reiseschritte as Stand, SchrittAktion, SchrittSymbol } from '@/lib/trips/reiseschritte'
 import { cn } from '@/lib/utils'
+import Klappbereich from './Klappbereich'
 
 const SYMBOL: Record<SchrittSymbol, ComponentType<{ className?: string }>> = {
   flug: Plane,
@@ -21,7 +22,7 @@ const SICHTBAR = 4
 export type SchrittWaehlen = (aktion: SchrittAktion, ausloeser: HTMLElement) => void
 
 /**
- * «Als Nächstes»: jeder offene Punkt der Reise steht genau hier und nur einmal, mit
+ * «Noch zu erledigen»: jeder offene Punkt der Reise steht genau hier und nur einmal, mit
  * höchstens zwei Handlungen. Der erste Schritt trägt die Hauptaktion der Seite.
  * Was schon geplant ist, steht als ruhige Zeile darunter statt als eigene Karte.
  */
@@ -40,13 +41,12 @@ export default function Reiseschritte({
   const rest = schritte.slice(SICHTBAR)
 
   return (
-    <section aria-labelledby="als-naechstes-titel" data-workspace-attention="integrated" className="min-w-0">
-      <h2 id="als-naechstes-titel" className="text-title text-foreground">Als Nächstes</h2>
-      <p className="mt-1 text-body text-muted-foreground">
+    <Klappbereich bereich="erledigen" titel="Noch zu erledigen" zusatz={vergangen ? null : schritte.length || null} data-workspace-attention="integrated">
+      <p className="text-body text-muted-foreground">
         {vergangen ? 'Diese Reise liegt hinter dir. Den Plan findest du im Reiseplan.' : schritte.length > 0 ? 'Das bringt deine Reise jetzt weiter.' : vollstaendig ? 'Dein Plan ist vollständig.' : 'Im Moment ist kein Schritt offen.'}
       </p>
       {vergangen ? null : (
-        <div className="mt-4 overflow-hidden rounded-card border border-border bg-card">
+        <div className="reise-schritte mt-3 overflow-hidden rounded-card border border-border bg-card">
           {schritte.length === 0 ? <OhneSchritt vollstaendig={vollstaendig} /> : (
             <ul className="divide-y divide-border">
               {schritte.slice(0, SICHTBAR).map((schritt, index) => (
@@ -88,7 +88,7 @@ export default function Reiseschritte({
           ) : null}
         </div>
       )}
-    </section>
+    </Klappbereich>
   )
 }
 
@@ -121,7 +121,7 @@ function Schritt({ schritt, zuerst, onSchritt }: { schritt: Reiseschritt; zuerst
     <li
       data-reiseschritt={schritt.id}
       data-reiseschritt-dringend={schritt.dringend || undefined}
-      className="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 sm:p-5 md:grid-cols-[2.75rem_minmax(0,1fr)_auto] md:items-center md:px-6"
+      className="reise-schritt grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 sm:p-5 md:grid-cols-[2.75rem_minmax(0,1fr)_auto] md:items-center md:px-6"
     >
       <span className={cn(
         'flex h-11 w-11 items-center justify-center rounded-full',
@@ -137,7 +137,7 @@ function Schritt({ schritt, zuerst, onSchritt }: { schritt: Reiseschritt; zuerst
         ))}
       </div>
       {schritt.haupt || schritt.neben ? (
-        <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 md:col-start-3 md:gap-x-2 md:flex-row-reverse">
+        <div className="reise-schritt-wahl col-start-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 md:col-start-3 md:gap-x-2 md:flex-row-reverse">
           {schritt.haupt ? (
             <button
               type="button"

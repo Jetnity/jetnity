@@ -92,7 +92,7 @@ const ui = {
   planSchmal30rem: /@container reiseplan \(max-width: 30rem\)/.test(inhalt.css),
   planRahmenKante: /data-plan-rahmen/.test(inhalt.rahmen),
   inDeinerReiseImPlan: /<InDeinerReise /.test(inhalt.plan),
-  inDeinerReiseBestand: /organisierenBestand/.test(inhalt.inDeinerReise) && /In deiner Reise/.test(inhalt.inDeinerReise),
+  inDeinerReiseBestand: /organisierenBestand/.test(inhalt.inDeinerReise) && /Reservierungen/.test(inhalt.inDeinerReise),
   organisierenOhneBestand: !/Das hast du schon|OrganisierenBestand/.test(inhalt.organisieren),
 }
 

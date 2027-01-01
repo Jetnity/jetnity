@@ -7282,6 +7282,50 @@ Der PO hat am 31.12. um 01:45 CET entschieden, dass nur «Organisieren» wieder 
 
 Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-Anfragen. Bis zum Endnachweis bieten wir im Vergleich nur Economy und Business an. Eine geänderte Bannerwahl entwertet offene fremde Dokumente. Eine neue Suche erfordert eine aktuelle, ausdrückliche PrivacyBee-Wahl und eine neue Nutzeraktion. Für Karte und Wetter gilt die Ausnahme aus ADR-0283. Die [Einzelheiten](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) halten die externe Kartensperre und die Auslieferungsreihenfolge fest.
 
+## ADR-0285 – Titelfläche mit Route und ruhige Karten in Übersicht und Reiseplan (31.12.2026)
+
+**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-01, Schritte 0 und 1, START-GO vom 31.12.2026, 17:16 CET.
+
+**Entscheidung** Diese ADR ersetzt aus ADR-0284 allein den Satz, dass Übersicht und Reiseplan den Stand aus #1430 behalten. Alles Übrige aus ADR-0284 gilt weiter, ebenso die ADR-0281 bis ADR-0283.
+
+| Punkt | Inhalt | Stand |
+|---|---|---|
+| E1 | Übersicht und Reiseplan dürfen vom Stand aus #1430 abweichen. «Organisieren» mit seinen fünf Tabs und dem Flugformular nicht. | jetzt umgesetzt |
+| E2 | Übersicht und Reiseplan werden eine Seite. `?ansicht=uebersicht` und `?ansicht=plan` funktionieren weiter. | spätere Freigabe nötig |
+| E3 | Vorbereitung und Einreise bleiben eigene Ansichten und in der Navigation erreichbar. | gilt unverändert; relevant ab der späteren Zusammenführung |
+| E4 | Karten ohne Rand und im Kopf die Route statt eines Fotos. | jetzt umgesetzt |
+| E4 | Drei Bereiche in der unteren Navigation. | spätere Freigabe nötig |
+| E5 | Der Grundstil gilt in Hell und Dunkel. | jetzt umgesetzt |
+| E5 | Dunkelwerte für Tagesfarben. | spätere Freigabe nötig |
+| E6 | Neutrale Pins für die ganze Reise, Tagesfarbe nur am Ziel des gewählten Tages. | spätere Freigabe nötig |
+
+**Kontext** Der PO möchte Übersicht und Reiseplan schrittweise nach dem Vorbild eines Prototyps gestalten, als eigenständige Jetnity-Gestaltung. Der erste Schritt nutzt nur vorhandene Reisedaten.
+
+**Alternativen** Den gemeinsamen Reisekopf für alle Ansichten umbauen (verändert «Organisieren»); den Code des Prototyps übernehmen (Beispieldaten, eigene Farben); das Foto im Kopf behalten (verdeckt die Route und braucht eine Bildabfrage). Verworfen.
+
+**Folgen** `ReiseTitelflaeche` zeigt Übersicht und Reiseplan, `Reisekopf` nur noch «Organisieren». Alle neuen Regeln stehen in `components/workspace/reise-stil.css` unter `data-reise-stil`; ein Test hält diese Grenze fest. Der Kopf der beiden Ansichten fragt kein Foto mehr ab. Adressen, Speicherwege und Bearbeitung sind unverändert, ebenso Datenbank, Anmeldung und Anbieter. RP-06 und RP-07 bleiben gesperrt.
+
+## ADR-0286 – Tagesfarben, Karte neben dem Plan, drei Bereiche auf dem Handy und aufklappbare Abschnitte (31.12.2026)
+
+**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-02, Schritte 2 bis 5, START-GO vom 31.12.2026.
+
+**Entscheidung** Diese ADR gibt die Punkte frei, die ADR-0285 als «spätere Freigabe nötig» führt (E2, E4, E5, E6), soweit unten beschrieben. Alles Übrige aus ADR-0285 gilt weiter.
+
+| Punkt | Inhalt |
+|---|---|
+| E2 | Übersicht und Reiseplan teilen Titelfläche, Tagesleiste und Karte. Beide behalten ihre Adresse und ihren Inhalt; `?ansicht=uebersicht`, `?ansicht=plan`, `tag`, `punkt` und `kante` funktionieren unverändert. |
+| E4 | Unter 50 rem Inhaltsbreite zeigt die untere Leiste Plan, Karte und Organisieren. Übersicht steht in der Tagesleiste, Vorbereitung und Einreise stehen in der Titelkarte und im Menü. |
+| E5 | Acht Tagesfarben mit eigenen Werten für Hell und Dunkel. Ab Tag 9 beginnt die Reihe von vorn. |
+| E6 | Die Karte zeigt die ganze Reise mit neutralen Pins. Nur das Ziel des gewählten Tages trägt dessen Farbe. |
+
+**Kontext** Der Plan zeigte zwei Tagesleisten, die Karte stand mitten im Text und verschwand beim Scrollen. Auf dem Handy teilten sich fünf Bereiche die untere Leiste.
+
+**Aufteilung** Zwei Spalten gibt es ab 50 rem Inhaltsbreite, gemessen in der Schriftgrösse der Person, nicht nach Gerät. Grosse Schrift führt darum von selbst zu einer Spalte. Ohne eine einzige gespeicherte Position und ohne zugestimmte Anbieterkarte gibt es keine Kartenfläche und keinen Kartenknopf. Die Jetnity-Karte braucht keine Zustimmung; die Google-Karte lädt weiter erst danach.
+
+**Alternativen** Übersicht und Plan zu einer langen Seite verschmelzen (bricht Adressen und Rückkehrpunkte, bei 21 Tagen sehr lang); Umbruch nach Fensterbreite (quetscht bei grosser Schrift); zweite Karte je Ansicht (lädt doppelt, verliert den Ausschnitt); Farben aus dem Prototyp (zu wenig Kontrast in Dunkel). Verworfen.
+
+**Folgen** `TripWorkspace` hält Rahmen, Karte und Tagesleiste, `WorkspaceTripChrome` die Navigation. `TripWorkspacePlan` und `PlanEintrag` sind unverändert, damit [#1436](https://github.com/Jetnity/jetnity/pull/1436) und [#1439](https://github.com/Jetnity/jetnity/pull/1439) nicht berührt sind. Die Navigation ist in allen Ansichten dieselbe; der Inhalt von «Organisieren», Vorbereitung und Einreise ist unverändert. Speicherwege, Datenbank, Anmeldung und Anbieter sind unverändert, es gibt keinen neuen externen Abruf. RP-06 und RP-07 bleiben gesperrt.
+
 ## ADR-0287 – Jetnity Pro mit getrennter Anzeige und lokaler Verarbeitung (30.12.2026)
 
 **Kontext** Der TL-Auftrag verlangt ein gemeinsam prüfbares Angebot bei unveränderten Sperren aus #1381, #1385, #1389 und #1390. Die privaten SQL-Pakete sind auf keinem Ziel installiert.
@@ -7291,3 +7335,26 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 **Alternativen** Ein deaktivierbarer HTTP-Endpunkt würde einen zusätzlichen Schreibpfad schaffen. Eigene Abo- oder Verbrauchstabellen könnten vom geltenden Entscheid abweichen.
 
 **Folgen** Die manuelle Planung bleibt unabhängig. Ohne Lesefreigabe behauptet die Anzeige keine Zahlen. Rückkehrparameter und Portalaufrufe erteilen keine Berechtigung. [Nachweise und offene Aktivierungsschritte](docs/STRIPE_SLICE_4_2026-12-30.md).
+
+## ADR-0288 – Alle Tage untereinander, «Ort hinzufügen» und ruhige Einträge (01.01.2027)
+
+**Status** Entwurf zur Abnahme durch den Technical Lead. Auftrag REISEPLAN-NEUGESTALTUNG-03, Schritte 6a, 6b, 7 und 8, START-GO vom 01.01.2027.
+
+**Entscheidung** Im Reiseplan stehen alle Reisetage untereinander, gruppiert nach Ziel. Die Tagesleiste springt zum Tag, statt den Inhalt auszutauschen. Die ADR-0285 und ADR-0286 gelten weiter; ihre Aussage, `TripWorkspacePlan` und `PlanEintrag` seien unverändert, gilt nur bis Schritt 5.
+
+| Punkt | Inhalt |
+|---|---|
+| Ablauf | `Reiseablauf` zeigt Ziele, fehlende Unterkunft, «Weiter nach …», Tage und Einträge. Reihenfolge und Zuordnung kommen aus `routeModell`, `planStrecken` und `offenInReise`. Es gibt keine zweite Ableitung. |
+| Lange Reisen | Bis 10 Tage ist alles offen. Darüber beginnt der Plan mit den ersten 7 Tagen; ein gewählter Tag öffnet sich von selbst. |
+| «Ort hinzufügen» | Steht an jedem Tag, auch am leeren. Der Ort wird als Aktivität ohne Uhrzeit über den bestehenden Speicherweg angelegt. Ideen kommen nur aus `organisieren/katalog.ts`. |
+| Genau ein Eintrag | Eine Sperre gilt für Eingabe und alle Ideen gemeinsam. Ein neuer Versuch mit demselben Namen trägt dieselbe `clientRef`, die Konto und Gerät bereits als Kennung prüfen. |
+| Ruhige Einträge | Symbol, Name, Uhrzeit, «…». Preis, Stand und Notiz stehen im geöffneten Eintrag. Zeitkonflikte und Flughafenwechsel bleiben sichtbar. |
+| Karte | Mit gewähltem Tag schaltet die Jetnity-Karte zwischen «Ganze Reise» und diesem Tag um. Das Ziel bleibt in beiden hervorgehoben. |
+
+**Kontext** Bisher zeigte der Plan entweder die Route oder einen einzigen Tag. Wer zwei Tage vergleichen wollte, musste hin- und herwechseln, und ein eigener Ort brauchte das volle Formular.
+
+**Grenzen** Ohne lesbare Tagesfolge, ohne Reisetage und ausserhalb des Reiserahmens bleibt die bisherige Ansicht. Die Detailseiten für Aufenthalt, Verbindung und Eintrag sind unverändert. RP-06 und RP-07 bleiben deaktiviert; die Verschiebe-Vorschau und die vorbereitete Reihenfolge sind die bestehenden Bausteine, `rp07-kartenpins-prep-1` bleibt ohne Produktimport. Einwilligung, Flugsuche, Datenbank, Anmeldung und Anbieter sind unverändert. Es gibt keinen neuen externen Abruf und keine neuen Kosten.
+
+**Alternativen** Nur den gewählten Tag zeigen und darunter Verweise (löst das Wechseln nicht); Ortsvorschläge beim Tippen (braucht einen Dienst und Koordinaten, RP-07); die Karte beim Hinzufügen ersetzen (lädt sie danach neu); eine eigene Ideenliste je Ziel erfinden. Verworfen.
+
+**Folgen** Ein eigener Ort hat keine Position und erscheint nicht auf der Karte. Ideen gibt es heute nur für Bangkok, Ko Chang und Phuket; sonst steht dort nur die Eingabe. Die Anbieterkarte hat ihren eigenen Umschalter und trägt die Tagesfarbe nicht.

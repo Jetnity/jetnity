@@ -23,6 +23,7 @@ import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { installieren, urteilen, bandMessen, DREI } from './auswahl-messung.mjs'
 import { bildtexteImSichtfeld } from './kontrast.mjs'
+import { ansichtOeffnen } from './ansicht.mjs'
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
@@ -145,20 +146,6 @@ async function warten(seite, ms = 700) {
   await seite.waitForTimeout(ms)
 }
 
-async function tabOeffnen(seite, muster) {
-  const knoepfe = seite.locator('.workspace-bottom-nav button, [data-workspace-mode-nav="sidebar"] button, .workspace-sidebar button').filter({ hasText: muster })
-  await knoepfe.first().waitFor({ state: 'attached', timeout: 10_000 })
-  for (const kandidat of await knoepfe.all()) {
-    if (await kandidat.isVisible()) {
-      await kandidat.click()
-      await seite.waitForTimeout(900)
-      await seite.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-      return true
-    }
-  }
-  return false
-}
-
 async function menueOeffnen(seite, telefon) {
   if (telefon) {
     await seite.locator('button[aria-controls="workspace-navigation"]').first().click()
@@ -234,8 +221,8 @@ async function ansichtHerstellen(seite, ansicht, kombi) {
     case 'einreise': {
       await gehen(`${basis}/reisen/${REISE.id}`, 'h1')
       if (!OHNE_JS) {
-        const muster = { reiseplan: /^\s*Reiseplan/, organisieren: /^\s*Organisieren/, vorbereitung: /^\s*Vorbereitung/, einreise: /^\s*Einreise/ }[ansicht.id]
-        if (muster) await tabOeffnen(seite, muster)
+        const muster = { reiseplan: 'plan', organisieren: 'organisieren', vorbereitung: 'vorbereitung', einreise: 'einreise' }[ansicht.id]
+        if (muster) await ansichtOeffnen(seite, muster)
       }
       break
     }

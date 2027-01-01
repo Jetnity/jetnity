@@ -165,7 +165,7 @@ try {
     eintragen(
       'B3',
       'Navigation «Reisebereiche»: der aktuelle Bereich ist programmatisch erkennbar (aria-current)',
-      reisebereiche.length >= 4 && mitZustand.length === 1 ? 'PASS' : reisebereiche.length >= 4 ? 'FAIL' : 'OFFEN',
+      reisebereiche.length >= 3 && mitZustand.length === 1 ? 'PASS' : 'FAIL',
       [`Bereiche: ${reisebereiche.map((b) => `${b.name}${b.current ? ` [current=${b.current}]` : ''}`).join(', ')}`],
     )
 
@@ -222,6 +222,9 @@ try {
     const fokusZurueck = await fokusBeschreibung(seite)
     eintragen('C3', 'Escape schliesst das Menü und gibt den Fokus an «Menü» zurück', zu === 0 && fokusZurueck?.name === 'Menü' ? 'PASS' : 'FAIL', [`offene Dialoge: ${zu}; Fokus danach: ${fokusZurueck?.name ?? 'verloren (Dokument)'}`])
 
+    // Das Foto steht seit ADR-0285 nur noch im Kopf von «Organisieren».
+    await seite.locator('[data-workspace-mode-nav]:visible button[aria-label="Organisieren"]').first().click()
+
     // Bildnachweis (ⓘ am Foto des Reisekopfs): Aufklappen und Schliessen per Tastatur. Der Prüfstand liefert für diese Reise ein
     // Foto; fehlt das ⓘ, ist das ein Fehler des Prüfstands oder der Seite, nie ein offener Punkt (eine Messung ohne Gegenstand
     // wäre kein PASS).
@@ -269,28 +272,24 @@ try {
     }
 
     // Reiseplan: Tabs, Zustand, Fokus nach Änderung
-    await seite.locator('nav[aria-label="Reisebereiche"] button', { hasText: /^\s*Reiseplan/ }).first().click()
+    await seite.locator('[data-workspace-mode-nav]:visible button[aria-label="Reiseplan"]').first().click()
     await seite.waitForTimeout(1200)
-    const planTabs = await seite.evaluate(() => [...document.querySelectorAll('.et-mobile-tabs button, .et-tabs button')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => ({ name: b.textContent.trim().replace(/\s+/g, ' '), pressed: b.getAttribute('aria-pressed') })))
-    if (planTabs.length >= 2) {
-      const ziel = seite.locator('.et-mobile-tabs button', { hasText: 'Karte' }).first()
-      if (await ziel.isVisible().catch(() => false)) {
-        await ziel.focus()
-        await seite.keyboard.press('Enter')
-        await seite.waitForTimeout(600)
-        const nach = await seite.evaluate(() => Object.fromEntries([...document.querySelectorAll('.et-mobile-tabs button')].map((b) => [b.textContent.trim(), b.getAttribute('aria-pressed')])))
-        const fokusKarte = await fokusBeschreibung(seite)
-        eintragen(
-          'F1',
-          'Reiseplan «Reiseplan/Karte» per Enter: aria-pressed wechselt, der Fokus bleibt auf dem bedienten Knopf',
-          nach.Karte === 'true' && nach.Reiseplan === 'false' && fokusKarte?.name === 'Karte' ? 'PASS' : 'FAIL',
-          [`aria-pressed: ${JSON.stringify(nach)}; Fokus: ${fokusKarte?.name ?? 'verloren'}`],
-        )
-      } else {
-        eintragen('F1', 'Reiseplan «Reiseplan/Karte» per Enter', 'OFFEN', ['Umschalter in dieser Breite nicht sichtbar'])
-      }
+    const karte = seite.locator('[data-workspace-mode-nav]:visible').getByRole('button', { name: 'Karte', exact: true })
+    if (await karte.count()) {
+      await karte.focus()
+      await seite.keyboard.press('Enter')
+      await seite.waitForTimeout(600)
+      const nach = await seite.evaluate(() => ({ karte: document.querySelector('[data-unified-workspace]')?.getAttribute('data-reise-karte'), sichtbar: Boolean(document.querySelector('[data-reise-kartenfeld]')?.getClientRects().length) }))
+      const aktiv = await karte.getAttribute('aria-current')
+      const fokusKarte = await fokusBeschreibung(seite)
+      eintragen(
+        'F1',
+        'Reiseplan «Plan/Karte» per Enter: die Karte ist offen und in der Leiste erkennbar, der Fokus bleibt auf dem bedienten Knopf',
+        nach.karte === 'gross' && nach.sichtbar && aktiv === 'true' && fokusKarte?.name === 'Karte' ? 'PASS' : 'FAIL',
+        [`Karte: ${JSON.stringify(nach)}; aria-current: ${aktiv}; Fokus: ${fokusKarte?.name ?? 'verloren'}`],
+      )
     } else {
-      eintragen('F1', 'Reiseplan-Umschalter per Enter', 'OFFEN', [`Umschalter nicht gefunden: ${JSON.stringify(planTabs)}`])
+      eintragen('F1', 'Reiseplan «Plan/Karte» per Enter', 'FAIL', ['Umschalter in der unteren Leiste nicht gefunden'])
     }
     await context.close()
   }

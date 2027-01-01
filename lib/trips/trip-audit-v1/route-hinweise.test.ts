@@ -1,4 +1,4 @@
-// Strecken, Nächte, Widersprüche und Vorgaben unter «Als Nächstes». Die Reiseprüfung entscheidet,
+// Strecken, Nächte, Widersprüche und Vorgaben unter «Noch zu erledigen». Die Reiseprüfung entscheidet,
 // `reiseschritteAbleiten` bündelt: Offenes genau einmal, Unklares nie als offen und nie als erledigt.
 
 import assert from 'node:assert/strict'

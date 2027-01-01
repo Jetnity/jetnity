@@ -1,5 +1,11 @@
 # Jetnity – Roadmap
 
+## 01.01.2027 – Reiseplan-Neugestaltung, Schritte 0 bis 8
+
+Schritte 0 bis 5 stehen im Draft-PR [#1444](https://github.com/Jetnity/jetnity/pull/1444): Titelfläche mit Route, ruhige Karten, Tagesfarben, Karte neben dem Plan, Handy-Navigation und aufklappbare Abschnitte (ADR-0285, ADR-0286). Schritte 6 bis 8 sind lokal fertig und warten auf die Abnahme durch den Technical Lead: alle Tage untereinander, «Ort hinzufügen» an jedem Tag, ruhige Einträge und der Kartenumschalter (ADR-0288, DESIGN_SYSTEM 6.35, [Stand](docs/REISEPLAN_NEUGESTALTUNG_03_2027-01-01.md)).
+
+Blockiert bis zur eigenen Freigabe: Schritte 9 und 10, RP-06 (Reihenfolge) und RP-07 (Koordinaten eigener Orte). Offen ist ein Test auf echten Telefonen. Keine Datenbankänderung, keine neuen Kosten.
+
 ## 31.12.2026 – Aktive Reise und Korrekturen nach der Live-Abnahme
 
 Nur «Organisieren» erhält auf Wunsch des PO wieder das Layout vor #1430. Die [lokale Korrektur](docs/CMP_FLUG_LIVE_FIX_1_2026-12-31.md) führt es mit den späteren Funktionen zusammen. Freigabe, koordinierte Auslieferung des Widget-Hosts sowie Live-Prüfung von Widerruf, Kabinen und Kartensperre stehen aus.

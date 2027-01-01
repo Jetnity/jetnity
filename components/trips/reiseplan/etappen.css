@@ -65,6 +65,10 @@
   .et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-knopf { left: auto; right: 0; }
 }
 
+/* Die Tagesfarbe steht als Strich unter dem Datum, das den Tag benennt. */
+.et-tag-titel::after { content: ''; display: block; width: 2.5rem; height: .25rem; margin-top: .375rem; border-radius: 1rem; background: rgb(var(--tagesfarbe)); }
+@media (forced-colors: active) { .et-tag-titel::after { background: CanvasText; } }
+
 /* Tag: Uhrzeit links, Linie mit Punkt, Eintrag rechts. Schmal steht die Uhrzeit über dem Eintrag. */
 .et-achse { min-width: 0; }
 .et-achse-zeile { position: relative; display: grid; grid-template-columns: 3.25rem 1rem minmax(0, 1fr); column-gap: .75rem; padding-block: .375rem; }
@@ -74,7 +78,7 @@
 .et-achse-zeile:first-child .et-achse-punkt::before { top: 1.75rem; }
 .et-achse-zeile:last-child .et-achse-punkt::before { bottom: auto; height: 2.125rem; }
 .et-achse-zeile:only-child .et-achse-punkt::before { display: none; }
-.et-achse-punkt::after { content: ''; position: absolute; top: 1.5rem; left: 50%; width: .625rem; height: .625rem; border-radius: 50%; background: rgb(var(--primary)); box-shadow: 0 0 0 4px rgb(var(--card)); transform: translateX(-50%); }
+.et-achse-punkt::after { content: ''; position: absolute; top: 1.5rem; left: 50%; width: .625rem; height: .625rem; border-radius: 50%; background: rgb(var(--tagesfarbe, var(--primary))); box-shadow: 0 0 0 4px rgb(var(--card)); transform: translateX(-50%); }
 .et-achse[data-ohne-zeit] .et-achse-zeile { grid-template-columns: minmax(0, 1fr); }
 .et-achse[data-ohne-zeit] .et-achse-punkt { display: none; }
 .et-achse[data-ohne-zeit] .et-achse-zeit { padding: 0 0 .25rem; text-align: left; }

@@ -669,6 +669,70 @@ Die Wahl gilt für alle Seiten ausserhalb der Administration: Startseite, Entdec
 - **Archivieren** meldet genau einen Satz über der Liste, mit dem Titel der Reise. Ohne Antwort des Servers zählt die neu gelesene Liste; ohne beides steht dort, dass es unklar ist.
 - **Gast.** Eine Reise, ein Knopf «Reise fortsetzen», darunter einmal der Hinweis, dass sie nur auf diesem Gerät liegt (`GeraeteHinweis`, derselbe wie in der Reise).
 
+### 6.33 Titelfläche und ruhige Karten in Übersicht und Reiseplan (31.12.2026, ADR-0285)
+
+Gilt nur für `?ansicht=uebersicht` und `?ansicht=plan` und ersetzt dort die Angaben zum Reisekopf aus 6.2. «Organisieren», Vorbereitung, Einreise und die Navigation folgen weiter den bisherigen Abschnitten.
+
+- **Grenze.** `TripWorkspace` setzt `data-reise-stil` nur in diesen beiden Ansichten. Jede Regel in `components/workspace/reise-stil.css` steht darunter. Eine Regel ohne diese Markierung gehört nicht in die Datei.
+- **Titelfläche** (`ReiseTitelflaeche`). Brand-800 bis an den Rand, darauf Abreiseort und Ziele als Punkte mit Lime-Ring. Nächte stehen nur bei gespeicherter An- und Abreise. Viele Ziele brechen um. Nur auf dem Handy stehen sie bei normaler Schrift in einer Reihe zum Wischen (6.34). Kein Foto.
+- **Titelkarte.** Ragt über die Titelfläche, Radius 28 px, Tiefenstufe 3, kein Rand. Inhalt: Name, Zeitraum, Reisende, Reisephase, Speicherstand, «Reise ändern» und auf der Übersicht «Reiseoptionen». Fehlt der Zeitraum, steht einmal «Zeitraum noch offen» und keine Phase.
+- **Lime** tragen nur Routenpunkte und Phase, bei unklarem Zeitraum ist die Phase neutral. Im Reiseplan zählt zusätzlich der bestehende aktive Kartenpin.
+- **Reiseplan kompakter.** Die Route steht in einer Zeile ohne Nächte, weil der Plan darunter sie nennt.
+- **Karten.** Weiss ohne Rand auf dem Grund der Startseite. Eine Karte auf der weissen Planfläche trägt `--wn-flaeche-ruhig` statt eines Randes. Eingabefelder, gestrichelte Leerzustände und der Rand einer Überschneidung bleiben.
+- **Überschriften.** Reisename 2 rem, ab 40 rem 2.75 rem (Reiseplan 1.625 und 1.875 rem), Gewicht 800. Abschnitte 1.5 rem, Gewicht 750.
+- **Farben.** Keine neuen. Hell und Dunkel folgen denselben Tokens, die Titelfläche ist in beiden Brand-800.
+
+### 6.34 Tagesfarben, Karte, Navigation und Abschnitte der Reise (31.12.2026, ADR-0286)
+
+Ergänzt 6.33. Regeln für den Inhalt stehen in `components/workspace/reise-rahmen.css` unter `data-reise-stil`; nur Navigation und Tagesleiste gelten in jeder Ansicht der Reise.
+
+**Tagesfarben.** Quelle ist `lib/trips/tagesfarbe.ts`, die Tokens heissen `--jet-tag-1` bis `--jet-tag-8`. Tag 9 hat wieder die Farbe von Tag 1. Das Kontrastminimum gilt für Hell gegen Weiss, Seitengrund und ruhige Fläche, für Dunkel gegen Karte, Navigation, Seitengrund und Auswahl.
+
+| Tag | Hell | Kontrast mindestens | Dunkel | Kontrast mindestens |
+|---|---|---|---|---|
+| 1 | `#1d715e` | 5.2 | `#5fc3a5` | 6.0 |
+| 2 | `#b4532a` | 4.4 | `#f2996f` | 5.8 |
+| 3 | `#7a6410` | 5.1 | `#d9bd4e` | 6.9 |
+| 4 | `#12372c` | 11.6 | `#b9c9c0` | 7.4 |
+| 5 | `#9a3e5c` | 5.8 | `#ec94b3` | 5.8 |
+| 6 | `#0f766e` | 4.9 | `#53cbd2` | 6.6 |
+| 7 | `#8a4b12` | 6.0 | `#dda66b` | 5.9 |
+| 8 | `#4d7124` | 5.0 | `#a4cb70` | 6.9 |
+
+- Die Farbe trägt Striche, Punkte und den Kartenpin, nie Fliesstext. Auf einer gefüllten Tagesfarbe steht `--jet-tag-auf`; Weiss auf den hellen Werten erreicht mindestens 4.9.
+- Datum oder Tagesnummer steht immer daneben. Die Farbe allein sagt nie, welcher Tag gemeint ist.
+- Die Karte ist in Hell und Dunkel hell und nimmt immer den hellen Wert. Ohne gewählten Tag sind alle Pins neutral.
+
+**Aufteilung.** Ab 50 rem Inhaltsbreite Plan links, Karte rechts über die ganze verfügbare Höhe; die Karte bleibt beim Scrollen und beim Wechsel zwischen Übersicht und Plan stehen. Darunter eine Spalte mit Umschalter. Die Grenze rechnet in rem, damit 200 % Schrift von selbst zu einer Spalte führt. Ohne Position keine Kartenfläche.
+
+**Eine Tagesnavigation.** Mit Seitenleiste stehen die Tage dort, sonst in der Leiste unter der Kopfzeile. Nie beides und nie zusätzlich im Plan. Tage laufen in ihrer Leiste seitlich, die Seite nie.
+
+**Navigation.** Seitenleiste: Übersicht, Reiseplan, Karte (nur einspaltig), Organisieren, Tage, Budget, Notizen, Vorbereitung, Einreise. Untere Leiste: Plan, Karte, Organisieren; ohne Karte Übersicht statt Karte. In der Übersicht ist «Plan» als Bereich markiert. Die Beschriftungen der schmalen Seitenleiste sind 11 px, eine Ausnahme von der kleinsten Schriftgrösse, weil Symbol, Name für Screenreader und ausgeklappte Leiste daneben stehen.
+
+**Abschnitte** (`Klappbereich`). Weisse Karte oder Kartenliste ohne Rand, Überschrift 1.5 rem als Knopf mit `aria-expanded`, rechts höchstens ein Wert. Alle sind anfangs offen; der Stand bleibt beim Ansichtswechsel, nicht über einen Neustart. Reihenfolge: Noch zu erledigen, Reservierungen, Entdecken, Budget, Notizen, Reiseplan, Einreise und Vorbereitung. Ein leerer Abschnitt sagt, was fehlt, und bietet den vorhandenen Weg an. Er zeigt nie Beispielangebote.
+
+**Route auf dem Handy.** Bis 640 px stehen die Ziele in einer Reihe zum Wischen, damit der Kopf niedrig bleibt. Ist die Titelfläche schmaler als 16 rem, also bei grosser Schrift, brechen sie um: Jeder Ort ist ohne Wischen ganz zu sehen.
+
+**Knöpfe in schmalen Karten** brechen um, statt Text abzuschneiden. Zuerst geben Lücken und Innenabstände nach: Sie sind schmal an die Bildschirmbreite gebunden (`min(…rem, …vw)`) und wachsen nicht mit der Schrift. Das gilt auch für das geöffnete Menü «Reiseoptionen». Schriften fallen je Rechner anders breit aus: Eine Prüfung bei 200 % rechnet darum mit etwas mehr Laufweite. Unter 13 rem Planbreite steht das Symbol der Zeitachse über dem Text statt daneben, damit ganze Wörter in die Zeile passen. In der Tagesansicht gilt dasselbe für Uhrzeit, Symbol und «…»-Knopf. In der Übersicht steht das Symbol eines Schritts dann über seinem Text, und lange Wörter trennen sich mit Trennstrich.
+
+### 6.35 Ablauf des Reiseplans (01.01.2027, ADR-0288)
+
+Ergänzt 6.33 und 6.34. Regeln in `components/workspace/reise-ablauf.css`, jede unter `data-reise-stil`. Keine neuen Farben.
+
+**Grund und Karten.** Im Ablauf fällt die weisse Planfläche weg. Karten stehen frei auf dem Seitengrund, getrennt durch Abstand. Die Route steht ohne gewählten Tag in einer eigenen Karte darüber.
+
+**Tag.** Pfeil zum Auf- und Zuklappen, Datumsfeld in Tagesfarbe (Wochentag kurz, Tageszahl), Wochentag gross (1.375 rem), darunter Datum, Anzahl Einträge und eingetragene Summe. Zwei Knöpfe: Der Pfeil klappt, die Überschrift wählt den Tag und bewegt die Seite nicht. Der gewählte Tag trägt zusätzlich ein Ortszeichen in Tagesfarbe. Ohne Datum steht «Tag 3». Unter 17 rem Planbreite (grosse Schrift auf dem Handy) steht der Wochentag in voller Breite unter dem Datumsfeld, damit er nicht zwischen Buchstaben umbricht.
+
+**Ruhiger Eintrag.** Symbol in Tagesfarbe, Name, Uhrzeit als ruhiges Feld rechts, «…». Kein Preis, kein Stand, keine Notiz. Die Art steht für Screenreader beim Namen. Ist der Plan schmaler als 22 rem, rückt die Uhrzeit über den Namen; unter 13 rem auch das Symbol.
+
+**Zwischen den Tagen.** «Weiter nach …», Hinreise, Rückreise und «Unterkunft fehlt noch» sind Karten mit Symbol, Stand und höchstens zwei Wegen. «Suchen» öffnet «Organisieren» und startet keine Suche. Ohne Reisedaten wird keine fehlende Unterkunft behauptet.
+
+**Springen.** Der gewählte Tag steht direkt unter der Kopfzeile. Nach dem Öffnen bleibt er dort, solange sich die Seite noch ordnet: höchstens eine Sekunde und nur bis zur ersten Eingabe.
+
+**«Ort hinzufügen».** Weisse Zeile am Ende jedes Tages. Die Fläche dazu hat drei Formen: über der Karte (zwei Spalten; die Karte bleibt geladen und nimmt keinen Fokus an), bildschirmfüllend (eine Spalte) oder direkt am Tag (keine Karte). Reihenfolge: eigener Ort, Ideen, «Etwas anderes eintragen», «Aktivitäten suchen». Escape schliesst, der Fokus kehrt an den Tag zurück, angefangener Text bleibt. Beim Speichern ruhen alle Knöpfe per `aria-disabled`, damit der Fokus nicht verloren geht.
+
+**Karte.** Mit gewähltem Tag steht oben «Ganze Reise» neben dem Datum. «Ziele» und «Mit Anreise» erscheinen nur, wenn die ganze Reise zu sehen ist.
+
 ## 7. Responsive-Regeln
 
 Verbindlich für alle V2-Oberflächen. Referenzbreiten: **280, 320, 360, 375, 390, 430, 768, 1280 px**, dazu Landscape (844×390 und 667×375).

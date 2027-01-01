@@ -28,6 +28,7 @@ import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { kontrastMessen } from './kontrast.mjs'
 import { testbildLaden, unsplashBilderUmleiten } from './unsplash-bilder.mjs'
+import { ansichtOeffnen } from './ansicht.mjs'
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
@@ -244,25 +245,6 @@ async function abstandVorFusszeile(seite) {
 
 /* ---------- Ansichten ---------- */
 
-async function tabOeffnen(seite, muster) {
-  const nav = seite.locator('[data-shell-nav="bottom"], nav.workspace-bottom-nav, [data-workspace-mode-nav="sidebar"]')
-  const knopf = seite.locator('.workspace-bottom-nav button, [data-workspace-mode-nav="sidebar"] button, .workspace-sidebar button').filter({ hasText: muster })
-  const sichtbarerKnopf = knopf.first()
-  await sichtbarerKnopf.waitFor({ state: 'attached', timeout: 10_000 })
-  const kandidaten = await knopf.all()
-  for (const kandidat of kandidaten) {
-    if (await kandidat.isVisible()) {
-      await kandidat.click()
-      await seite.waitForTimeout(900)
-      await seite.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-      await seite.waitForTimeout(250)
-      return true
-    }
-  }
-  void nav
-  return false
-}
-
 async function menueOeffnen(seite, telefon) {
   if (telefon) {
     const knopf = seite.locator('button[aria-controls="workspace-navigation"]').first()
@@ -312,7 +294,7 @@ async function ansichtErfassen(browserTyp, kombi, ansicht, ordner) {
         hinweis = 'OFFEN: kein Konto-Harness angegeben; die Konto-Reise braucht eine Anmeldung und wird nicht umgangen.'
       } else {
         await seite.goto(`${KONTO}/reisen/konto`, { waitUntil: 'domcontentloaded' })
-        await seite.waitForSelector('.reisekopf h1, h1', { timeout: 20_000 })
+        await seite.waitForSelector('.reise-titel h1, h1', { timeout: 20_000 })
         await warten(seite, 1000)
         if (ansicht === 'begleiter') {
           await seite.locator('button.kopf-begleiter').first().click()
@@ -333,10 +315,10 @@ async function ansichtErfassen(browserTyp, kombi, ansicht, ordner) {
       await seite.goto(REISE_URL, { waitUntil: 'domcontentloaded' })
       await seite.waitForSelector('h1', { timeout: 20_000 })
       await warten(seite, 1000)
-      if (ansicht === 'reiseplan') await tabOeffnen(seite, /^\s*Reiseplan/)
-      if (ansicht === 'organisieren') await tabOeffnen(seite, /^\s*Organisieren/)
-      if (ansicht === 'vorbereitung') await tabOeffnen(seite, /^\s*Vorbereitung/)
-      if (ansicht === 'einreise') await tabOeffnen(seite, /^\s*Einreise/)
+      if (ansicht === 'reiseplan') await ansichtOeffnen(seite, 'plan')
+      if (ansicht === 'organisieren') await ansichtOeffnen(seite, 'organisieren')
+      if (ansicht === 'vorbereitung') await ansichtOeffnen(seite, 'vorbereitung')
+      if (ansicht === 'einreise') await ansichtOeffnen(seite, 'einreise')
       if (ansicht === 'menue') {
         if (!(await menueOeffnen(seite, breite.telefon))) hinweis = 'Menü ließ sich nicht öffnen.'
       }

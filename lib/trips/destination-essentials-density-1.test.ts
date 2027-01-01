@@ -218,7 +218,7 @@ describe('Einreise & Reiseziele: Grenzen der Komponente', () => {
   test('Titel und Suchmarke bleiben, nichts nimmt sich den Fokus', () => {
     for (const text of [html([]), html(drei)]) {
       assert.match(text, /aria-labelledby="einreise-ziele-titel" data-destination-essentials="ein" data-destination-search="nein"/)
-      assert.match(text, /<h2 id="einreise-ziele-titel"[^>]*>Einreise &amp; Reiseziele<\/h2>/)
+      assert.match(text, /<h3 id="einreise-ziele-titel"[^>]*>Einreise &amp; Reiseziele<\/h3>/)
       assert.doesNotMatch(text, /autofocus/i)
     }
   })

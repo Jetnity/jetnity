@@ -1,6 +1,6 @@
 // lib/trips/attention-presentation.test.ts
 //
-// «Als Nächstes» in der Reiseübersicht: Aus Hinweisen werden Schritte, und die Ansicht zeigt
+// «Noch zu erledigen» in der Reiseübersicht: Aus Hinweisen werden Schritte, und die Ansicht zeigt
 // sie einmal, mit höchstens zwei Handlungen. Nicht Prüfbares ist nie ein Schritt und nie erledigt.
 
 import assert from 'node:assert/strict'
@@ -46,7 +46,7 @@ function ausHinweisen(punkte: AttentionPunkt[], reise?: Trip): Reiseschritt[] {
   return stand(punkte, reise).schritte.filter((schritt) => punkte.some((eintrag) => eintrag.id === schritt.id))
 }
 
-describe('Als Nächstes: aus Hinweisen werden Schritte', () => {
+describe('Noch zu erledigen: aus Hinweisen werden Schritte', () => {
   test('leere Liste und Einzelpunkt erfinden nichts', () => {
     const ohne = stand([])
     assert.equal(ohne.schritte.every((schritt) => schritt.id.startsWith('schritt:')), true)
@@ -170,9 +170,10 @@ function html(teil: Partial<Stand> = {}, weitereBeimStart?: boolean): string {
 }
 
 const schrittIds = (text: string) => [...text.matchAll(/<li data-reiseschritt="([^"]+)"/g)].map((treffer) => treffer[1])
-const knoepfe = (text: string) => [...text.matchAll(/<button[^>]*>/g)].map((treffer) => treffer[0])
+/** Knöpfe im Inhalt. Der Knopf in der Überschrift klappt den Bereich auf und zu und zählt nicht dazu. */
+const knoepfe = (text: string) => [...text.split('</h2>').at(-1)!.matchAll(/<button[^>]*>/g)].map((treffer) => treffer[0])
 
-describe('Als Nächstes: Darstellung', () => {
+describe('Noch zu erledigen: Darstellung', () => {
   const sieben = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => schritt(id))
 
   test('vier Schritte sind sichtbar, der Rest kommt erst mit dem Knopf davor', () => {
@@ -194,7 +195,7 @@ describe('Als Nächstes: Darstellung', () => {
 
   test('Einzahl bei einem weiteren Schritt, kein Knopf bei genau vier', () => {
     assert.match(html({ schritte: sieben.slice(0, 5) }), />1 weiteren Schritt anzeigen<\/button>/)
-    assert.doesNotMatch(html({ schritte: sieben.slice(0, 4) }), /aria-expanded/)
+    assert.doesNotMatch(html({ schritte: sieben.slice(0, 4) }), /als-naechstes-weitere/)
   })
 
   test('höchstens zwei Handlungen je Schritt; nur die Hauptaktion des ersten ist gefüllt', () => {
@@ -216,7 +217,7 @@ describe('Als Nächstes: Darstellung', () => {
   test('ein Schritt ohne Handlung bleibt reine Information; dringend ist er trotzdem gekennzeichnet', () => {
     const text = html({ schritte: [schritt('a', { haupt: null, neben: null, dringend: true, symbol: 'warnung' }), schritt('b')] })
     const [erster, zweiter] = text.split('<li data-reiseschritt="b"')
-    assert.doesNotMatch(erster!, /<button/)
+    assert.doesNotMatch(erster!.slice(erster!.indexOf('<li data-reiseschritt="a"')), /<button/)
     assert.match(erster!, /data-reiseschritt-dringend="true"/)
     assert.doesNotMatch(zweiter!, /data-reiseschritt-dringend/)
   })
@@ -237,12 +238,15 @@ describe('Als Nächstes: Darstellung', () => {
     const unklar = html({ vollstaendig: false })
     assert.doesNotMatch(unklar, /vollständig|Alles Wichtige|text-status-ok/)
     assert.match(unklar, /Im Moment ist kein Schritt offen\.[\s\S]*Ein Teil lässt sich noch nicht prüfen[\s\S]*«Reise prüfen»/)
-    for (const text of [ganz, unklar]) assert.doesNotMatch(text, /<li|<button/)
+    for (const text of [ganz, unklar]) {
+      assert.doesNotMatch(text, /<li/)
+      assert.deepEqual(knoepfe(text), [])
+    }
   })
 
-  test('nach der Reise bleibt «Als Nächstes» ruhig und ohne Planungsschritte', () => {
+  test('nach der Reise bleibt «Noch zu erledigen» ruhig und ohne Planungsschritte', () => {
     const vorbei = html({ vergangen: true, fertig: [{ id: 'unterkunft', text: 'Unterkunft' }] })
-    assert.match(vorbei, /Als Nächstes/)
+    assert.match(vorbei, /Noch zu erledigen/)
     assert.match(vorbei, /Diese Reise liegt hinter dir/)
     assert.doesNotMatch(vorbei, /data-reiseschritt=/)
     assert.doesNotMatch(vorbei, /Schon geplant/)

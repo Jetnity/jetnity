@@ -1,7 +1,7 @@
 // lib/trips/organisieren/offen.ts
 //
 // Womit eine Suche in Organisieren beginnt: offene Strecken und offene Nächte
-// dieser Reise. Beides kommt aus denselben Ableitungen wie «Als Nächstes» in der
+// dieser Reise. Beides kommt aus denselben Ableitungen wie «Noch zu erledigen» in der
 // Übersicht (Reiseprüfung, `offeneStrecken`) und wird hier nicht neu bewertet.
 // Eine Vorbelegung ist nie mehr als das, was die Reise schon sagt; Fehlendes bleibt leer.
 
@@ -34,7 +34,7 @@ function tagAm(reise: Trip, datum: string | null, stageId?: string | null): stri
 
 /**
  * Offen ist eine Strecke, wenn die Reiseprüfung sie offen nennt. Dieselbe Ableitung
- * wie «Als Nächstes». Vergangene Daten filtert der Aufrufer.
+ * wie «Noch zu erledigen». Vergangene Daten filtert der Aufrufer.
  */
 function offeneStreckenHeute(reise: Trip, kanten: readonly Bewegungskante[], bericht: TripAuditReport, ungeplant: readonly TripItem[], heute: string | null): Bewegungskante[] {
   return offeneStrecken(reise, kanten, uebersprungeneStrecken(reise), bericht, ungeplant)

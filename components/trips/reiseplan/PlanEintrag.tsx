@@ -8,7 +8,7 @@ import { Preis } from '@/components/ui/preis'
 import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
 import { leistungsstand, leistungsstandText } from '@/lib/trips/angebot-buchung-anzeige'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
-import { eintragZeile, tagText, tageNachAufenthalt, ueberschneidungText, type Ueberschneidung } from '@/lib/trips/reiseplan'
+import { eintragArt, eintragZeile, tagText, tageNachAufenthalt, ueberschneidungText, type Ueberschneidung } from '@/lib/trips/reiseplan'
 import { verschiebeVorschau } from '@/lib/trips/rp06-verschiebe-vorschau-1/vorschau'
 import type { vorbereitungenFuerPunkt } from '@/lib/trips/trip-plan-integrated/day'
 import { cn } from '@/lib/utils'
@@ -129,7 +129,7 @@ type Feld = 'aktionen' | 'verschieben' | 'loeschen' | null
  * Ein Eintrag auf der Zeitachse des Tages. Tippen öffnet die Einzelheiten; Bearbeiten,
  * Verschieben und Löschen stehen hinter den drei Punkten und klappen am Eintrag auf.
  */
-export default function PlanEintrag({ reise, punkt, zeit, tagesdatum, konflikte = [], vorbereitung, gesperrt = false, onOeffnen, onBearbeiten, onVerschieben, onLoeschen, onVorbereitung, children }: {
+export default function PlanEintrag({ reise, punkt, zeit, tagesdatum, konflikte = [], vorbereitung, gesperrt = false, ruhig = false, onOeffnen, onBearbeiten, onVerschieben, onLoeschen, onVorbereitung, children }: {
   reise: Trip
   punkt: TripItem
   zeit: string | null
@@ -137,6 +137,8 @@ export default function PlanEintrag({ reise, punkt, zeit, tagesdatum, konflikte 
   konflikte?: readonly Ueberschneidung[]
   vorbereitung?: ReturnType<typeof vorbereitungenFuerPunkt>[number]
   gesperrt?: boolean
+  /** Nur Symbol, Name, Uhrzeit und «…». Preis, Stand und Notiz stehen im geöffneten Eintrag. */
+  ruhig?: boolean
   onOeffnen?: () => void
   onBearbeiten?: (punkt: TripItem, ausloeser: HTMLElement) => void
   onVerschieben?: (punkt: TripItem, tagId: string) => Promise<string | null>
@@ -147,8 +149,11 @@ export default function PlanEintrag({ reise, punkt, zeit, tagesdatum, konflikte 
 }) {
   const [feld, setFeld] = useState<Feld>(null)
   const mehr = useRef<HTMLButtonElement>(null)
+  // Ohne Weg zu den Einzelheiten dürfen sie in der Zeile nicht fehlen.
+  const knapp = ruhig && Boolean(onOeffnen)
   const preis = gespeicherterPreis(punkt)
-  const status = leistungsstandText(punkt) !== 'Geplant'
+  const status = !knapp && leistungsstandText(punkt) !== 'Geplant'
+  const zeile = eintragZeile(punkt, tagesdatum, !knapp)
   const zurueck = () => {
     setFeld(null)
     mehr.current?.focus()
@@ -161,26 +166,27 @@ export default function PlanEintrag({ reise, punkt, zeit, tagesdatum, konflikte 
   }
   const inhalt = (
     <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+      <span className="eintrag-symbol flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
         <EintragSymbol punkt={punkt} className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
         <strong className="block text-subtitle text-foreground [overflow-wrap:anywhere]">{punkt.title}</strong>
-        <span className="mt-0.5 block text-meta text-muted-foreground [overflow-wrap:anywhere]">{eintragZeile(punkt, tagesdatum)}</span>
-        {status || preis.art === 'preis' ? (
+        {knapp ? <span className="sr-only">, {eintragArt(punkt)}</span> : null}
+        {zeile ? <span className="mt-0.5 block text-meta text-muted-foreground [overflow-wrap:anywhere]">{zeile}</span> : null}
+        {status || (!knapp && preis.art === 'preis') ? (
           <span className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
             {status ? <PlanpunktStatus punkt={punkt} /> : null}
             {preis.art === 'preis' ? <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="text-body font-semibold text-foreground" /> : null}
           </span>
         ) : null}
-        {punkt.note ? <span className="mt-2 block text-body leading-6 text-foreground [overflow-wrap:anywhere]">{punkt.note}</span> : null}
+        {punkt.note && !knapp ? <span className="mt-2 block text-body leading-6 text-foreground [overflow-wrap:anywhere]">{punkt.note}</span> : null}
       </span>
     </>
   )
   const flaeche = 'flex min-h-11 min-w-0 flex-1 items-start gap-3 p-4 pr-1 text-left'
 
   return (
-    <li data-plan-punkt={punkt.id} className="et-achse-zeile" onKeyDown={escape}>
+    <li data-plan-punkt={punkt.id} data-ruhig={ruhig || undefined} className="et-achse-zeile" onKeyDown={escape}>
       <span className="et-achse-zeit">
         {zeit !== null
           ? <time dateTime={zeit} data-plan-zeit className="text-body font-semibold tabular-nums text-foreground">{zeit}</time>
@@ -209,7 +215,7 @@ export default function PlanEintrag({ reise, punkt, zeit, tagesdatum, konflikte 
           </p>
         ))}
         {children}
-        {vorbereitung && onVorbereitung ? (
+        {vorbereitung && onVorbereitung && (!knapp || feld === 'aktionen') ? (
           <Fuss>
             <button type="button" onClick={() => onVorbereitung(vorbereitung.ziel)} className={cn(AKTION, 'underline decoration-border decoration-2 underline-offset-4')}>{vorbereitung.title}</button>
           </Fuss>

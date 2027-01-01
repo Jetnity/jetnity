@@ -36,6 +36,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
+import { ansichtOeffnen } from './ansicht.mjs'
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
@@ -82,20 +83,6 @@ for (const browser of ['chromium', 'webkit']) {
 }
 
 const kombiName = ({ browser, breite, thema, schrift }) => `${browser}-${breite.name}-${thema}${schrift === 100 ? '' : `-s${schrift}`}`
-
-async function tabOeffnen(seite, name) {
-  const muster = new RegExp(`^\\s*${name}`)
-  const knoepfe = seite.locator('.workspace-bottom-nav button, [data-workspace-mode-nav="sidebar"] button, .workspace-sidebar button').filter({ hasText: muster })
-  for (const knopf of await knoepfe.all()) {
-    if (await knopf.isVisible()) {
-      await knopf.click()
-      await seite.waitForTimeout(800)
-      await seite.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-      return true
-    }
-  }
-  return false
-}
 
 function seitenmessung() {
   const pfad = (element) => {
@@ -258,7 +245,7 @@ async function reiseBesuchen(browserInstanz, kombi, reiseName, ordner) {
     await seite.waitForTimeout(1200)
 
     await versuchen('uebersicht', async () => {
-      await tabOeffnen(seite, 'Übersicht')
+      await ansichtOeffnen(seite, 'uebersicht')
       await messen('uebersicht')
     })
     await versuchen('reise-aendern', async () => {
@@ -287,7 +274,7 @@ async function reiseBesuchen(browserInstanz, kombi, reiseName, ordner) {
     await versuchen('reiseplan', async () => {
       await seite.goto(`${basis}/reisen/${reise.id}`, { waitUntil: 'domcontentloaded' })
       await seite.waitForSelector('h1', { timeout: 30_000 })
-      await tabOeffnen(seite, 'Reiseplan')
+      await ansichtOeffnen(seite, 'plan')
       await messen('reiseplan')
       const verbindung = seite.getByRole('button', { name: /^Verbindung ·/ }).first()
       if (await verbindung.count()) {
@@ -299,7 +286,7 @@ async function reiseBesuchen(browserInstanz, kombi, reiseName, ordner) {
     await versuchen('organisieren', async () => {
       await seite.goto(`${basis}/reisen/${reise.id}`, { waitUntil: 'domcontentloaded' })
       await seite.waitForSelector('h1', { timeout: 30_000 })
-      await tabOeffnen(seite, 'Organisieren')
+      await ansichtOeffnen(seite, 'organisieren')
       for (const unterbereich of ['Flüge', 'Unterkunft', 'Aktivitäten', 'Mietwagen', 'Verbindungen']) {
         const reiter = seite.getByRole('tab', { name: new RegExp(`^${unterbereich}`) }).first()
         if (await reiter.count()) {
@@ -311,7 +298,7 @@ async function reiseBesuchen(browserInstanz, kombi, reiseName, ordner) {
     })
     for (const tab of ['Vorbereitung', 'Einreise']) {
       await versuchen(tab.toLowerCase(), async () => {
-        await tabOeffnen(seite, tab)
+        await ansichtOeffnen(seite, tab.toLowerCase())
         await messen(tab.toLowerCase())
       })
     }

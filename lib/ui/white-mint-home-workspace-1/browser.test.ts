@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net'
 import * as esbuild from 'esbuild'
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright'
 
+import { TAGESFARBEN } from '@/lib/trips/tagesfarbe'
 import dynamicStub from '@/lib/ui/white-mint-home-workspace-1/dynamic-stub'
 import { aenderungErzeugen, ortBestaetigen } from '@/lib/ui/white-mint-home-workspace-1/server-action-stub'
 import { createBrowserClient } from '@/lib/ui/white-mint-home-workspace-1/supabase-stub'
@@ -115,13 +116,15 @@ async function projektCss(mint: boolean) {
   const config = verlangen(join(process.cwd(), 'tailwind.config.js')) as unknown
   const ergebnis = await postcss([nesting(), tailwindcss(config), autoprefixer()]).process(readFileSync(from, 'utf8'), { from })
   const nachweis = readFileSync(join(process.cwd(), 'styles/bildnachweis.css'), 'utf8')
+  const leaflet = readFileSync(join(process.cwd(), 'node_modules/leaflet/dist/leaflet.css'), 'utf8')
   const workspace = readFileSync(join(process.cwd(), 'components/workspace/workspace.css'), 'utf8')
   const surfaces = readFileSync(join(process.cwd(), 'components/workspace/workspace-surfaces.css'), 'utf8')
+  const reise = ['reise-stil', 'reise-rahmen'].map((name) => readFileSync(join(process.cwd(), `components/workspace/${name}.css`), 'utf8')).join('\n')
   const etappen = readFileSync(join(process.cwd(), 'components/trips/reiseplan/etappen.css'), 'utf8')
   const kalender = readFileSync(join(process.cwd(), 'components/trips/organisieren/auswahl/suchauswahl.css'), 'utf8')
   const weiss = mint ? readFileSync(join(process.cwd(), 'styles/white-mint.css'), 'utf8') : ''
   const startseite = readFileSync(join(process.cwd(), 'styles/startseite.css'), 'utf8')
-  return `${ergebnis.css}\n${nachweis}\n${workspace}\n${surfaces}\n${etappen}\n${weiss}\n${startseite}\n${kalender}`.replaceAll('</style', '<\\/style')
+  return `${ergebnis.css}\n${nachweis}\n${leaflet}\n${etappen}\n${workspace}\n${surfaces}\n${reise}\n${weiss}\n${startseite}\n${kalender}`.replaceAll('</style', '<\\/style')
 }
 
 async function bundeln() {
@@ -259,7 +262,7 @@ async function ansicht(page: Page) {
 
 async function planOeffnen(page: Page) {
   if ((await ansicht(page)) === 'plan') return
-  await page.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+  await page.locator('[data-workspace-mode-nav]:visible').getByRole('button', { name: 'Reiseplan', exact: true }).click()
   await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
 }
 
@@ -635,17 +638,21 @@ describe('rendered white/mint homepage and light workspace', () => {
       const messen = async () => ({ leiste: (await sidebar.boundingBox())!.width, inhalt: (await page.locator('.workspace-page').boundingBox())!.x })
       assert.equal(await shell.getAttribute('data-collapsed'), 'true')
       assert.deepEqual(await messen(), { leiste: 72, inhalt: 72 })
+      const hoehen = await sidebar.locator('[data-workspace-mode-nav] button').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
       for (const name of ['Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum']) {
-        assert.equal(await sidebar.getByRole('button', { name, exact: true }).isVisible(), true, name)
-        const beschriftung = await sidebar.getByText(name, { exact: true }).boundingBox()
-        assert.ok(beschriftung && beschriftung.width <= 1 && beschriftung.height <= 1, `${name} bleibt ohne Zeigen nur ein Symbol`)
+        const knopf = sidebar.getByRole('button', { name, exact: true })
+        assert.equal(await knopf.isVisible(), true, name)
+        // Symbol über Text: Auch ohne Zeigen steht der Name da und passt in die schmale Leiste.
+        const beschriftung = await knopf.locator('.workspace-nav-label').boundingBox()
+        assert.ok(beschriftung && beschriftung.height > 8 && beschriftung.x >= 0 && beschriftung.x + beschriftung.width <= 72, `${name} ist ohne Zeigen lesbar`)
       }
       await page.mouse.move(35, (await sidebar.boundingBox())!.y + 45)
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       assert.equal(await shell.getAttribute('data-collapsed'), 'false')
       for (const name of ['Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum']) {
-        assert.equal(await sidebar.getByText(name, { exact: true }).isVisible(), true, name)
+        assert.equal(await sidebar.getByRole('button', { name, exact: true }).locator('.workspace-nav-label').isVisible(), true, name)
       }
+      assert.deepEqual(await sidebar.locator('[data-workspace-mode-nav] button').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top)), hoehen, 'beim Öffnen rutscht nichts unter dem Zeiger weg')
       assert.deepEqual(await messen(), { leiste: 240, inhalt: 72 }, 'Zeigen verschiebt den Inhalt nicht')
       await page.mouse.move(700, 400)
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
@@ -832,8 +839,9 @@ describe('rendered white/mint homepage and light workspace', () => {
     await planOeffnen(page)
     assert.match(page.url(), /ansicht=plan/)
     await page.locator('.et-stage').first().click()
-    await page.locator('.et-days [data-timeline-tag]').first().click()
-    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    await page.locator('[data-reise-tag]:visible').first().click()
+    await page.locator('[data-ablauf-tag][data-gewaehlt] [data-plan-ort]').click()
+    await page.locator('[data-ort-anderes]').click()
     await page.locator('[data-rp02-p3-art="activity"]').click()
     const anlegen = await audit(page, 'form[aria-label="Neuer Eintrag"]', ANLEGEN)
     assert.equal(anlegen.urteil.ok, true, anlegen.urteil.fehler.slice(0, 15).join('\n'))
@@ -850,13 +858,20 @@ describe('rendered white/mint homepage and light workspace', () => {
     assert.equal(aehnlich(rgbAus(fokus.border), WHITE_MINT.control), true, JSON.stringify(fokus))
     assert.equal(aehnlich(rgbAus(fokus.background), WHITE_MINT.card), true)
     assert.equal(aehnlich(rgbAus(fokus.color), WHITE_MINT.ink), true)
+    // Der ruhige Eintrag zeigt Name und Uhrzeit; die Notiz steht im geöffneten Eintrag. «Zurück» stellt den Verlauf wieder her.
+    const notizImEintrag = async (text: string) => {
+      const name = page.locator('[data-ablauf-tag][data-gewaehlt] [data-plan-punkt]').filter({ hasText: 'Mint Markt' }).locator('strong')
+      await name.click()
+      await page.getByText(text).waitFor()
+      await page.goBack()
+      await name.waitFor()
+    }
     await page.getByRole('button', { name: 'Speichern' }).click()
-    await page.getByText('Weisse Karte').waitFor()
+    await notizImEintrag('Weisse Karte')
     await page.reload({ waitUntil: 'networkidle' })
     await planOeffnen(page)
-    if (!await page.locator('.et-days').isVisible()) await page.locator('.et-stage').first().click()
-    await page.locator('.et-days [data-timeline-tag]').first().click()
-    await page.getByText('Weisse Karte').waitFor()
+    await page.locator('[data-reise-tag]:visible').first().click()
+    await notizImEintrag('Weisse Karte')
     await page.getByRole('button', { name: 'Mint Markt: Aktionen' }).click()
     await page.getByRole('button', { name: 'Mint Markt bearbeiten' }).click()
     const bearbeiten = await audit(page, 'form[aria-label="Eintrag bearbeiten: Mint Markt"]', BEARBEITEN)
@@ -865,11 +880,11 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.getByText('Weitere Angaben', { exact: true }).click()
     await page.locator('[data-planpunkt-editor] textarea').fill('Nach dem Neuladen')
     await page.getByRole('button', { name: 'Speichern' }).click()
-    await page.getByText('Nach dem Neuladen').waitFor()
+    await notizImEintrag('Nach dem Neuladen')
     await page.reload({ waitUntil: 'networkidle' })
     await planOeffnen(page)
-    await page.locator('.et-days [data-timeline-tag]').first().click()
-    await page.getByText('Nach dem Neuladen').waitFor()
+    await page.locator('[data-reise-tag]:visible').first().click()
+    await notizImEintrag('Nach dem Neuladen')
     const tagZwei = page.getByRole('button', { name: /Tag 2/ }).first()
     await tagZwei.click()
     await page.waitForFunction(() => new URL(location.href).searchParams.has('tag'))
@@ -882,9 +897,9 @@ describe('rendered white/mint homepage and light workspace', () => {
       await new Promise((fertig) => setTimeout(fertig, 350))
       return getComputedStyle(el).backgroundColor
     }))
-    assert.equal(aehnlich(tagZweiFarbe, '#153A33', 8), true, JSON.stringify(tagZweiFarbe))
+    assert.equal(aehnlich(tagZweiFarbe, TAGESFARBEN[1].hell, 8), true, JSON.stringify(tagZweiFarbe))
     await page.goBack()
-    await page.getByText('Nach dem Neuladen').waitFor()
+    await notizImEintrag('Nach dem Neuladen')
     await page.goBack()
     await page.getByRole('heading', { name: 'Deine Route' }).waitFor()
     await page.goBack()
@@ -892,9 +907,10 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.goForward()
     await page.getByRole('heading', { name: 'Deine Route' }).waitFor()
     await page.goForward()
-    await page.locator('.et-days [data-timeline-tag]').first().click()
-    await page.getByText('Nach dem Neuladen').waitFor()
-    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    await page.locator('[data-reise-tag]:visible').first().click()
+    await notizImEintrag('Nach dem Neuladen')
+    await page.locator('[data-ablauf-tag][data-gewaehlt] [data-plan-ort]').click()
+    await page.locator('[data-ort-anderes]').click()
     await page.locator('[data-rp02-p3-art="activity"]').click()
     const formular = page.getByRole('form', { name: 'Neuer Eintrag' })
     await formular.locator('input').first().evaluate((el) => el.removeAttribute('required'))
@@ -904,6 +920,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     const alarmFarbe = rgbAus(await alarm.evaluate((el) => getComputedStyle(el).color))
     assert.equal(aehnlich(alarmFarbe, '#A62B22', 8), true, JSON.stringify(alarmFarbe))
     await formular.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+    await page.locator('[data-plan-punkt]').filter({ hasText: 'Mint Markt' }).locator('strong').click()
     await page.getByText('Nach dem Neuladen').waitFor()
     await page.evaluate(() => {
       const host = document.querySelector('[data-synthetic-guest]')

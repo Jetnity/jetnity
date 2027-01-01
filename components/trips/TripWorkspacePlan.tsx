@@ -7,6 +7,7 @@
 // unveränderter Editor schliesst beim Verlassen, ein angefangener Entwurf bleibt.
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowLeft, Check, Plus } from 'lucide-react'
 
 import PlanpunktEditor from '@/components/trips/PlanpunktEditor'
@@ -15,12 +16,16 @@ import Aufenthalt from '@/components/trips/reiseplan/Aufenthalt'
 import EintragSchnellwahl from '@/components/trips/reiseplan/EintragSchnellwahl'
 import InDeinerReise from '@/components/trips/reiseplan/InDeinerReise'
 import PlanEintrag, { FlughafenWechsel } from '@/components/trips/reiseplan/PlanEintrag'
+import OrtHinzufuegen from '@/components/trips/reiseplan/OrtHinzufuegen'
 import PlanRahmen from '@/components/trips/reiseplan/PlanRahmen'
+import { ReiseRahmenKontext } from '@/components/trips/reiseplan/ReiseRahmen'
+import Reiseablauf, { zumTag } from '@/components/trips/reiseplan/Reiseablauf'
 import Route from '@/components/trips/reiseplan/Route'
 import StoppForm from '@/components/trips/reiseplan/StoppForm'
 import Strecke, { StreckenHinweis } from '@/components/trips/reiseplan/Strecke'
 import Tagesansicht from '@/components/trips/reiseplan/Tagesansicht'
 import Tagesleiste from '@/components/trips/reiseplan/Tagesleiste'
+import { useOrtHinzufuegen } from '@/components/trips/reiseplan/useOrtHinzufuegen'
 import { HAUPTKNOPF, NEBENKNOPF, RUECKWEG, TEXTKNOPF } from '@/components/trips/reiseplan/knoepfe'
 import { StadtbildMiniatur, StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
 import Tageswetter from '@/components/trips/wetter/Tageswetter'
@@ -31,6 +36,8 @@ import type { ReadinessViewItem } from '@/lib/readiness/domain'
 import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
 import { mitSatzpunkt, tagKurz } from '@/lib/trips/datum-anzeige'
 import { istManuellerFlug } from '@/lib/trips/flug-manuell'
+import { heutigesDatum } from '@/lib/account/naechste-reise'
+import { offenInReise } from '@/lib/trips/organisieren/offen'
 import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
 import {
   alleEintragIds,
@@ -72,7 +79,18 @@ type Auftrag = { nummer: number; ort: string } & (
   | { art: 'neu'; vorgabe: EintragVorgabe }
   | { art: 'bearbeiten'; punkt: TripItem }
 )
-type Erfolg = { ort: string; text: string; tagId?: string | null }
+type Erfolg = {
+  ort: string
+  text: string
+  tagId?: string | null
+  /** Im Ablauf steht die Meldung an diesem Tag statt über dem ganzen Plan. */
+  anTag?: string | null
+  /** Der eben hinzugefügte Ort, für «Bearbeiten» gleich daneben. */
+  punktId?: string
+}
+
+/** «Ort hinzufügen» dieses Tages. */
+const ortKnopf = (wurzel: HTMLElement | null, tagId: string) => wurzel?.querySelector<HTMLElement>(`[data-ablauf-tag="${CSS.escape(tagId)}"] [data-plan-ort]`) ?? null
 
 /** Die Adresse, an der ein Editor geöffnet wurde. Nur dort steht er offen da. */
 const ortSchluessel = (tagId: string | null, kanteId: string | null, punktId?: string) => JSON.stringify([tagId, kanteId, punktId ?? null])
@@ -105,6 +123,7 @@ export default function TripWorkspacePlan({
   kanteUnlesbar = false,
   onKanteWaehlen,
   onAlleVerbindungen,
+  onStreckeSuchen,
   onEtappensuche,
   onAendern,
   eintragAnfrage = null,
@@ -146,6 +165,8 @@ export default function TripWorkspacePlan({
   kanteUnlesbar?: boolean
   onKanteWaehlen?: (kanteId: string, tagId: string) => void
   onAlleVerbindungen?: () => void
+  /** Öffnet «Organisieren» an dieser Strecke. Die Suche selbst beginnt erst dort. */
+  onStreckeSuchen?: (strecke: PlanStrecke) => void
   onEtappensuche?: (kategorie: 'fluege' | 'unterkunft' | 'aktivitaeten', etappeId: string, hotelOrtKey?: string) => void
   onAendern?: (bereich: 'zeitraum' | 'etappen') => void
   /** «Selbst eintragen» aus der Übersicht. Jede neue Nummer öffnet den Editor einmal. */
@@ -187,10 +208,38 @@ export default function TripWorkspacePlan({
   const [meldung, setMeldung] = React.useState('')
   const [erfolg, setErfolg] = React.useState<Erfolg | null>(null)
   /** Einträge vor dem Speichern. Der eine, der danach dazukommt, ist der neue. */
-  const [bekannt, setBekannt] = React.useState<{ ids: ReadonlySet<string>; vorgabe: EintragVorgabe | null } | null>(null)
+  const [bekannt, setBekannt] = React.useState<{ ids: ReadonlySet<string>; vorgabe: EintragVorgabe | null; alsOrt?: boolean } | null>(null)
   const [neuerFlug, setNeuerFlug] = React.useState<{ id: string; flugroute: PunktOeffnen['flugroute'] } | null>(null)
-  const [schnellwahl, setSchnellwahl] = React.useState<{ tagId: string; ort: string } | null>(null)
+  const [schnellwahl, setSchnellwahl] = React.useState<{ tagId: string; ort: string; amTag?: boolean } | null>(null)
+  const [sprung, setSprung] = React.useState(0)
+  /** Nach einem Fehler beim Löschen: der Tag, an dem die Meldung steht. */
+  const [meldungTag, setMeldungTag] = React.useState<string | null>(null)
+  const rahmen = React.useContext(ReiseRahmenKontext)
   const schnellwahlOrt = `${ort}:${ueberblickTag ?? ''}:${zielOhneTage ?? ''}`
+
+  const ortWahl = useOrtHinzufuegen({
+    reise,
+    anlegen: async (zielTag, eingabe) => {
+      if (!reise.days.some((eintrag) => eintrag.id === zielTag)) return 'Dieser Tag ist nicht mehr in der Reise.'
+      const vorher = alleEintragIds(reise)
+      const fehler = await onPunktAnlegen(zielTag, eingabe)
+      if (!fehler) setBekannt({ ids: vorher, vorgabe: null, alsOrt: true })
+      return fehler
+    },
+    onGespeichert: (zielTag) => zumOrtKnopf(zielTag),
+  })
+  /** Der Fokus kehrt zum Tag zurück, auch wenn die Fläche selbst schon weg ist. */
+  const zumOrtKnopf = (zielTag: string) => requestAnimationFrame(() => {
+    const knopf = ortKnopf(root.current, zielTag)
+    if (!knopf || knopf.getClientRects().length === 0) return
+    knopf.focus({ preventScroll: true })
+    knopf.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  })
+  const ortSchliessen = () => {
+    if (!ortWahl.stand || ortWahl.laeuft) return
+    zumOrtKnopf(ortWahl.stand.tagId)
+    ortWahl.schliessen()
+  }
 
   const oeffnen = (neu: { art: 'neu'; vorgabe: EintragVorgabe } | { art: 'bearbeiten'; punkt: TripItem }, anOrt: string) => {
     setNummer(nummer + 1)
@@ -214,6 +263,7 @@ export default function TripWorkspacePlan({
     setMeldung('')
     setErfolg(null)
     setSchnellwahl(null)
+    ortWahl.zuruecksetzen()
   } else {
     if (eintragAnfrage && eintragAnfrage.nummer !== erledigteAnfrage) {
       setErledigteAnfrage(eintragAnfrage.nummer)
@@ -226,6 +276,8 @@ export default function TripWorkspacePlan({
     if (zielForm && zielForm.ort !== ort) setZielForm(null)
     if (zielOhneTage && (tagId || kante)) setZielOhneTage(null)
     if (schnellwahl && schnellwahl.ort !== schnellwahlOrt) setSchnellwahl(null)
+    // Ein anderer Tag oder ein Formular: Die Eingabe schliesst, der angefangene Text bleibt für diesen Tag stehen.
+    if (ortWahl.stand && !ortWahl.laeuft && (ortWahl.stand.ort !== schnellwahlOrt || auftrag || zielForm || schnellwahl)) ortWahl.schliessen()
   }
 
   const editorSichtbar = auftrag !== null && auftrag.ort === ort
@@ -247,8 +299,8 @@ export default function TripWorkspacePlan({
     if (eintragAnfrage && eintragAnfrage.nummer === erledigteAnfrage) onAnfrageUebernommen?.()
   }, [eintragAnfrage, erledigteAnfrage, onAnfrageUebernommen])
   React.useEffect(() => {
-    onEditorAktiv?.(folgeOffen || (auftrag !== null && begonnen) || leben.loescht)
-  }, [auftrag, begonnen, leben.loescht, onEditorAktiv, folgeOffen])
+    onEditorAktiv?.(folgeOffen || (auftrag !== null && begonnen) || leben.loescht || ortWahl.offen)
+  }, [auftrag, begonnen, leben.loescht, onEditorAktiv, folgeOffen, ortWahl.offen])
   React.useEffect(() => {
     if (!meldung || meldungOp.current == null || meldungFokus.current == null) return
     if (!loeschungAktuellRef.current(meldungOp.current) || !fokusAktuellRef.current(meldungFokus.current)) return
@@ -290,20 +342,25 @@ export default function TripWorkspacePlan({
   const ueberblick = Boolean(etappe) && (zielOhneTage !== null || tag === null || ueberblickTag === tag.id)
   const navigator = tag && chronologie.gueltig ? planTagNavigator(planTageFolgen(chronologie.laeufe), tag.id) : null
   const ansicht = strecke ? 'strecke' : zielOhneTage || tag ? 'aufenthalt' : 'route'
+  // Im Rahmen der Reise stehen alle Tage untereinander. Ohne Rahmen oder bei doppelten Tagesnummern bleibt es bei einem Tag.
+  const durchgehend = rahmen !== null && chronologie.gueltig && reise.days.length > 0
+  const ablauf = durchgehend && ansicht !== 'strecke' && !zielOhneTage && !(ueberblick && tag)
+  const naechteOffen = React.useMemo(() => durchgehend ? offenInReise(reise, ohneTag, heutigesDatum()).naechte : [], [durchgehend, reise, ohneTag])
   const mehrfach = Boolean(etappe) && chronologie.gueltig && chronologie.laeufe.filter((kandidat) => kandidat.stageId === etappe?.id).length > 1
 
   // Ein anderer Inhalt beginnt oben. Beim Wechsel zwischen Tagen bleibt die Lage stehen.
-  const inhaltSchluessel = `${editorSichtbar ? `editor:${auftrag.nummer}` : zielForm ? 'ziel' : detailOffen ? `eintrag:${gewaehlterPunktId}` : ansicht}:${ansicht === 'aufenthalt' ? lauf?.schluessel ?? zielOhneTage ?? '' : kante ?? ''}`
+  const inhaltSchluessel = `${editorSichtbar ? `editor:${auftrag.nummer}` : zielForm ? 'ziel' : detailOffen ? `eintrag:${gewaehlterPunktId}` : ablauf ? 'ablauf' : ansicht}:${ablauf ? '' : ansicht === 'aufenthalt' ? lauf?.schluessel ?? zielOhneTage ?? '' : kante ?? ''}`
   const letzterInhalt = React.useRef(inhaltSchluessel)
   React.useLayoutEffect(() => {
     if (letzterInhalt.current === inhaltSchluessel) return
     letzterInhalt.current = inhaltSchluessel
     const flaeche = panel.current
     if (!flaeche || !darfFokussieren(flaeche)) return
+    if (ablauf && tagId && !detailOffen && zumTag(flaeche, tagId)) return
     const oben = flaeche.getBoundingClientRect().top
     const kopf = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0
     if (oben < kopf || oben > window.innerHeight * 0.6) window.scrollBy({ top: oben - kopf - 20, behavior: 'instant' })
-  }, [inhaltSchluessel])
+  }, [inhaltSchluessel, ablauf, tagId, detailOffen])
 
   const punktVon = (punktId: string) => [...reise.days.flatMap((eintrag) => eintrag.items), ...ohneTag].find((punkt) => punkt.id === punktId)
   const tagNochDa = (id: string) => id === '' || reise.days.some((eintrag) => eintrag.id === id)
@@ -320,6 +377,26 @@ export default function TripWorkspacePlan({
     setErfolg(null)
     setMeldung('')
     setSchnellwahl({ tagId: ziel.id, ort: schnellwahlOrt })
+  }
+  /** Aus der Tagesleiste, von der Karte oder aus einer Meldung: den Tag wählen und dorthin springen. */
+  const springen = (id: string) => {
+    setUeberblickTag(null)
+    setZielOhneTage(null)
+    setSprung((stand) => stand + 1)
+    onTagWechseln(id)
+  }
+  const tagWahl = durchgehend ? rahmen.tagWahl : null
+  React.useLayoutEffect(() => {
+    if (!tagWahl || (!ablauf && ansicht !== 'strecke')) return
+    tagWahl(springen)
+    return () => tagWahl(null)
+  })
+  const ortOeffnen = (zielTag: string, ausloeser: HTMLElement) => {
+    editorTrigger.current = ausloeser
+    setErfolg(null)
+    setMeldung('')
+    setSchnellwahl(null)
+    ortWahl.oeffnen(zielTag, schnellwahlOrt)
   }
   const schnellwahlSchliessen = () => {
     const trigger = editorTrigger.current
@@ -374,7 +451,7 @@ export default function TripWorkspacePlan({
     if (auftrag?.nummer !== nummerFertig) return
     setAuftrag(null)
     setBegonnen(false)
-    if (auftrag.art === 'bearbeiten') setErfolg({ ort, text: 'Änderung gespeichert.' })
+    if (auftrag.art === 'bearbeiten') setErfolg({ ort, text: 'Änderung gespeichert.', anTag: auftrag.punkt.dayId })
     fokusZurueck(auftrag.art === 'bearbeiten' ? auftrag.punkt.id : null)
   }
 
@@ -383,10 +460,10 @@ export default function TripWorkspacePlan({
   if (bekannt && neu) {
     setBekannt(null)
     const zielTag = reise.days.find((eintrag) => eintrag.id === neu.dayId)
-    const hier = ansicht === 'aufenthalt' && !ueberblick && zielTag?.id === tagId
+    const hier = ablauf ? Boolean(zielTag) : ansicht === 'aufenthalt' && !ueberblick && zielTag?.id === tagId
     // Ein Flug braucht noch Flughäfen und Zeiten. Die stehen in seinem Detail.
     if (istManuellerFlug(neu) && onPunktOeffnen) setNeuerFlug({ id: neu.id, flugroute: { von: bekannt.vorgabe?.von, nach: bekannt.vorgabe?.nach } })
-    else setErfolg({ ort, text: mitSatzpunkt(`«${neu.title}» ist gespeichert${zielTag && !hier ? `, am ${tagKurz(zielTag.dayDate) ?? `Tag ${zielTag.dayIndex}`}` : ''}`), tagId: hier ? null : zielTag?.id })
+    else setErfolg({ ort, text: mitSatzpunkt(`«${neu.title}» ist gespeichert${zielTag && !hier ? `, am ${tagKurz(zielTag.dayDate) ?? `Tag ${zielTag.dayIndex}`}` : ''}`), tagId: hier ? null : zielTag?.id, anTag: zielTag?.id, punktId: bekannt.alsOrt ? neu.id : undefined })
   }
   const punktOeffnenRef = React.useRef(onPunktOeffnen)
   React.useLayoutEffect(() => { punktOeffnenRef.current = onPunktOeffnen })
@@ -446,7 +523,7 @@ export default function TripWorkspacePlan({
     const tripId = reise.id
     const fehler = await bearbeitenSicher(punkt, verschiebeAenderung(punkt, reise.days.find((eintrag) => eintrag.id === punkt.dayId) ?? null, nach))
     if (fehler || tripIdRef.current !== tripId) return fehler
-    setErfolg({ ort: ortRef.current, text: mitSatzpunkt(`«${punkt.title}» steht jetzt am ${tagKurz(nach.dayDate) ?? `Tag ${nach.dayIndex}`}`), tagId: nach.id })
+    setErfolg({ ort: ortRef.current, text: mitSatzpunkt(`«${punkt.title}» steht jetzt am ${tagKurz(nach.dayDate) ?? `Tag ${nach.dayIndex}`}`), tagId: nach.id, anTag: punkt.dayId })
     return null
   }
 
@@ -464,6 +541,7 @@ export default function TripWorkspacePlan({
     meldungFokus.current = null
     setMeldung('')
     setErfolg(null)
+    setMeldungTag(punkt.dayId)
     const melden = (text: string) => {
       meldungOp.current = op
       meldungFokus.current = fokusId
@@ -473,8 +551,8 @@ export default function TripWorkspacePlan({
       const fehler = await onPunktEntfernen(eigenerTag, punkt.id)
       if (!leben.loeschungAktuell(op) || tripIdRef.current !== tripId) return
       if (fehler) return melden(fehler)
-      setErfolg({ ort: ortRef.current, text: `«${punkt.title}» ist gelöscht.` })
-      planFokusZurueck(root.current, root.current?.querySelector<HTMLElement>('[data-plan-hinzufuegen]') ?? null, null, () => leben.fokusAktuell(fokusId))
+      setErfolg({ ort: ortRef.current, text: `«${punkt.title}» ist gelöscht.`, anTag: punkt.dayId })
+      planFokusZurueck(root.current, (punkt.dayId ? ortKnopf(root.current, punkt.dayId) : null) ?? root.current?.querySelector<HTMLElement>('[data-plan-hinzufuegen]') ?? null, null, () => leben.fokusAktuell(fokusId))
     } catch {
       if (leben.loeschungAktuell(op) && tripIdRef.current === tripId) melden('Der Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut.')
     } finally {
@@ -512,6 +590,7 @@ export default function TripWorkspacePlan({
       konflikte={konflikte.get(punkt.id)}
       vorbereitung={vorbereitungenFuerPunkt(punkt.id, readinessItems)[0]}
       gesperrt={leben.loescht}
+      ruhig={ablauf}
       onOeffnen={onPunktOeffnen ? () => onPunktOeffnen(punkt.id) : undefined}
       onBearbeiten={kannBearbeiten(punkt) ? bearbeiten : undefined}
       onVerschieben={onPunktBearbeiten ? verschieben : undefined}
@@ -543,9 +622,91 @@ export default function TripWorkspacePlan({
   /** Wohin das Detail zurückführt: genau die Stelle, die dahinter stehen geblieben ist. */
   const herkunftImPlan = strecke ? `${strecke.von} → ${strecke.nach}` : ueberblick && etappe ? name : tag ? tagKurz(tag.dayDate) ?? `Tag ${tag.dayIndex}` : 'Ganze Route'
 
+  const erfolgFlaeche = erfolg ? (
+    <div ref={erfolgRef} role="status" data-plan-erfolg className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-x-4 rounded-control bg-status-ok-soft px-4 py-2 text-status-ok">
+      <p className="flex min-w-0 items-start gap-2 py-1.5 text-body font-semibold [overflow-wrap:anywhere]"><Check className="mt-1 h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />{erfolg.text}</p>
+      <span className="flex flex-wrap gap-x-4">
+        {erfolg.punktId && punktVon(erfolg.punktId) && onPunktBearbeiten ? <button type="button" onClick={(ereignis) => {
+          const punkt = punktVon(erfolg.punktId!)
+          if (punkt) bearbeiten(punkt, ortKnopf(root.current, punkt.dayId ?? '') ?? ereignis.currentTarget)
+        }} className={`${TEXTKNOPF} text-status-ok decoration-current`}>Bearbeiten</button> : null}
+        {erfolg.tagId ? <button type="button" onClick={() => { if (durchgehend) return springen(erfolg.tagId!); setUeberblickTag(null); onTagWechseln(erfolg.tagId!) }} className={`${TEXTKNOPF} text-status-ok decoration-current`}>Tag ansehen</button> : null}
+        {onZurUebersicht ? <button type="button" onClick={onZurUebersicht} className={`${TEXTKNOPF} text-status-ok decoration-current`}>Zur Übersicht</button> : null}
+      </span>
+    </div>
+  ) : null
+  const meldungFlaeche = meldung ? <p ref={meldungRef} role="alert" tabIndex={-1} data-plan-meldung className="mb-5 rounded-control border border-destructive px-4 py-3 text-body text-destructive">{meldung}</p> : null
+  const erfolgAmTag = ablauf && erfolg?.anTag && reise.days.some((eintrag) => eintrag.id === erfolg.anTag) ? erfolg.anTag : null
+  const meldungAmTag = ablauf && meldung && meldungTag && reise.days.some((eintrag) => eintrag.id === meldungTag) ? meldungTag : null
+
   const formularOffen = editorSichtbar || zielForm !== null
   const planVerborgen = formularOffen || detailOffen
-  const inhalt = ansicht === 'strecke' && strecke && kanteWahl.art === 'eindeutig' ? (
+  const ortTag = ortWahl.stand ? reise.days.find((eintrag) => eintrag.id === ortWahl.stand?.tagId) ?? null : null
+  const ortLauf = ortTag && chronologie.gueltig ? chronologie.laeufe.find((kandidat) => kandidat.tage.some((eintrag) => eintrag.id === ortTag.id)) : undefined
+  const ortEtappe = reise.stages.find((kandidat) => kandidat.id === ortLauf?.stageId) ?? null
+  const ortForm = rahmen?.ortForm === 'karte' && !rahmen.flaeche ? 'inline' : rahmen?.ortForm ?? 'inline'
+  const ortFlaeche = ortTag && ablauf && !planVerborgen ? (
+    <OrtHinzufuegen form={ortForm} reise={reise} ohneTag={ohneTag} tag={ortTag} etappe={ortEtappe} text={ortWahl.text} laeuft={ortWahl.laeuft} fehler={ortWahl.fehler}
+      onText={ortWahl.setText} onEintragen={(titel, idee) => void ortWahl.eintragen(titel, idee)} onSchliessen={ortSchliessen}
+      onAnderes={() => { ortWahl.schliessen(); setSchnellwahl({ tagId: ortTag.id, ort: schnellwahlOrt, amTag: true }) }}
+      onSuche={ortEtappe && onEtappensuche ? () => { ortWahl.schliessen(); onEtappensuche('aktivitaeten', ortEtappe.id) } : undefined} />
+  ) : null
+  const flaecheBelegen = rahmen?.belegen
+  const ortUeberKarte = ortFlaeche !== null && ortForm === 'karte'
+  React.useLayoutEffect(() => {
+    if (!flaecheBelegen || !ortUeberKarte) return
+    flaecheBelegen(true)
+    return () => flaecheBelegen(false)
+  }, [flaecheBelegen, ortUeberKarte])
+
+  const ablaufInhalt = ablauf ? (
+    <Reiseablauf reise={reise} route={route.zeilen} strecken={strecken} luecken={naechteOffen} gewaehlt={tag?.id ?? null} sprung={sprung}
+      zeigen={[erfolgAmTag, meldungAmTag, ortWahl.stand?.tagId, schnellwahl?.amTag ? schnellwahl.tagId : null, gewaehlterPunktId ? punktVon(gewaehlterPunktId)?.dayId : null].flatMap((id) => id ?? [])}
+      konflikte={konflikte} ankuenfte={chronologie.gueltig ? chronologie.hinweise : []} gesperrt={leben.loescht} ortOffen={ortWahl.stand?.tagId ?? null}
+      oben={ohneTagListe(ohneTag, 'Noch nicht eingeplant')} kosten={(id) => gespeicherteKosten({ ...reise, ohneTag }, id)}
+      onTag={onTagWechseln} onUeberblick={(_stageId, id) => { setUeberblickTag(id); onTagWechseln(id) }} onItem={onPunktOeffnen}
+      onStrecke={(ziel, zeile) => {
+        if (ziel.stand === 'unklar' && zeile && onKanteWaehlen) return onKanteWaehlen(zeile.kanteId, zeile.rueckTagId)
+        if (ziel.eintrag) return onPunktOeffnen?.(ziel.eintrag.id)
+        const vorgabe = streckeVorgabe(reise, ziel, zeile?.rueckTagId ?? (ziel.art === 'return' ? reise.days.at(-1) : reise.days[0])?.id)
+        if (vorgabe) eintragen(vorgabe, document.activeElement as HTMLElement | null)
+      }}
+      onStreckeSuchen={onStreckeSuchen} onUnterkunft={eintragen} onUnterkunftSuchen={onEtappensuche ? (id) => onEtappensuche('unterkunft', id) : undefined}
+      onVerteilen={onAendern ? () => onAendern('etappen') : undefined} onOrt={ortOeffnen}
+      extras={(eintragTag) => {
+        const ort = reise.stages.find((kandidat) => kandidat.id === lauf?.stageId)
+        return (
+          <>
+            {ort && eintragTag.dayDate ? <Tageswetter ort={ort} datum={eintragTag.dayDate} aktivitaeten={eintragTag.items} /> : null}
+            {Reihenfolge && quelle && onReiseGespeichert && !leben.loescht && !schnellwahl && !planVerborgen
+              ? <Reihenfolge key={JSON.stringify([quelle, reise.id, eintragTag.id])} quelle={quelle} reise={{ ...reise, ohneTag }}
+                  tagId={eintragTag.id} onOffen={setFolgeOffen} onBestaetigt={onReiseGespeichert} /> : null}
+          </>
+        )
+      }}
+      flaeche={(eintragTag) => (
+        <>
+          {erfolgAmTag === eintragTag.id ? <div className="mt-3">{erfolgFlaeche}</div> : null}
+          {meldungAmTag === eintragTag.id ? <div className="mt-3">{meldungFlaeche}</div> : null}
+          {schnellwahl?.amTag && schnellwahl.tagId === eintragTag.id ? schnellwahlFlaeche : null}
+          {ortTag?.id === eintragTag.id && ortForm === 'inline' ? ortFlaeche : null}
+        </>
+      )}
+      eintrag={({ punkt, zeit }, eintragTag) => eintrag(punkt, zeit, eintragTag.dayDate)} />
+  ) : null
+
+  const inhalt = ablauf ? (
+    <>
+      {tag ? rueckweg : (
+        <div className="ablauf-route">
+          <Route reise={reise} route={route.zeilen} strecken={strecken} onHalt={aufenthaltOeffnen} onStrecke={streckeOeffnen} onEdge={onKanteWaehlen}
+            onEintrag={hinzufuegen} schnellwahlOffen={Boolean(schnellwahl && !schnellwahl.amTag)} schnellwahl={schnellwahl?.amTag ? null : schnellwahlFlaeche} onZiel={zielHinzufuegen} onVerteilen={onAendern ? () => onAendern('etappen') : undefined} />
+        </div>
+      )}
+      {ablaufInhalt}
+      {ortForm === 'karte' && rahmen?.flaeche ? createPortal(ortFlaeche, rahmen.flaeche) : ortForm === 'voll' ? ortFlaeche : null}
+    </>
+  ) : ansicht === 'strecke' && strecke && kanteWahl.art === 'eindeutig' ? (
     <>
       {rueckweg}
       <Strecke strecke={strecke} schluessel={kanteWahl.occurrenceKey} onItem={onPunktOeffnen} onSuchen={onAlleVerbindungen}
@@ -630,7 +791,12 @@ export default function TripWorkspacePlan({
     <section ref={root} tabIndex={-1} aria-label="Reiseplan" data-tagesplan-modul="ein" data-plan-premium="4"
       data-plan-chronologie={chronologie.gueltig ? 'tag-zuerst' : 'ungueltig'} className="col-span-full min-w-0 overflow-x-clip outline-none">
       <PlanRahmen reise={reise} route={route.zeilen} strecken={strecken} etappeId={etappe?.id ?? null} tagId={tag?.id} setzen={platzieren}
-        verbindung={kanteWahl.art === 'eindeutig' ? kanteWahl.zeile : undefined} umschalten={ansicht === 'route' && !planVerborgen} onAuswahl={(id, tagDesLaufs) => { setZielForm(null); aufenthaltOeffnen(id, tagDesLaufs) }}
+        verbindung={kanteWahl.art === 'eindeutig' ? kanteWahl.zeile : undefined} umschalten={ansicht === 'route' && !planVerborgen} onAuswahl={(id, tagDesLaufs) => {
+          setZielForm(null)
+          // Von der Karte zum Tag. Liegt der gewählte schon an diesem Ziel, bleibt er gewählt.
+          if (durchgehend && tagDesLaufs) springen(tag && lauf?.stageId === id ? tag.id : tagDesLaufs)
+          else aufenthaltOeffnen(id, tagDesLaufs)
+        }} ablauf={ablauf && !planVerborgen}
         onEdge={onKanteWaehlen} onSuche={onEtappensuche} onAbbrechen={() => setPlatzieren(false)} onPosition={(punkt) => { setPosition(punkt); setPlatzieren(false) }}>
         <div ref={panel} data-u1b-route tabIndex={-1} className="min-w-0 outline-none">
           {hinweis ? <p role="status" data-u1b-hinweis={hinweis.art} className="mb-5 rounded-control bg-muted px-4 py-3 text-body text-foreground">{hinweisText(hinweis)}</p> : null}
@@ -644,16 +810,8 @@ export default function TripWorkspacePlan({
               </span>
             </div>
           ) : null}
-          {erfolg ? (
-            <div ref={erfolgRef} role="status" data-plan-erfolg className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-x-4 rounded-control bg-status-ok-soft px-4 py-2 text-status-ok">
-              <p className="flex min-w-0 items-start gap-2 py-1.5 text-body font-semibold [overflow-wrap:anywhere]"><Check className="mt-1 h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />{erfolg.text}</p>
-              <span className="flex flex-wrap gap-x-4">
-                {erfolg.tagId ? <button type="button" onClick={() => { setUeberblickTag(null); onTagWechseln(erfolg.tagId!) }} className={`${TEXTKNOPF} text-status-ok decoration-current`}>Tag ansehen</button> : null}
-                {onZurUebersicht ? <button type="button" onClick={onZurUebersicht} className={`${TEXTKNOPF} text-status-ok decoration-current`}>Zur Übersicht</button> : null}
-              </span>
-            </div>
-          ) : null}
-          {meldung ? <p ref={meldungRef} role="alert" tabIndex={-1} data-plan-meldung className="mb-5 rounded-control border border-destructive px-4 py-3 text-body text-destructive">{meldung}</p> : null}
+          {erfolgAmTag ? null : erfolgFlaeche}
+          {meldungAmTag ? null : meldungFlaeche}
 
           {formularOffen && ansicht !== 'route' ? rueckweg : null}
           <div hidden={planVerborgen} inert={planVerborgen}>

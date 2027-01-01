@@ -51,7 +51,7 @@ export default function InDeinerReise({
         onClick={() => setOffen((wert) => !wert)}
       >
         <span className="min-w-0">
-          <span className="block text-subtitle text-foreground">In deiner Reise</span>
+          <span className="block hyphens-auto text-subtitle text-foreground [overflow-wrap:anywhere]">Reservierungen</span>
           <span className="mt-0.5 block text-meta text-muted-foreground">
             {anzahl} {anzahl === 1 ? 'Eintrag' : 'Einträge'}
           </span>

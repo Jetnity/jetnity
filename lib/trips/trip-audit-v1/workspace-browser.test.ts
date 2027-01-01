@@ -54,7 +54,7 @@ test('A19/A20: echter Gast-Workspace, beide Themes, Textgrösse, Fokus, Kontrast
       const page = await context.newPage()
       page.on('pageerror', e => errors.push(e.message))
       await page.goto(origin + ziel)
-      const karte = page.getByRole('region', { name:'Als Nächstes', exact:true })
+      const karte = page.getByRole('region', { name:'Noch zu erledigen', exact:true })
       const panel = page.getByRole('region', { name:'Reise prüfen', exact:true })
       const trigger = panel.getByRole('button', { name:'Reise prüfen', exact:true })
       await trigger.waitFor()

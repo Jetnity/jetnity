@@ -109,7 +109,7 @@ test('the compact plan inventory groups saved items and stays closed until opene
     reise, ohneTag: reise.ohneTag, onItem: () => {},
   }))
   assert.match(html, /data-in-deiner-reise/)
-  assert.match(html, /In deiner Reise/)
+  assert.match(html, /Reservierungen/)
   assert.match(html, /aria-expanded="false"/)
   for (const [kategorie, , titel] of KATEGORIEN) {
     const eintraege = organisierenBestand(reise, reise.ohneTag, kategorie)
