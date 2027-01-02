@@ -35,7 +35,7 @@ const auswahl = (werte: readonly unknown[]) =>
 
 function typMeldung(erwartet: string, wert: unknown): string {
   if (wert === undefined) return 'Required'
-  if (wert === Infinity || wert === -Infinity) return 'Number must be finite'
+  if ((erwartet === 'number' || erwartet === 'int') && (wert === Infinity || wert === -Infinity)) return 'Number must be finite'
   if (erwartet === 'int' && typeof wert === 'number' && !Number.isNaN(wert)) return 'Expected integer, received float'
   return `Expected ${ART[erwartet] ?? erwartet}, received ${empfangen(wert)}`
 }
