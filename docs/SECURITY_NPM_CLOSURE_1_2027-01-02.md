@@ -34,13 +34,22 @@ HRS1 scheitert auf derselben Maschine auch mit unverändertem `main`:
 
 Das ist also die Geschwindigkeit dieser Maschine und keine nachgewiesene Folge der Korrektur. Die Grenze von 750 ms ist unverändert. N10 bis N12 sind damit **nicht bestanden**, sondern offen.
 
+Dieselbe Lage zeigt der PostgreSQL-17-Test zu den Kundeninformationen (`official-truth-customer-information-migration.test.ts`). Er hat feste Grenzen von fünf Sekunden, und die Schritte dauern hier 4,6 bis 6,1 Sekunden. Je nach Lauf scheitern andere Teile:
+
+| Umfang | Kandidat | `main` |
+|---|---|---|
+| Vollständige Datei, allein gelaufen | 30 von 35 bestanden | 32 von 35 bestanden |
+| Gruppe «complete factory claim», abwechselnd je dreimal | 1 von 3 Läufen bestanden | 0 von 3 Läufen bestanden |
+
+Auch dieser Test ist offen, bis er auf einer schnelleren Umgebung besteht. Eine Regression belegen die Läufe nicht, sie schliessen sie aber auch nicht aus.
+
 ## Vorbereiteter Draft-CI-Weg
 
 Braucht einen eigenen Entscheid des Technical Lead. Nichts davon ist ausgeführt.
 
 1. Den freigegebenen Head einmal normal auf `claude/security-npm-closure-20270102` pushen.
 2. Einen Draft-PR gegen `main` öffnen. Erst der PR startet die CI, ein Push allein nicht.
-3. Im Job «Hosted V3 — native PostgreSQL 17 (main)» N10 bis N12 auswerten, dazu alle übrigen Jobs.
+3. Im Job «Hosted V3 — native PostgreSQL 17 (main)» N10 bis N12 und die Kundeninformationen auswerten, dazu alle übrigen Jobs.
 4. Bei Rot stoppen und melden. Kein Rerun ohne Entscheid.
 
 **Nebenwirkung:** Push und PR lösen nach bisherigem Verhalten automatisch eine Vercel Preview aus.
@@ -55,7 +64,7 @@ Kostenreservierung, deren Ergänzungen, der separate Schutzbindungspatch und die
 
 ## Verbleibende Risiken
 
-- N10 bis N12 und die gesamte GitHub-CI sind für diesen Stand offen.
+- HRS1 N10 bis N12, die Kundeninformationen auf PostgreSQL 17 und die gesamte GitHub-CI sind für diesen Stand offen.
 - Die [30 Abnahmefälle](REISEPLAN_RELEASE_ABNAHMEFAELLE_2027-01-02.md) sind auf echten Geräten offen. 21 davon sind lokal ganz oder teilweise vorgeprüft, 9 brauchen die Preview.
 - Atomic Update lag lokal mit 1033 s nahe an der Grenze von 1200 s.
 

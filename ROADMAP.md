@@ -2,7 +2,7 @@
 
 ## 02.01.2027 – Sicherheitskorrektur Zod 4
 
-**In Arbeit** · Die npm-Korrektur und [Zod 4](docs/SECURITY_ZOD4_MIGRATION_1_2027-01-02.md) sind lokal zu einem Sicherheitskandidaten zusammengeführt ([Abschlussbericht](docs/SECURITY_NPM_CLOSURE_1_2027-01-02.md)). `npm audit` meldet keinen Befund mehr. Offen sind die TL-Abnahme, die vollständige CI einschliesslich HRS1 N10 bis N12 auf PostgreSQL 17 und die [Abnahmefälle auf echten Geräten](docs/REISEPLAN_RELEASE_ABNAHMEFAELLE_2027-01-02.md). Nichts davon ist in `main` oder in Production.
+**In Arbeit** · Die npm-Korrektur und [Zod 4](docs/SECURITY_ZOD4_MIGRATION_1_2027-01-02.md) sind lokal zu einem Sicherheitskandidaten zusammengeführt ([Abschlussbericht](docs/SECURITY_NPM_CLOSURE_1_2027-01-02.md)). `npm audit` meldet keinen Befund mehr. Offen sind die TL-Abnahme, die vollständige CI einschliesslich HRS1 N10 bis N12 und der Kundeninformationen auf PostgreSQL 17 und die [Abnahmefälle auf echten Geräten](docs/REISEPLAN_RELEASE_ABNAHMEFAELLE_2027-01-02.md). Nichts davon ist in `main` oder in Production.
 
 ## 01.01.2027 – Reiseplan-Neugestaltung, Schritte 0 bis 10
 
