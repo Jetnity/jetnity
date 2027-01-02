@@ -2,6 +2,9 @@
 //
 // Der eine fetch-Weg zu Duffel. Tests setzen ihn ein.
 
+import { DUFFEL_ANTWORT_GRENZEN } from '@/lib/flights/duffel/konfiguration'
+import { providerOpsBegrenztLesen } from '@/lib/provider-ops/anfrage'
+
 export type SucheHttp = {
   post(
     url: string,
@@ -21,7 +24,11 @@ export const fetchAlsHttp: SucheHttp = {
     return {
       ok: antwort.ok,
       status: antwort.status,
-      json: () => antwort.json() as Promise<unknown>,
+      json: async () => {
+        const gelesen = await providerOpsBegrenztLesen(antwort.body, DUFFEL_ANTWORT_GRENZEN.maxBytes, 'Antwort zu gross')
+        if (!gelesen.ok) throw new Error(gelesen.message)
+        return JSON.parse(gelesen.text) as unknown
+      },
     }
   },
 }
