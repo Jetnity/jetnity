@@ -7382,3 +7382,25 @@ Die Live-Protokolle zeigen bei zwei bislang angebotenen Kabinenklassen Economy-A
 **Pflege** Für jede Tatsachenaussage gelten offizielle Quellen, Beleg und Prüfdatum, Abgleich mit der eigenen Formulierung und Gegenprüfung, soweit verfügbar. Nach gesonderter technischer Freigabe muss die Pflege Änderungen automatisch abgleichen, protokollieren und die Texte regelmässig automatisch aktualisieren. Für geprüfte Textpakete entfällt die wiederholte PO-Einzelfreigabe. Unbelegte oder widersprüchliche Inhalte bleiben zurückgehalten. Nur ungelöste Fragen und notwendige Grundsatz- oder Risikoentscheide gehen an den PO. Das [Quellenverzeichnis](docs/REISEIDEEN_QUELLEN.md) beschreibt das Verfahren.
 
 **Folgen** «Organisieren» zeigt für Japan weiter keine Ideen. Flughäfen als Reiseziel (etwa Narita) sind nicht zugeordnet. Die automatische Pflege ist geplant. Dieser Schritt richtet keinen Betrieb ein und löst keine externen Abrufe aus. Datenbank, Anmeldung, Anbieter und Kosten bleiben unverändert.
+
+## ADR-0290 – Zod 4 mit unveränderten Eingabeverträgen (02.01.2027)
+
+**Status** TL-Auftrag SECURITY-ZOD4-MIGRATION-1 vom 02.01.2027. Lokal umgesetzt, die technische Abnahme und die Integration stehen aus.
+
+**Entscheidung** Jetnity verwendet `zod` 4.6.7. Der Wechsel schliesst [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), korrigiert ab 4.6.6. Was Eingaben dürfen und was Nutzer lesen, bleibt wie unter 3.25.76.
+
+| Punkt | Regel |
+|---|---|
+| Kennungen | `z.string().guid()` statt `.uuid()`. In Zod 4 verlangt `.uuid()` zusätzlich eine gültige Versionsziffer. |
+| Fehlende Felder | `z.unknown()` verlangt in Zod 4 den Schlüssel. Wo er fehlen durfte, steht `.optional()` vor der Umwandlung. |
+| Links | `istAdresse` prüft, ohne den Text zu ändern. `.url()` schneidet in Zod 4 Leerraum weg. |
+| Textlängen | `lib/validierung/zod-grundlage.ts` zählt wie bisher in UTF-16-Einheiten. Zod 4 zählt Unicode-Zeichen und liesse mit Emojis bis zum Doppelten durch. Jede Datei mit einer Textgrenze lädt das Modul, ein Test prüft das. |
+| Kein `eval` | Dasselbe Modul setzt `jitless`. Zod 4 übersetzt Objektschemata sonst mit `new Function`; die CSP erlaubt kein `unsafe-eval` und meldet schon die Probe als Verstoss. |
+| Meldungen | `lib/validierung/zod-meldungen.ts` hält den bisherigen Wortlaut der Standardmeldungen. Eigene deutsche Meldungen gehen vor. |
+| Mengen | Manuelle Flugroute und Reisen aus dem Browser werden vor dem ersten `safeParse` begrenzt (`lib/trips/input-resource-bounds.ts`). Flugangebote haben höchstens 100 Reisende und Gepäckstücke je Liste. |
+
+**Kontext** TypeScript meldete 291 Stellen, 283 davon wegen eines entfallenen Typs. Die Brüche im Verhalten meldet der Compiler nicht: Ein Mietwagen ohne Bild wäre zum Beispiel still weggefallen. Gefunden haben sie ein Vergleich beider Versionen mit denselben Eingaben und zwei bestehende Tests (Speichertest für Official Truth, Browser-Test RP-03).
+
+**Alternativen** `unsafe-eval` in der CSP erlauben (schwächt den Schutz); bei Zod 3 bleiben und nur Längen vorab prüfen (Befund bleibt offen); `zod/v3` aus dem neuen Paket verwenden (der verwundbare Code bliebe); die neuen englischen Texte übernehmen (ändert API-Antworten); jede der rund 280 Textgrenzen einzeln umschreiben (unübersichtlich, neue Grenzen wären ungeschützt). Verworfen.
+
+**Folgen** Zod bietet für die Zählweise keine Einstellung. Das Modul ersetzt deshalb vier Methoden am Prototyp der Textschemata. Bei jeder neuen Zod-Version muss der Vertragstest grün sein. Ein Array mit Obergrenze fällt jetzt vor seinen Elementen durch. Neue Schemata, deren Meldungen nach aussen gehen, importieren `zod-meldungen`; es lädt `zod-grundlage` mit. Die verbleibenden Abweichungen stehen im [Bericht](docs/SECURITY_ZOD4_MIGRATION_1_2027-01-02.md). Keine Änderung an Datenbank, Anmeldung, Anbietern oder Kosten.
