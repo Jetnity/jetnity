@@ -486,8 +486,8 @@ describe('dormancy and architectural boundaries', () => {
   const COMPOSED_CONTENT_METADATA_PIN = {
     path: 'scripts/db/official-truth-v3-composed-dev-1/native.ts',
     bytes: 105567,
-    blob: 'ea7803ceb4d38adcde1629666a6aaaf0ca27452c',
-    sha256: '863f1f9e74ff6c46b2c221941b16a634459020682f728c18848525d63a2d929a',
+    blob: 'c8ed45cd06017f3f0818b00c84ab0e635ef85832',
+    sha256: 'a044ea1cf0f7f0129db6d9ff8624d232e0b7e9c931c240c700570f20987598fa',
     contextStart: 4104,
     contextEnd: 4332,
     tokenStart: 4135,
@@ -551,8 +551,8 @@ describe('dormancy and architectural boundaries', () => {
     {
       path: 'scripts/db/official-truth-v3-hosted-result-store-1/native.ts',
       bytes: 265703,
-      blob: '13de187bbf5f2cb94982a8f832740007de60acc0',
-      sha256: '8763f63f85607c719a09999eaddae58461458298f638dc88904868b7aab79301',
+      blob: '7448cdffe6c0cb2a3cb0466b83c5d577266129f1',
+      sha256: '6c4577433eb7cfb385f22144ecacabd4174cec624a3884afd292dd26299cc796',
       importText: "import { createContentIdentityGraph, contentEvidenceLookupV3 } from '../../../lib/readiness/official-truth-content-identity'",
     },
     {

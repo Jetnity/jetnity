@@ -375,12 +375,23 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   const npmSecurityPackages = [
     { path: 'package.json',
       previousReviewed: next1652Packages[0].reviewed,
-      reviewed: { bytes: 6716, sha256: 'b3c513a6a1a1d4463b22f463d0e899418167928f1a95569d19104528fa5eb814' } },
+      reviewed: { bytes: 6714, sha256: 'b8d67a08018e1eae4ff7f3dcaff315e76795b0c536b599e1c12902e83ce24d67' } },
     { path: 'package-lock.json',
       previousReviewed: next1652Packages[1].reviewed,
-      reviewed: { bytes: 317314, sha256: 'c065c1a7ffb73e90f924b4e788b660b7cb7ce453814f0d90c434806648975e5c' } },
+      reviewed: { bytes: 317308, sha256: '78c478a781994b52f636df9e7d96bfbb56fcf2ca72570aa9e5cbf6765e17fb6a' } },
   ] as const
   assert.deepEqual(npmSecurityPackages.map(row => row.path), ['package.json', 'package-lock.json'])
+  // SECURITY-ZOD4-MIGRATION-1: only zod changes, on top of the preserved npm security step.
+  const zod4Packages = [
+    { path: 'package.json',
+      previousReviewed: npmSecurityPackages[0].reviewed,
+      reviewed: { bytes: 6714, sha256: 'b8d67a08018e1eae4ff7f3dcaff315e76795b0c536b599e1c12902e83ce24d67' } },
+    { path: 'package-lock.json',
+      previousReviewed: npmSecurityPackages[1].reviewed,
+      reviewed: { bytes: 317308, sha256: '78c478a781994b52f636df9e7d96bfbb56fcf2ca72570aa9e5cbf6765e17fb6a' } },
+  ] as const
+  assert.deepEqual(zod4Packages.map(row => row.path), ['package.json', 'package-lock.json'])
+  let reviewedZod4Rows = 0
   let reviewedNpmSecurityRows = 0
   let reviewedNext1652Rows = 0
   let reviewedHostedPg17TimeoutCiRows = 0
@@ -549,7 +560,13 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
         npmSecurityChanged.previousReviewed, row.path)
       reviewedNpmSecurityRows++
     }
-    const expected = npmSecurityChanged?.reviewed ?? previousNpmSecurity
+    const previousZod4 = npmSecurityChanged?.reviewed ?? previousNpmSecurity
+    const zod4Changed = zod4Packages.find(file => file.path === row.path)
+    if (zod4Changed) {
+      assert.deepEqual({ bytes: previousZod4.bytes, sha256: previousZod4.sha256 }, zod4Changed.previousReviewed, row.path)
+      reviewedZod4Rows++
+    }
+    const expected = zod4Changed?.reviewed ?? previousZod4
     const bytes = readFileSync(row.path)
     const text = bytes.toString('utf8')
     assert.deepEqual(Buffer.from(text, 'utf8'), bytes, row.path)
@@ -577,4 +594,5 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   assert.equal(reviewedHostedPg17TimeoutCiRows, 1)
   assert.equal(reviewedNext1652Rows, 2)
   assert.equal(reviewedNpmSecurityRows, 2)
+  assert.equal(reviewedZod4Rows, 2)
 })

@@ -17,7 +17,7 @@ test('S1 SQL retention shape pins actual canonical reader sources, not just its 
     'lib/readiness/official-truth-product-v3/customer-information/details.ts': '4a432734e6247da2afb43100960ca5a64e89d7071b00c344e0c827aed0a7257b',
     'lib/readiness/official-truth-product-v3/customer-information/detail-topic.ts': 'bf5be6ad3a276adf751692c366d881eecf3e7d66a907be3667d9fb19ad269d33',
     'lib/readiness/official-truth-product-v3/customer-information/detail-retention-shape.ts': 'f391228f774f7c61ea7ab5bd5d9e85dd09f28fb5153ff0485d6b9256c0fab1e4',
-    'lib/readiness/official-truth-product-v3/contract.ts': '06a1e6a8d1b50e87cc939f099877330ddda07fae5da68f5cf0fd70bda29f6d2b',
+    'lib/readiness/official-truth-product-v3/contract.ts': '5139848d564d1b8ebafc0f6491ac997edb9d099ee1b9c3ec4937657e28116e87',
     'lib/readiness/official-truth-product-v3/import/interface.ts': 'd98772cb27275aa768541bb670f3ae0effaf866748aea6b3797c03ac49361bb6',
     'lib/readiness/official-truth-product-v3/import/service-server.ts': '8bef6976a8199a87d3db0a4f62214486eb330641849c89afb3d0e5b3adcd7b33',
     'lib/readiness/rule-claims.ts': '4a3686ff6186bdefc2c8ae7f5e0bb96169366f02dfdc2f0b61c1b5511d9d852f',

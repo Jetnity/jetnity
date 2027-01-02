@@ -27,8 +27,8 @@ const DATEI = 'lib/readiness/official-truth-trusted-fact-extractor-registry.ts'
 const HRS_FIXTURE_PIN = {
   path: 'scripts/db/official-truth-v3-hosted-result-store-1/native.ts',
   bytes: 265703,
-  blob: '13de187bbf5f2cb94982a8f832740007de60acc0',
-  sha256: '8763f63f85607c719a09999eaddae58461458298f638dc88904868b7aab79301',
+  blob: '7448cdffe6c0cb2a3cb0466b83c5d577266129f1',
+  sha256: '6c4577433eb7cfb385f22144ecacabd4174cec624a3884afd292dd26299cc796',
 } as const
 
 function isPinnedHrsFixture(path: string, bytes: Buffer): boolean {
