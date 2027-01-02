@@ -304,7 +304,8 @@ test('T07: finite runtime import closure excludes server/provider/acceptance/IO 
       if (spec === 'zod') {
         // Existing locked schema dependency at this one pure detail validator.
         // The cold-import test above exercises it with every network trap armed.
-        assert.equal(path, 'lib/readiness/official-truth-product-v3/customer-information/details.ts')
+        // Zod 4: its length module imports nothing but zod and keeps UTF-16 limits.
+        assert.ok(['lib/readiness/official-truth-product-v3/customer-information/details.ts', 'lib/validierung/zod-textlaengen.ts'].includes(path), path)
         schemaImports.add(path)
         continue
       }
@@ -314,7 +315,7 @@ test('T07: finite runtime import closure excludes server/provider/acceptance/IO 
     }
   }
   visit('lib/readiness/official-truth-source-discovery-v1/coordinator.ts')
-  assert.deepEqual([...schemaImports], ['lib/readiness/official-truth-product-v3/customer-information/details.ts'])
+  assert.deepEqual([...schemaImports], ['lib/readiness/official-truth-product-v3/customer-information/details.ts', 'lib/validierung/zod-textlaengen.ts'])
   assert.ok(seen.has('lib/readiness/official-truth-research-request.ts'))
   assert.ok(seen.has('lib/readiness/official-truth-content-identity.ts'))
   assert.ok(seen.has('lib/readiness/official-truth-discovered-url-candidates.ts'))
