@@ -348,9 +348,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-ch-de-application-pilot-1/context.ts",
-    "bytes": 4402,
-    "blob": "25dafee0f06353785972efafe0fc2db90183372b",
-    "sha256": "2e0fd2776172f5634c2f288f7f4e6b134f78b65ff214d296ca16a4f781788c7e"
+    "bytes": 4445,
+    "blob": "be703bf28d383bd68b1a8c4392aec6d2422afcdb",
+    "sha256": "566a0f6ed82a176ed31f054537cdc605f5d2d34c4074fcd43824b198c95be3a7"
   },
   {
     "path": "lib/readiness/official-truth-ch-de-source-budget-128k-1.ts",
@@ -378,9 +378,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-product-v3/contract.ts",
-    "bytes": 68498,
-    "blob": "f22073a4d229108119a8ad3ea2c626a5a3fc609c",
-    "sha256": "5139848d564d1b8ebafc0f6491ac997edb9d099ee1b9c3ec4937657e28116e87"
+    "bytes": 68541,
+    "blob": "4d1d84a80b2d91ea61e6b7fa2d54903549972489",
+    "sha256": "9edb6ce67d7e3320b59cfa8e0be1494ccfcd6b6a0ee02ee15fefec443958d68c"
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/detail-retention-shape.ts",
@@ -396,9 +396,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/details.ts",
-    "bytes": 10129,
-    "blob": "8f2f15f75d5835c837e0c664cdaad19f0261b1bf",
-    "sha256": "4a432734e6247da2afb43100960ca5a64e89d7071b00c344e0c827aed0a7257b"
+    "bytes": 10172,
+    "blob": "ed2ee7b46a75961fdf8522d571408af74dd12428",
+    "sha256": "7cffb920e79a727731414d07bd53ce2e6a20454aff65b976e968139171af828f"
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/topics.ts",
@@ -825,6 +825,12 @@ const PINS = [
     "bytes": 38527,
     "blob": "bd32f072ae7d8edaee67297a26adab9c3a886d73",
     "sha256": "0e586796b8cdd4c420992e7c6e6c0978fa266d49915d9dc47c2f44425a0d6fa8"
+  },
+  {
+    "path": "lib/validierung/zod-textlaengen.ts",
+    "bytes": 3238,
+    "blob": "119278f12b292f2106b1b106bc3915c7de6dc63a",
+    "sha256": "684bfd36d7a49e94ecf3faf44dccd036cbef26500001893065e2dc9603f7402a"
   },
   {
     "path": "types/trips.ts",

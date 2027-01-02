@@ -30,9 +30,9 @@ const aaBernReaderPin = {
 // One reviewed synthetic HRS proof may consume only the actual pure UTF-8 decoder.
 const hrsNativeDecoderPath = 'scripts/db/official-truth-v3-hosted-result-store-1/native.ts'
 const hrsNativeDecoderPin = {
-  bytes: 265703,
-  blob: '7448cdffe6c0cb2a3cb0466b83c5d577266129f1',
-  sha256: '6c4577433eb7cfb385f22144ecacabd4174cec624a3884afd292dd26299cc796',
+  bytes: 265918,
+  blob: '11cee68a2e19b3935903f70f9a6354f67a628d0f',
+  sha256: '429a68aa5ec064d747b236224f53de13439eed02678d6a29a7672c5a63a471f3',
 } as const
 const probePath = 'lib/readiness/official-truth-aa-revision-probe-1-server.ts'
 const testPath = 'lib/readiness/official-truth-aa-revision-probe-1.test.ts'
