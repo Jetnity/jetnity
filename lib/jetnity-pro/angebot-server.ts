@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { z } from 'zod'
-import '@/lib/validierung/zod-textlaengen'
+import '@/lib/validierung/zod-grundlage'
 
 // Der Betrag ist der Endpreis pro Intervall in der kleinsten Währungseinheit.
 // Ein rabattierter Preis hat seine eigene Preiskennung. Keine Rechnung im Browser.

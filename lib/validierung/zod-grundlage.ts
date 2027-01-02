@@ -1,17 +1,22 @@
 /**
- * Textlängen zählen wie bisher in UTF-16-Einheiten (`text.length`).
+ * Zwei Eigenschaften der Eingabeprüfung, die Zod 4 sonst ändert.
  *
- * Zod 4 zählt Unicode-Zeichen. Ein Emoji belegt zwei Einheiten, zählt dort aber
- * einfach: `max(256)` liesse bis zu 512 Einheiten durch, `min(2)` wiese ein
- * einzelnes Emoji neu ab. Die Grenzen sind in Einheiten festgelegt, ebenso
- * `maxLength` in den Formularen und die Official-Truth-Verträge.
+ * Textlängen zählen in UTF-16-Einheiten (`text.length`). Zod 4 zählt Unicode-Zeichen.
+ * Ein Emoji belegt zwei Einheiten, zählt dort aber einfach: `max(256)` liesse bis zu
+ * 512 Einheiten durch, `min(2)` wiese ein einzelnes Emoji neu ab. Die Grenzen sind in
+ * Einheiten festgelegt, ebenso `maxLength` in den Formularen und die
+ * Official-Truth-Verträge. Eine Einstellung dafür gibt es nicht. Deshalb ersetzt diese
+ * Datei `min`, `max`, `length` und `nonempty` am gemeinsamen Prototyp der Textschemata.
  *
- * Eine Einstellung dafür gibt es in Zod nicht. Deshalb ersetzt diese Datei `min`,
- * `max`, `length` und `nonempty` am gemeinsamen Prototyp der Textschemata. Sie wirkt
- * durch ihren Import und muss vor dem ersten Schema geladen sein. Der Vertragstest
- * prüft beides für jede Datei mit einer Textgrenze.
+ * Kein Code aus Zeichenketten. Zod 4 übersetzt Objektschemata mit `new Function`. Die
+ * CSP erlaubt kein `unsafe-eval`; schon die Probe meldet dort einen Verstoss.
+ *
+ * Die Datei wirkt durch ihren Import und muss vor dem ersten Schema geladen sein. Der
+ * Vertragstest prüft das für jede Datei mit einer Textgrenze.
  */
 import { z } from 'zod'
+
+z.config({ jitless: true })
 
 type Meldung<Name extends 'min' | 'max' | 'length'> = Parameters<z.ZodString[Name]>[1]
 type Laengenpruefung = z.core.$ZodCheckMaxLength | z.core.$ZodCheckMinLength | z.core.$ZodCheckLengthEquals

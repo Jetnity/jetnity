@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import '@/lib/validierung/zod-textlaengen'
+import '@/lib/validierung/zod-grundlage'
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
 export const headSchema = z.object({ sequence: z.number().int().min(0).max(256), hash: digest }).strict()
 export const receiptSchema = z.string().regex(/^ot-provenance-v1:[a-f0-9]{64}$/)

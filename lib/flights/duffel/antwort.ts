@@ -4,7 +4,7 @@
 // Zusätzliche Schlüssel fallen weg; fehlende Pflichtfelder verwerfen das Angebot.
 
 import { z } from 'zod'
-import '@/lib/validierung/zod-textlaengen'
+import '@/lib/validierung/zod-grundlage'
 
 const iata = z
   .string()

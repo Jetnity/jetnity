@@ -9,7 +9,7 @@ import { z } from 'zod'
 import '@/lib/validierung/zod-meldungen'
 
 const EMOJI = '😀'
-const MODUL = 'lib/validierung/zod-textlaengen.ts'
+const MODUL = 'lib/validierung/zod-grundlage.ts'
 
 /** Dateien ohne das Modul. Beide gehören zu Paketen mit eigenem, unverändertem Nachweis. */
 const AUSNAHMEN = new Set([
@@ -44,7 +44,24 @@ describe('Textlängen zählen in UTF-16-Einheiten wie unter Zod 3', () => {
   })
 })
 
-test('jede Datei mit einer Textgrenze lädt die Zählweise', () => {
+test('Objektschemata erzeugen keinen Code aus Zeichenketten, wie es die CSP verlangt', () => {
+  const original = globalThis.Function
+  let aufrufe = 0
+  globalThis.Function = new Proxy(original, {
+    construct(ziel, werte) { aufrufe += 1; return Reflect.construct(ziel, werte) },
+    apply(ziel, selbst, werte) { aufrufe += 1; return Reflect.apply(ziel, selbst, werte) },
+  })
+  try {
+    const schema = z.object({ name: z.string().max(4), tage: z.array(z.object({ nr: z.number() })) }).strict()
+    assert.equal(schema.safeParse({ name: 'Rom', tage: [{ nr: 1 }] }).success, true)
+    assert.equal(schema.safeParse({ name: 'Florenz', tage: [] }).success, false)
+  } finally {
+    globalThis.Function = original
+  }
+  assert.equal(aufrufe, 0)
+})
+
+test('jede Datei mit einer Textgrenze lädt die Grundlage', () => {
   const dateien = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', 'app', 'components', 'lib', 'scripts'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\n')
     .filter((datei) => /\.tsx?$/.test(datei) && !/\.test\.tsx?$/.test(datei) && existsSync(datei))

@@ -348,9 +348,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-ch-de-application-pilot-1/context.ts",
-    "bytes": 4445,
-    "blob": "be703bf28d383bd68b1a8c4392aec6d2422afcdb",
-    "sha256": "566a0f6ed82a176ed31f054537cdc605f5d2d34c4074fcd43824b198c95be3a7"
+    "bytes": 4443,
+    "blob": "ec8a465ed21dbc65a91d72467435d9363401a98a",
+    "sha256": "365c514b504c2472d5ee2faa9dbf7d4ccb9b1e5b5630d8b9440604f3fb6a4a7e"
   },
   {
     "path": "lib/readiness/official-truth-ch-de-source-budget-128k-1.ts",
@@ -378,9 +378,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-product-v3/contract.ts",
-    "bytes": 68541,
-    "blob": "4d1d84a80b2d91ea61e6b7fa2d54903549972489",
-    "sha256": "9edb6ce67d7e3320b59cfa8e0be1494ccfcd6b6a0ee02ee15fefec443958d68c"
+    "bytes": 68539,
+    "blob": "c4a5950e728fa29e00deca25e8488bc4b91b2363",
+    "sha256": "17cd550ff6c69a4869fddab656ea1074bf8cbc30391afd66fa15945d5038912c"
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/detail-retention-shape.ts",
@@ -396,9 +396,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/details.ts",
-    "bytes": 10172,
-    "blob": "ed2ee7b46a75961fdf8522d571408af74dd12428",
-    "sha256": "7cffb920e79a727731414d07bd53ce2e6a20454aff65b976e968139171af828f"
+    "bytes": 10170,
+    "blob": "650395fc99b3104e41f6a0e4f507911acd2a709f",
+    "sha256": "7d9963733cc39b4ac80d1bbcf48f214b0ee4bc58f683bdcdc358e6957e27825b"
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/topics.ts",
@@ -827,10 +827,10 @@ const PINS = [
     "sha256": "0e586796b8cdd4c420992e7c6e6c0978fa266d49915d9dc47c2f44425a0d6fa8"
   },
   {
-    "path": "lib/validierung/zod-textlaengen.ts",
-    "bytes": 3238,
-    "blob": "119278f12b292f2106b1b106bc3915c7de6dc63a",
-    "sha256": "684bfd36d7a49e94ecf3faf44dccd036cbef26500001893065e2dc9603f7402a"
+    "path": "lib/validierung/zod-grundlage.ts",
+    "bytes": 3487,
+    "blob": "7e237d0397c00849387ae9fee19897079c39be96",
+    "sha256": "d008e0b72f4341b19fd1c480588a4eaf6f7f311b2b1831033fc1bf702d84ed81"
   },
   {
     "path": "types/trips.ts",

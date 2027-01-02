@@ -358,9 +358,9 @@ describe('registry and production dormancy', () => {
   // #1196: one reviewed literal PINS row, never permission for a runtime import.
   const COMPOSED_GOVUK_METADATA_PIN = {
     path: 'scripts/db/official-truth-v3-composed-dev-1/native.ts',
-    bytes: 105782,
-    blob: '8d30149df924b366bb2316b55d94eaba7f1d1d18',
-    sha256: '1665c26390b5a79f28b859258c4ab311b3bae1ff986de341afbf5144b5d44a09',
+    bytes: 105780,
+    blob: '902214debaa71d6b9e946174524c644babee848b',
+    sha256: '68762691d858d9155a57f6413c3de8d7bef6382462d250cdb0d3605b48adc1ea',
     contextStart: 4556,
     contextEnd: 4802,
     tokenStart: 4587,
@@ -421,9 +421,9 @@ describe('registry and production dormancy', () => {
   // HRS: one reviewed literal PINS row, never permission for a runtime import.
   const HRS_GOVUK_METADATA_PIN = {
     path: 'scripts/db/official-truth-v3-hosted-result-store-1/native.ts',
-    bytes: 265918,
-    blob: '11cee68a2e19b3935903f70f9a6354f67a628d0f',
-    sha256: '429a68aa5ec064d747b236224f53de13439eed02678d6a29a7672c5a63a471f3',
+    bytes: 265916,
+    blob: '64452b59c9e572559aeb2ee20b3c120d2c2343a8',
+    sha256: '72488a5c11fe44ef3488c0391bcb643ac88868e20e36aa893b2fbea6eef41a56',
     contextStart: 29777,
     contextEnd: 30023,
     tokenStart: 29808,

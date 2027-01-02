@@ -15,7 +15,7 @@
  */
 import { z } from 'zod'
 
-import '@/lib/validierung/zod-textlaengen'
+import '@/lib/validierung/zod-grundlage'
 
 type RohesProblem = z.core.$ZodRawIssue
 

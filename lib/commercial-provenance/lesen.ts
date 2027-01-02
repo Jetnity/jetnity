@@ -4,7 +4,7 @@
 // Keine Defaults, die Freshness, Währung oder Availability erfinden.
 
 import { z } from 'zod'
-import '@/lib/validierung/zod-textlaengen'
+import '@/lib/validierung/zod-grundlage'
 
 import {
   COMMERCIAL_AKTEURE,

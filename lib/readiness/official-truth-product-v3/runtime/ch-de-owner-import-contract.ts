@@ -1,5 +1,6 @@
 // Fixed manual trigger and minimal display result. No source or method authority.
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 
 export const CH_DE_OWNER_IMPORT_PATH = '/api/internal/readiness/ch-de-owner-import'
 export const CH_DE_OWNER_IMPORT_BODY = '{"schema":1}'

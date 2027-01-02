@@ -2,7 +2,7 @@
 // bindings only: never origin, acceptance, authority, current custody or a receipt.
 // No database, fetch, provider, scheduler, production registry or runtime wiring.
 import { z } from 'zod'
-import '@/lib/validierung/zod-textlaengen'
+import '@/lib/validierung/zod-grundlage'
 import { istKatalogLand } from '@/lib/country/katalog'
 import { landescodeLesen } from '@/lib/readiness/domain'
 import { sha256Hex } from '@/lib/readiness/digest'

@@ -1,7 +1,7 @@
 import 'server-only'
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
-import '@/lib/validierung/zod-textlaengen'
+import '@/lib/validierung/zod-grundlage'
 import { provenanceCanonical } from '../official-truth-autonomous-provenance-artifact'
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
