@@ -12,6 +12,7 @@
 // Frei von Next, Supabase und `process.env`.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-textlaengen'
 
 import type { FlugRouteItinerary } from '@/lib/route/domain'
 import { flugnummerLesen } from '@/lib/route/flugnummer'

@@ -15,6 +15,8 @@
  */
 import { z } from 'zod'
 
+import '@/lib/validierung/zod-textlaengen'
+
 type RohesProblem = z.core.$ZodRawIssue
 
 const ART: Readonly<Record<string, string>> = { int: 'integer', record: 'object', tuple: 'array', nonoptional: 'value' }

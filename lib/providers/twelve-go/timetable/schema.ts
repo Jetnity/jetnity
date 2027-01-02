@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-textlaengen'
 import type { TwelveGoKante } from '@/lib/providers/twelve-go/affiliate/kanten'
 
 // Countries explicitly documented by the partner's PHP reference v2.0.

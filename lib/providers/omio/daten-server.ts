@@ -3,6 +3,7 @@ import { archivLesen } from './archiv'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import '@/lib/validierung/zod-textlaengen'
 import type { Katalog } from './katalog'
 
 const id = z.string().regex(/^\d{1,14}$/)

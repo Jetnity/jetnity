@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-textlaengen'
 import { istKatalogLand } from '@/lib/country/katalog'
 
 export const OFFER_LIFETIME_MS = 30 * 60 * 1000

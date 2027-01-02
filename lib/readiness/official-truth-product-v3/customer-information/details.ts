@@ -4,6 +4,7 @@
  * responsible for proving and publishing every value, including explicit false.
  */
 import { z } from 'zod'
+import '@/lib/validierung/zod-textlaengen'
 import { schema2DatenPruefen } from '@/lib/readiness/regulierungs-anwendbarkeit'
 import type { OfficialRequirementType } from '@/types/trips'
 
