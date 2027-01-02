@@ -11,14 +11,6 @@ import '@/lib/validierung/zod-meldungen'
 const EMOJI = '😀'
 const MODUL = 'lib/validierung/zod-grundlage.ts'
 
-/** Dateien ohne das Modul. Beide gehören zu Paketen mit eigenem, unverändertem Nachweis. */
-const AUSNAHMEN = new Set([
-  // Die Kennung stammt von Stripe und ist ASCII, dort zählen beide Versionen gleich.
-  'lib/abo/abo-stand.ts',
-  // Gesperrt und ohne Speicherweg. Vor einer Aktivierung muss die Datei das Modul laden.
-  'lib/trips/abschnittsunterlagen.ts',
-])
-
 describe('Textlängen zählen in UTF-16-Einheiten wie unter Zod 3', () => {
   const faelle: [string, z.ZodType<unknown>, string, string, string][] = [
     ['max', z.string().max(4), EMOJI.repeat(2), `${EMOJI.repeat(2)}a`, 'String must contain at most 4 character(s)'],
@@ -87,5 +79,28 @@ test('jede Datei mit einer Textgrenze lädt die Grundlage', () => {
     return /from ['"]zod['"]/.test(text) && /z\s*\.string\(\)(?:\s*\.\w+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*?\s*\.(?:min|max|length|nonempty)\(/.test(text)
   })
   assert.ok(mitGrenze.length > 40, `nur ${mitGrenze.length} Dateien gefunden`)
-  assert.deepEqual(mitGrenze.filter((datei) => !AUSNAHMEN.has(datei) && !laedt(datei, new Set())), [])
+  assert.deepEqual(mitGrenze.filter((datei) => !laedt(datei, new Set())), [])
+})
+
+describe('direkter Kaltimport ohne vorher geladene Grundlage', () => {
+  const faelle = [
+    ['lib/abo/abo-stand.ts', 200, `const passt = (ref) => m.aboStandSchema.safeParse({ anbieter: 'stripe', anbieterRef: ref, konto: '11111111-1111-4111-8111-111111111111', status: 'aktiv', gueltigAb: '2027-01-01T00:00:00Z', gueltigBis: '2027-02-01T00:00:00Z', anbieterStand: '2027-01-01T00:00:00Z' }).success`],
+    ['lib/trips/abschnittsunterlagen.ts', 180, `const passt = (name) => m.dokumentAuswahlSchema.safeParse({ displayName: name, mimeType: 'application/pdf', byteSize: 10 }).success`],
+  ] as const
+  for (const [datei, grenze, probe] of faelle) {
+    test(`${datei} zählt ${grenze} UTF-16-Einheiten`, () => {
+      const quelle = `
+        const { z } = require('zod')
+        const m = require(${JSON.stringify(`./${datei}`)})
+        ${probe}
+        const emoji = '😀'
+        console.log(JSON.stringify([
+          passt('a'.repeat(${grenze})), passt('a'.repeat(${grenze + 1})),
+          passt(emoji.repeat(${grenze / 2})), passt(emoji.repeat(${grenze / 2}) + 'a'), passt(emoji.repeat(${grenze})),
+          z.config().jitless === true,
+        ]))`
+      const ausgabe = execFileSync(process.execPath, ['--import', './scripts/server-only-test-register.mjs', '--import', 'tsx', '--input-type=commonjs', '--eval', quelle], { encoding: 'utf8' })
+      assert.deepEqual(JSON.parse(ausgabe), [true, false, true, false, false, true])
+    })
+  }
 })
