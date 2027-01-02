@@ -10,7 +10,7 @@ type StoppOrtLesen = (id: string, rolle: 'ziel') => Promise<OrtBestaetigung>
 
 const manuellAnfrageSchema = z.object({
   tripId: z.string().min(1).max(80), basisRevision: z.number().int().min(1),
-  seed: z.string().uuid(), eingabe: manuellSchema,
+  seed: z.string().guid(), eingabe: manuellSchema,
   basisHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   hash: z.string().regex(/^[a-f0-9]{64}$/), nurPruefen: z.boolean().optional(),
 }).strict()
@@ -30,7 +30,7 @@ async function ortFuerStopp(eingabe: unknown, lesen?: StoppOrtLesen) {
 export async function manuellVorschau(vorher: Trip, eingabe: unknown, seed: string, quelle: 'guest' | 'account' = 'guest', ortLesen?: StoppOrtLesen): Promise<
   { ok: true; vorschau: ManuelleVorschau } | { ok: false; meldung: string; feld: string }
 > {
-  if (!z.string().uuid().safeParse(seed).success) return { ok: false, meldung: 'Ungültige Änderungssitzung.', feld: 'form' }
+  if (!z.string().guid().safeParse(seed).success) return { ok: false, meldung: 'Ungültige Änderungssitzung.', feld: 'form' }
   const ort = await ortFuerStopp(eingabe, ortLesen)
   if (!ort.ok) return { ok: false, meldung: ort.meldung, feld: 'neuerStopp' }
   const result = manuellerEntwurf(vorher, eingabe, vorschauKennungen(seed), quelle, ort.wert)

@@ -4,6 +4,7 @@
 // Offizielle Evidence vom Browser wird nicht angenommen.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import {
   READINESS_EVIDENCES,
@@ -21,6 +22,7 @@ const zeitstempel = z.string().min(1).max(40)
 
 const landescode = z
   .unknown()
+  .optional()
   .transform((wert, ctx) => {
     if (wert == null || wert === '') return null
     const code = landescodeLesen(wert)
@@ -147,12 +149,12 @@ export const readinessEingabeSchema = z.object({
 export type ReadinessEingabe = z.infer<typeof readinessEingabeSchema>
 
 export const readinessKontoEingabeSchema = readinessEingabeSchema.extend({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   clientRef: z.string().min(1).max(READINESS_GRENZEN.clientRef),
 })
 
 export const readinessKontoLoeschenSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   clientRef: z.string().min(1).max(READINESS_GRENZEN.clientRef),
 })
 
@@ -172,7 +174,7 @@ const readinessUebernahmeItemSchema = z.object({
 export type ReadinessUebernahmeItem = z.infer<typeof readinessUebernahmeItemSchema>
 
 export const readinessUebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   items: z.array(readinessUebernahmeItemSchema).max(READINESS_GRENZEN.itemsJeReise),
 })
 
@@ -342,7 +344,7 @@ export const partySchema = z
   })
 
 export const travellerKontoEingabeSchema = z
-  .object({ tripId: z.string().uuid() })
+  .object({ tripId: z.string().guid() })
   .passthrough()
   .transform((wert, ctx) => {
     const geprueft = travellerEingabeSchema.safeParse(wert)
@@ -357,12 +359,12 @@ export const travellerKontoEingabeSchema = z
   })
 
 export const travellerKontoLoeschenSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   clientRef: z.string().min(1).max(READINESS_GRENZEN.clientRef),
 })
 
 export const partyUebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   party: z.array(travellerEingabeSchema).max(20),
 })
 

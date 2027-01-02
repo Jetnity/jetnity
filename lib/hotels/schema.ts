@@ -7,6 +7,7 @@
 // Frei von Next, Supabase und `process.env`.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { HOTEL_SUCHE_GRENZEN, type HotelOption, type HotelSuchanfrage } from '@/lib/hotels/domain'
 import { TRIP_INTERESTS, TRIP_PACES } from '@/types/trips'
@@ -183,8 +184,8 @@ export function ersteHotelmeldung(fehler: z.ZodError): string {
  * kommen serverseitig aus Nachweis und Reisegraph.
  */
 export const hotelKontoUebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
-  stageId: z.string().uuid(),
-  dayId: z.string().uuid().nullable().default(null),
+  tripId: z.string().guid(),
+  stageId: z.string().guid(),
+  dayId: z.string().guid().nullable().default(null),
   optionId: z.string().trim().min(1).max(200),
 })

@@ -1,5 +1,6 @@
 import { nutzerpreisSchema, preisBearbeitbar, PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type PlanpunktMitNutzerpreis } from '../unterkunft-nutzerpreis'
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 import { planpunktFormularSchema } from '@/lib/trips/schema'
 import type { Trip, TripItem } from '@/types/trips'
 import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'

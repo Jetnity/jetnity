@@ -9,6 +9,7 @@
 // Frei von Next, Supabase und `process.env`.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import {
   FLUG_KABINEN,
@@ -184,7 +185,7 @@ export function ersteFlugmeldung(fehler: z.ZodError): string {
  * Suchkontext kommen serverseitig aus Nachweis und Reisegraph.
  */
 export const flugKontoUebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
-  dayId: z.string().uuid().nullable().default(null),
+  tripId: z.string().guid(),
+  dayId: z.string().guid().nullable().default(null),
   optionId: z.string().trim().min(1).max(200),
 })

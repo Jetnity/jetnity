@@ -12,7 +12,7 @@ const hashwert = z.string().regex(/^[a-f0-9]{64}$/)
 const anfrage = z.object({
   tripId: id, tagId: id, ids: z.array(id).min(2).max(1000),
   basisRevision: z.number().int().min(1).lt(1_000_000_000),
-  seed: z.string().uuid(), zurueck: z.boolean(),
+  seed: z.string().guid(), zurueck: z.boolean(),
   standHash: hashwert, vorher: hashwert, nachher: hashwert,
 }).strict()
 type Anfrage = z.infer<typeof anfrage>

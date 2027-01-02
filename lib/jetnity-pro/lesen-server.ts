@@ -26,7 +26,7 @@ export async function kontoAnzeige(
   benutzer: { id: string; is_anonymous?: boolean },
   quelle: Lesequelle | null = null,
 ): Promise<Ladung<KontoAnzeige> | null> {
-  if (!quelle || benutzer.is_anonymous !== false || !z.string().uuid().safeParse(benutzer.id).success) return null
+  if (!quelle || benutzer.is_anonymous !== false || !z.string().guid().safeParse(benutzer.id).success) return null
   return laden(async () => {
     const { konto, abos, kontingent, portal } = await quelle.kontoLesen(benutzer.id)
     if (konto !== benutzer.id) throw new Error()

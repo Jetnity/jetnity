@@ -13,7 +13,7 @@ import { NICHT_ANGEMELDET, konto, meldungAus, type Aktionsergebnis } from '@/lib
 import { reiseLaden } from '@/lib/trips/daten'
 
 const manuellKontoSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
 })
 
 export async function mobilityManuellInReiseAnlegen(eingabe: unknown): Promise<Aktionsergebnis<null>> {

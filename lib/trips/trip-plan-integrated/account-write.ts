@@ -29,7 +29,7 @@ function datenSpalten(kind: TripItemKind, daten?: ManuelleReisedaten, termine?: 
     rental_supplier: v.rentalSupplier, vehicle_class: v.vehicleClass, transmission: v.transmission, rental_evidence: v.rentalEvidence }
 }
 
-const kennung = z.string().uuid()
+const kennung = z.string().guid()
 const version = z.string().datetime({ offset: true })
 const bearbeiten = z.object({ tripId: kennung, itemId: kennung, expectedVersion: version, aenderung: planAenderungSchema }).strict()
 const READBACK_FEHLER = 'Der gespeicherte Nutzerpreis konnte nicht bestätigt werden. Bitte lade die Reise neu.'

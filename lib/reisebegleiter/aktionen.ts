@@ -49,7 +49,7 @@ import { reiseLaden } from '@/lib/trips/daten'
 import { tageEtappenZuordnen } from '@/lib/trips/zuordnung'
 
 const frageSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   frage: z.string(),
 })
 

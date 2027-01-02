@@ -170,7 +170,7 @@ function ManuelleFlugRoute({
     const [wurzel, index, feld] = issue.path
     if (issue.path.length !== 3 || wurzel !== 'segments' || typeof index !== 'number'
       || !segments[index] || !(FLUGFELDER.some((eintrag) => eintrag.name === feld) || feld === 'flightNumber')) continue
-    const schluessel = `${index}-${feld}`
+    const schluessel = `${index}-${String(feld)}`
     if (!feldfehler.has(schluessel)) feldfehler.set(schluessel, flugfeldHinweis(issue.message))
   }
 

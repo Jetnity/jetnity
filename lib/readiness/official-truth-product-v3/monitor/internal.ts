@@ -19,7 +19,7 @@ export const decisionRef = z.string().regex(/^source-decision:v3:[a-f0-9]{64}$/)
 export const versionRef = z.string().regex(/^rule-version:v3:[a-f0-9]{64}$/)
 export const projectionRef = z.string().regex(/^rule-projection:v3:[a-f0-9]{64}$/)
 
-export function readData<T>(value: unknown, schema: z.ZodType<T, z.ZodTypeDef, unknown>): T | null {
+export function readData<T>(value: unknown, schema: z.ZodType<T>): T | null {
   if (schema2DatenPruefen(value)) return null
   try {
     const parsed = schema.safeParse(JSON.parse(JSON.stringify(value)))

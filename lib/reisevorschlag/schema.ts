@@ -49,6 +49,7 @@
 // Frei von Next, Supabase und `process.env`.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { MODELL_GRENZEN } from '@/lib/modell/konfiguration'
 import { GRENZEN } from '@/lib/trips/schema'

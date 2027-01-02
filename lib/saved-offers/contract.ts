@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 import { blockedOfferUrl } from '@/lib/privacy/privacybee-cmp/angebotslinks'
 import type { Database } from '@/types/supabase'
 

@@ -70,7 +70,7 @@ const location = z.object({
   opening_hours: z.record(z.string().max(20), z.string().max(100)).nullable().optional().catch(null),
 }).nullable().optional().catch(null)
 const extra = z.object({ name: z.string().max(200), price: number, price_period: text, payable: text })
-const url = (kind: 'offer' | 'conditions' | 'image') => z.unknown().transform(v => discoverCarsUrl(v, kind))
+const url = (kind: 'offer' | 'conditions' | 'image') => z.unknown().optional().transform(v => discoverCarsUrl(v, kind))
 
 export const offerSchema = z.object({
   offer_id: z.string().regex(/^[\w-]{1,120}$/),
