@@ -23,6 +23,7 @@ import { ianaZeitzoneLesen } from './endpunkt-zeitzonen'
 import { nutzerPreisHerkunftLesen, preiszeitpunktLesen } from './preiszeitpunkt-herkunft'
 import { FLUGNUMMER_UNGUELTIG, flugnummerAngabeLesen } from '@/lib/route/flugnummer'
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
 import { weitereNutzerpreisSchema } from '@/lib/trips/weitere-nutzerpreise'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
@@ -92,6 +93,19 @@ const waehrung = z.string().regex(/^[A-Z]{3}$/, 'Währung muss ein ISO-4217-Code
 const landescode = z.string().regex(/^[A-Z]{2}$/, 'Ländercode muss zwei Grossbuchstaben haben')
 
 const zeitstempel = z.string().min(1).max(40)
+
+/**
+ * Nur prüfen, nie umschreiben: `z.url()` schneidet in Zod 4 Leerraum und Umbrüche
+ * aus dem Wert. Ein Buchungslink bleibt genau der Text, der geprüft wurde.
+ */
+export function istAdresse(wert: string): boolean {
+  try {
+    new URL(wert)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** Ein Titel ohne Rand-Leerzeichen, wie `char_length(btrim(title))` es verlangt. */
 const titel = z
@@ -181,7 +195,7 @@ const planpunktSchema = z.object({
   externalRef: z.string().min(1).max(200).nullable().default(null),
   bookingUrl: z
     .string()
-    .url()
+    .refine(istAdresse, 'Invalid url')
     .startsWith('https://', 'Ein Buchungslink muss über HTTPS gehen')
     .max(2048)
     .nullable()
@@ -490,7 +504,7 @@ const nutzlastPunktSchema = z.object({
   external_ref: z.string().min(1).max(200).nullable().default(null),
   booking_url: z
     .string()
-    .url()
+    .refine(istAdresse, 'Invalid url')
     .startsWith('https://', 'Ein Buchungslink muss über HTTPS gehen')
     .max(2048)
     .nullable()
@@ -723,7 +737,7 @@ export const planpunktFormularSchema = z.object({
   startsOn: datum.nullable().optional(),
   endsOn: datum.nullable().optional(),
   endsAt: uhrzeit.nullable().optional(),
-  clientRef: z.string().uuid().optional(),
+  clientRef: z.string().guid().optional(),
   reisedaten: manuelleReisedatenSchema.optional(),
   nutzerpreis: weitereNutzerpreisSchema.optional(),
   departureTimeZone: z.string().max(64).nullable().optional(),
@@ -738,7 +752,11 @@ const manuelleIata = z.string().max(32).trim().transform((wert) => wert.toUpperC
   .pipe(z.string().regex(/^[A-Z]{3}$/, 'Bitte gib einen IATA-Code mit drei Buchstaben an.'))
 const optionaleFlugzeit = z.union([uhrzeit, z.literal(''), z.null()]).optional()
   .transform((wert) => wert || null)
-const flugSegmentManuellSchema = z.object({
+/** Eigener Text nur für unbekannte Felder; alle anderen Meldungen bleiben beim Feld. */
+const unbekannteFelder = (meldung: string) => ({
+  error: (issue: { code?: string }) => issue.code === 'unrecognized_keys' ? meldung : undefined,
+})
+const flugSegmentManuellSchema = z.strictObject({
   origin: manuelleIata,
   destination: manuelleIata,
   departureDate: datum,
@@ -746,7 +764,7 @@ const flugSegmentManuellSchema = z.object({
   arrivalDate: datum,
   arrivalTime: optionaleFlugzeit,
   flightNumber: z.unknown().optional(),
-}).strict('Erlaubt sind nur IATA-Codes, Abflug- und Ankunftsdaten sowie optionale Uhrzeiten und eine optionale Flugnummer.')
+}, unbekannteFelder('Erlaubt sind nur IATA-Codes, Abflug- und Ankunftsdaten sowie optionale Uhrzeiten und eine optionale Flugnummer.'))
 
 export type FlugSegmentManuell = z.infer<typeof flugSegmentManuellSchema>
 
@@ -755,10 +773,13 @@ function anschlusszeitRueckwaerts(vonTag: string, vonZeit: string | null, bisTag
   return bisTag < vonTag || (bisTag === vonTag && vonZeit !== null && bisZeit !== null && bisZeit < vonZeit)
 }
 
+export const FLUGSEGMENTE_MAXIMUM = 4
+export const FLUGSEGMENTE_ZU_VIELE = 'Höchstens vier Flugsegmente sind möglich.'
+
 /** Ein manuelles Leg. Keine Client-Country-, Surface- oder Provider-Claims. */
-export const flugRouteManuellSchema = z.object({
+export const flugRouteManuellSchema = z.strictObject({
   segments: z.array(flugSegmentManuellSchema).min(1, 'Bitte gib mindestens ein Flugsegment an.')
-    .max(4, 'Höchstens vier Flugsegmente sind möglich.').superRefine((segmente, ctx) => {
+    .max(FLUGSEGMENTE_MAXIMUM, FLUGSEGMENTE_ZU_VIELE).superRefine((segmente, ctx) => {
       for (const [index, segment] of segmente.entries()) {
         const melden = (feld: keyof FlugSegmentManuell, message: string) =>
           ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, feld], message: `Segment ${index + 1}: ${message}` })
@@ -773,13 +794,18 @@ export const flugRouteManuellSchema = z.object({
         }
       }
     }),
-}).strict('Erlaubt sind nur die Flugsegmente.')
+}, unbekannteFelder('Erlaubt sind nur die Flugsegmente.'))
+
+/** Eigener Text nur für ein fehlendes Feld, nicht für einen falschen Typ. */
+const pflichtText = (meldung: string) => z.string({
+  error: (issue) => issue.input === undefined ? meldung : undefined,
+})
 
 /** Derselbe enge Datumsvertrag für Formular, Konto und Gast; keine Ableitung. */
 export const unterkunftZeitraumSchema = z.object({
-  startsOn: z.string({ required_error: 'Bitte gib Check-in und Check-out an.' })
+  startsOn: pflichtText('Bitte gib Check-in und Check-out an.')
     .min(1, 'Bitte gib Check-in und Check-out an.').pipe(datum),
-  endsOn: z.string({ required_error: 'Bitte gib Check-in und Check-out an.' })
+  endsOn: pflichtText('Bitte gib Check-in und Check-out an.')
     .min(1, 'Bitte gib Check-in und Check-out an.').pipe(datum),
 }).refine((zeitraum) => zeitraum.endsOn > zeitraum.startsOn, {
   path: ['endsOn'],
@@ -788,8 +814,8 @@ export const unterkunftZeitraumSchema = z.object({
 
 /** Dasselbe Formular, an eine Reise und einen Tag im Konto gebunden. */
 export const neuePlanpunktNutzlastSchema = planpunktFormularSchema.extend({
-  tripId: z.string().uuid(),
-  dayId: z.string().uuid(),
+  tripId: z.string().guid(),
+  dayId: z.string().guid(),
 })
 
 /** Die erste Fehlermeldung eines Prüflaufs, für die Anzeige. */

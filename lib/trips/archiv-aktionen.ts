@@ -28,7 +28,7 @@ import { NICHT_ANGEMELDET, konto, meldungAus, type Aktionsergebnis } from '@/lib
 import type { Json } from '@/types/supabase'
 
 const archivAktionSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   aktion: z.enum(['archivieren', 'wiederherstellen']),
 })
 

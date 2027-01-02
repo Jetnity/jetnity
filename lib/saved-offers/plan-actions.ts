@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 import { revalidatePath } from 'next/cache'
 import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerActionClient } from '@/lib/supabase/server'
@@ -29,7 +30,7 @@ export async function savedOfferTrips(): Promise<Result<PlanChoice[]>> {
 }
 
 export async function savedOfferDays(tripId: unknown): Promise<Result<PlanDays>> {
-  const parsed = z.string().uuid().safeParse(tripId)
+  const parsed = z.string().guid().safeParse(tripId)
   if (!parsed.success) return unavailable
   const { db, user } = await account()
   if (!user) return unavailable
@@ -42,7 +43,7 @@ export async function savedOfferDays(tripId: unknown): Promise<Result<PlanDays>>
 }
 
 export async function savedOfferToPlan(input: unknown): Promise<Result<string>> {
-  const parsed = z.object({ offerId: z.string().uuid(), tripId: z.string().uuid(), dayId: z.string().uuid(),
+  const parsed = z.object({ offerId: z.string().guid(), tripId: z.string().guid(), dayId: z.string().guid(),
     timing: z.object({ starts_on: z.string().nullable(), ends_on: z.string().nullable(), starts_at: z.string().nullable(), ends_at: z.string().nullable() }).strict(),
     directFlight: z.object({ origin: z.string().max(32), destination: z.string().max(32), confirmed: z.literal(true) }).strict().optional(),
   }).strict().safeParse(input)

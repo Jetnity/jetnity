@@ -43,8 +43,8 @@ const PROTECTED_BLOBS = Object.freeze({
   'app/api/readiness/at-visa/route.ts': 'b96ce92aa9786e66156a919dccfd9ca8b82aabed',
   'lib/readiness/official-truth-at-method-v1/at-visa-http.ts': 'f442c3888c709c5ec306a9abcae8d58dc268e0a2',
   'lib/readiness/official-truth-at-method-v1/at-visitor-release-server.ts': '59adf0c343b47c88b9f3a93bca52c2da4503e571',
-  'package.json': '5e29148f22a28157acaa810918adc2075b3c120d',
-  'package-lock.json': '0c012d9aca6fb8ffde25688df482d05f69225ec7',
+  'package.json': '456aeaa68d8f6a54a3941f61d5804a5de2b0252e',
+  'package-lock.json': '47357cadfe403e0abdcb3f5ef85d4697e6f3a2e6',
   '.github/workflows/ci.yml': 'dedd9922cfdc0f42955f82a2ecc43adae9d21591',
   'docs/ACTIVE_WORK_STATUS.md': '90bb112f8006faf5285d51b9fcfeb2183556beb8',
   'lib/readiness/official-truth-at-v1-s1/scope.ts': '633a908e96023c81bc3a0acec8287e7d7b495a7f',
@@ -52,7 +52,7 @@ const PROTECTED_BLOBS = Object.freeze({
   'lib/readiness/official-truth-at-v1-s2/scope-input.ts': '8612747c797ed4e143627b49810fb6a9e374a876',
   'lib/readiness/official-truth-at-v1-s2/request-envelope.ts': '256c1bc9d585086aeefc708faab87cab55e04a46',
   'lib/readiness/official-truth-at-v1-s2/disabled-gate.ts': '6b08278fc64402fe4f3b890e43491be2f586c16f',
-  'lib/readiness/official-truth-at-v1-s2/contract.test.ts': 'c2ae1065b611bb289b2834b8e084bb53ef952ae4',
+  'lib/readiness/official-truth-at-v1-s2/contract.test.ts': '6b937e230801f10022a7912d97000186f6124905',
   'docs/OFFICIAL_TRUTH_AT_V1_S2_HANDOFF_2026-12-26.md': '9ad7a8534a7770a10a36d1dee22c8038deb7a57c',
 })
 

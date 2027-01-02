@@ -7,6 +7,7 @@
 // Frei von Next, Supabase und `process.env`.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { ACTIVITY_SUCHE_GRENZEN, ACTIVITY_PREIS_ROLLEN, type ActivityOption, type ActivitySuchanfrage } from '@/lib/activities/domain'
 import { TRIP_INTERESTS, TRIP_ITEM_KINDS, TRIP_PACES } from '@/types/trips'
@@ -185,8 +186,8 @@ export function ersteActivitymeldung(fehler: z.ZodError): string {
  * kommen serverseitig aus Nachweis und Reisegraph.
  */
 export const activityKontoUebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
-  stageId: z.string().uuid(),
-  dayId: z.string().uuid(),
+  tripId: z.string().guid(),
+  stageId: z.string().guid(),
+  dayId: z.string().guid(),
   optionId: z.string().trim().min(1).max(200),
 })

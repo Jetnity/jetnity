@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 import { VEHICLE_CLASSES, TRANSMISSIONS, type MobilityMode, type TripItem, type TripItemKind } from '@/types/trips'
 import { alsTripMobilitaetsmodus, WORKSPACE_MOBILITY_MODES, workspaceMobilityModeLesen } from '@/lib/trips/eigene-autofahrt'
 

@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 02.01.2027 – Sicherheitskorrektur Zod 4
+
+**In Arbeit** · [SECURITY-ZOD4-MIGRATION-1](docs/SECURITY_ZOD4_MIGRATION_1_2027-01-02.md) ist lokal auf dem Security-Kandidaten `96de5070` umgesetzt. `npm audit` meldet damit keinen Befund mehr. Die Integration, die vollständige CI und die TL-Abnahme stehen aus. Nichts davon ist in `main` oder in Production.
+
 ## 01.01.2027 – Reiseplan-Neugestaltung, Schritte 0 bis 10
 
 **Fertig, auf `main`:** Schritte 0 bis 8 mit [#1444](https://github.com/Jetnity/jetnity/pull/1444): Titelfläche mit Route, ruhige Karten, Tagesfarben, Karte neben dem Plan, Handy-Navigation, aufklappbare Abschnitte, alle Tage untereinander, «Ort hinzufügen» und der Kartenumschalter (ADR-0285, ADR-0286, ADR-0288).

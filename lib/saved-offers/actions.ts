@@ -2,6 +2,7 @@
 
 import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 import { revalidatePath } from 'next/cache'
 import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerActionClient } from '@/lib/supabase/server'
@@ -82,7 +83,7 @@ export async function saveRentalOffer(input: unknown): Promise<Result<SavedOffer
 }
 
 export async function removeSavedOffer(id: unknown): Promise<Result<null>> {
-  const parsed = z.string().uuid().safeParse(id)
+  const parsed = z.string().guid().safeParse(id)
   if (!parsed.success) return { ok: false, message: FAILURE }
   const { db, user } = await account()
   if (!user) return { ok: false, message: LOGIN }

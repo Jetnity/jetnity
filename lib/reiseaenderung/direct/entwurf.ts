@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 import { istOrtId, ortPasstZurRolle, type Ort } from '@/lib/places/domain'
 import { operationenAnwenden, type KennungFn } from '@/lib/reiseaenderung/anwenden'
 import { AENDERUNG_GRENZEN, type Modelloperation } from '@/lib/reiseaenderung/schema'
@@ -21,7 +22,7 @@ const stoppRahmen = z.object({
   tage: z.number().int().min(1).max(AENDERUNG_GRENZEN.neueEtappenTage),
 })
 const waehrung = z.enum(MANUELLE_REISE_WAEHRUNGEN, {
-  errorMap: () => ({ message: 'Bitte eine der angebotenen Währungen wählen: CHF, EUR, USD oder GBP.' }),
+  error: 'Bitte eine der angebotenen Währungen wählen: CHF, EUR, USD oder GBP.',
 })
 
 export const manuellSchema = z.object({

@@ -5,6 +5,7 @@
 // Ein Konto-tripId schaltet auf serverseitige RLS-Reise, nicht auf Client-Route.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { flugRouteItinerarySchema } from '@/lib/route/schema'
 import { SAFETY_GRENZEN, safetyLandescode } from '@/lib/safety/domain'

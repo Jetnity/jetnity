@@ -2,6 +2,7 @@
 // bindings only: never origin, acceptance, authority, current custody or a receipt.
 // No database, fetch, provider, scheduler, production registry or runtime wiring.
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 import { istKatalogLand } from '@/lib/country/katalog'
 import { landescodeLesen } from '@/lib/readiness/domain'
 import { sha256Hex } from '@/lib/readiness/digest'
@@ -73,7 +74,7 @@ export type V3ContractFailure =
 export type V3ReadResult<T> =
   | Readonly<{ ok: true; value: T }>
   | Readonly<{ ok: false; reason: V3ContractFailure }>
-type Schema<T> = z.ZodType<T, z.ZodTypeDef, unknown>
+type Schema<T> = z.ZodType<T>
 
 const EXTRA_PRIVATE_KEYS = new Set([
   'sessionid', 'sessionkey', 'visitorid', 'ipaddress', 'passportphoto', 'documentphoto',
@@ -102,6 +103,10 @@ function invalid(context: z.RefinementCtx): void {
   context.addIssue({ code: z.ZodIssueCode.custom, message: 'invalid_contract' })
 }
 
+function hasUnexpectedFields(issue: z.core.$ZodIssue): boolean {
+  return issue.code === 'unrecognized_keys' || (issue.code === 'custom' && issue.params?.unexpectedFields === true)
+}
+
 /** Preflight precedes field reads; no getters, exotic objects, cycles or huge JSON. */
 function read<T>(value: unknown, schema: Schema<T>,
   checkData: (input: unknown) => ReturnType<typeof schema2DatenPruefen> = schema2DatenPruefen,
@@ -117,7 +122,7 @@ function read<T>(value: unknown, schema: Schema<T>,
     const detached: unknown = JSON.parse(JSON.stringify(value))
     const parsed = schema.safeParse(detached)
     if (!parsed.success) return Object.freeze({ ok: false, reason:
-      parsed.error.issues.some((issue) => issue.code === 'unrecognized_keys')
+      parsed.error.issues.some(hasUnexpectedFields)
         ? 'unexpected_fields' : 'invalid_contract' })
     return freeze({ ok: true, value: parsed.data })
   } catch {
@@ -334,7 +339,10 @@ const contextSchema = z.unknown().transform<V3GlobalRuleContext>((value, context
     ? value.contextRevision === 3 ? revision3ContextSchema : revision2ContextSchema : legacyContextSchema
   const result = parser.safeParse(value)
   if (result.success) return result.data
-  for (const issue of result.error.issues) context.addIssue(issue)
+  // Always re-issued as `custom`: an `unrecognized_keys` code would let an
+  // enclosing transform run although this context was refused.
+  for (const issue of result.error.issues) context.addIssue({ code: 'custom', path: issue.path, message: issue.message,
+    params: { unexpectedFields: hasUnexpectedFields(issue) } })
   return z.NEVER
 })
 export function readV3GlobalRuleContext(value: unknown): V3ReadResult<V3GlobalRuleContext> {

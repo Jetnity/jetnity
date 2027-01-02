@@ -2,13 +2,16 @@
 //
 // Längenprüfung vor dem ersten Zod-Lauf der Create- und Import-Eingänge.
 //
-// Zod 3.25.76 wertet Array-Elemente aus, bevor `max` die Sammlung ablehnt.
+// Zod 3.25.76 wertete Array-Elemente aus, bevor `max` die Sammlung ablehnte.
+// Seit Zod 4.6.6 fällt ein Array mit Obergrenze vor seinen Elementen durch
+// (GHSA-mrhx-c7xc-m3w5). Diese Prüfung bleibt trotzdem: Sie hängt nicht an der
+// Paketversion, und die Summe über alle Tage kennt kein einzelnes Array-`max`.
 // Diese Prüfung liest deshalb zuerst Längen bekannter Sammlungen und öffnet
 // Einträge erst, wenn die Summe unter der kanonischen Planpunktgrenze liegt.
 // Sie kürzt nichts, repariert keine Verweise und ersetzt die semantische
 // Schema-Prüfung nicht. Es gibt keine Aussage, Zod sei damit überall behoben.
 
-import { GRENZEN } from '@/lib/trips/schema'
+import { FLUGSEGMENTE_MAXIMUM, FLUGSEGMENTE_ZU_VIELE, GRENZEN } from '@/lib/trips/schema'
 import { TRIP_INTERESTS } from '@/types/trips'
 
 /** Dieselbe Obergrenze wie `flugRouteItinerarySchema`: höchstens 6 Legs. */
@@ -151,5 +154,44 @@ export function rohEingabeBegrenzen(eingabe: unknown): EingabeGrenze {
     if (meldung) return abgelehnt(meldung)
   }
 
+  return { ok: true }
+}
+
+/**
+ * Manuelle Flugroute: die Länge vor dem ersten `safeParse`, für Konto und Gast.
+ *
+ * Nur ein zu langes Array wird hier abgelehnt, mit derselben Meldung wie im
+ * Schema. Alles andere, auch ein fehlendes oder falsches `segments`, beurteilt
+ * weiterhin das Schema.
+ */
+export function flugsegmenteBegrenzen(eingabe: unknown): EingabeGrenze {
+  if (eingabe == null || typeof eingabe !== 'object') return { ok: true }
+  const { segments } = eingabe as { segments?: unknown }
+  return Array.isArray(segments) && segments.length > FLUGSEGMENTE_MAXIMUM
+    ? abgelehnt(FLUGSEGMENTE_ZU_VIELE)
+    : { ok: true }
+}
+
+/**
+ * Vollständige Reise aus dem Browser (Gaständerung, Ortsauflösung): Längen vor
+ * dem ersten `reiseSchema`-Lauf.
+ *
+ * Dieselben Obergrenzen wie im Schema, auch die Summe aller Planpunkte; sie
+ * stehen hier nur vor den Einträgen. Falsche Behälter beurteilt das Schema.
+ */
+export function reisegraphBegrenzen(eingabe: unknown): EingabeGrenze {
+  if (eingabe == null || typeof eingabe !== 'object') return { ok: true }
+  const reise = eingabe as Record<string, unknown>
+  const zuLang = (wert: unknown, maximum: number) => Array.isArray(wert) && wert.length > maximum
+  if (zuLang(reise.stages, GRENZEN.etappenJeReise)) return abgelehnt(ZIELE)
+  if (zuLang(reise.days, GRENZEN.reisetageJeReise)) return abgelehnt(TAGE)
+  if (zuLang(reise.ohneTag, GRENZEN.punkteJeReise)) return abgelehnt(PUNKTE)
+  if (zuLang(reise.interests, INTERESSEN_EINGABE_MAXIMUM)) return abgelehnt(INTERESSEN)
+  let summe = Array.isArray(reise.ohneTag) ? reise.ohneTag.length : 0
+  for (const tag of Array.isArray(reise.days) ? reise.days : []) {
+    const items = tag != null && typeof tag === 'object' ? (tag as { items?: unknown }).items : null
+    if (Array.isArray(items)) summe += items.length
+    if (summe > GRENZEN.punkteJeReise) return abgelehnt(PUNKTE)
+  }
   return { ok: true }
 }

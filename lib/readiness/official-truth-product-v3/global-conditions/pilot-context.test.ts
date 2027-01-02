@@ -387,6 +387,17 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
     reviewed: { bytes: 317312, sha256: '09d3451b4087625d716cbbc10310da4963d43f4d90c9253ed3dac2293664cff0' },
   } as const
   let reviewedReducedLockRows = 0
+  // SECURITY-ZOD4-MIGRATION-1: only zod changes, on top of the preserved npm security step.
+  const zod4Packages = [
+    { path: 'package.json',
+      previousReviewed: npmSecurityPackages[0].reviewed,
+      reviewed: { bytes: 6714, sha256: 'b8d67a08018e1eae4ff7f3dcaff315e76795b0c536b599e1c12902e83ce24d67' } },
+    { path: 'package-lock.json',
+      previousReviewed: reducedSecurityLock.reviewed,
+      reviewed: { bytes: 317306, sha256: 'b97b59eae32e1b3e1d02bab8764846380c789a13a531dccb3d6127afc1e47956' } },
+  ] as const
+  assert.deepEqual(zod4Packages.map(row => row.path), ['package.json', 'package-lock.json'])
+  let reviewedZod4Rows = 0
   let reviewedNpmSecurityRows = 0
   let reviewedNext1652Rows = 0
   let reviewedHostedPg17TimeoutCiRows = 0
@@ -562,7 +573,13 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
         reducedSecurityLock.previousReviewed, row.path)
       reviewedReducedLockRows++
     }
-    const expected = lockChanged ? reducedSecurityLock.reviewed : previousReducedLock
+    const previousZod4 = lockChanged ? reducedSecurityLock.reviewed : previousReducedLock
+    const zod4Changed = zod4Packages.find(file => file.path === row.path)
+    if (zod4Changed) {
+      assert.deepEqual({ bytes: previousZod4.bytes, sha256: previousZod4.sha256 }, zod4Changed.previousReviewed, row.path)
+      reviewedZod4Rows++
+    }
+    const expected = zod4Changed?.reviewed ?? previousZod4
     const bytes = readFileSync(row.path)
     const text = bytes.toString('utf8')
     assert.deepEqual(Buffer.from(text, 'utf8'), bytes, row.path)
@@ -591,4 +608,5 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   assert.equal(reviewedNext1652Rows, 2)
   assert.equal(reviewedNpmSecurityRows, 2)
   assert.equal(reviewedReducedLockRows, 1)
+  assert.equal(reviewedZod4Rows, 2)
 })

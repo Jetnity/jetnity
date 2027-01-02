@@ -73,9 +73,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-ch-de-application-pilot-1/context.ts",
-    "bytes": 4402,
-    "blob": "25dafee0f06353785972efafe0fc2db90183372b",
-    "sha256": "2e0fd2776172f5634c2f288f7f4e6b134f78b65ff214d296ca16a4f781788c7e"
+    "bytes": 4443,
+    "blob": "ec8a465ed21dbc65a91d72467435d9363401a98a",
+    "sha256": "365c514b504c2472d5ee2faa9dbf7d4ccb9b1e5b5630d8b9440604f3fb6a4a7e"
   },
   {
     "path": "lib/readiness/official-truth-ch-de-source-budget-128k-1.ts",
@@ -103,9 +103,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-product-v3/contract.ts",
-    "bytes": 68106,
-    "blob": "16258b14804947123c4d5ba2cc9c1c9ad77d74fc",
-    "sha256": "06a1e6a8d1b50e87cc939f099877330ddda07fae5da68f5cf0fd70bda29f6d2b"
+    "bytes": 68539,
+    "blob": "c4a5950e728fa29e00deca25e8488bc4b91b2363",
+    "sha256": "17cd550ff6c69a4869fddab656ea1074bf8cbc30391afd66fa15945d5038912c"
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/detail-retention-shape.ts",
@@ -121,9 +121,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/details.ts",
-    "bytes": 10129,
-    "blob": "8f2f15f75d5835c837e0c664cdaad19f0261b1bf",
-    "sha256": "4a432734e6247da2afb43100960ca5a64e89d7071b00c344e0c827aed0a7257b"
+    "bytes": 10170,
+    "blob": "650395fc99b3104e41f6a0e4f507911acd2a709f",
+    "sha256": "7d9963733cc39b4ac80d1bbcf48f214b0ee4bc58f683bdcdc358e6957e27825b"
   },
   {
     "path": "lib/readiness/official-truth-product-v3/customer-information/topics.ts",
@@ -211,9 +211,9 @@ const PINS = [
   },
   {
     "path": "lib/readiness/official-truth-product-v3/monitor/internal.ts",
-    "bytes": 3443,
-    "blob": "cd107022522a725cbbafe7589028aec5f341cefa",
-    "sha256": "dc9f237166705be5346819bf4156b34846558ab8debec28d025a1352028a07ff"
+    "bytes": 3420,
+    "blob": "fe1c88837020f6471e9742149faac600c7dd6a66",
+    "sha256": "07b2d0b5984d08a7c2a9e193e69e39bbdb5c1f932dd1cd9207a54d00491a93a7"
   },
   {
     "path": "lib/readiness/official-truth-product-v3/monitor/monitor.ts",
@@ -538,6 +538,12 @@ const PINS = [
     "bytes": 38527,
     "blob": "bd32f072ae7d8edaee67297a26adab9c3a886d73",
     "sha256": "0e586796b8cdd4c420992e7c6e6c0978fa266d49915d9dc47c2f44425a0d6fa8"
+  },
+  {
+    "path": "lib/validierung/zod-grundlage.ts",
+    "bytes": 3487,
+    "blob": "7e237d0397c00849387ae9fee19897079c39be96",
+    "sha256": "d008e0b72f4341b19fd1c480588a4eaf6f7f311b2b1831033fc1bf702d84ed81"
   },
   {
     "path": "types/trips.ts",

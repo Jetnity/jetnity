@@ -115,6 +115,8 @@ const codecs = {
 } as const
 export type HistoricalArtifactKind = keyof typeof codecs
 export type ArtifactValue<K extends HistoricalArtifactKind> = z.infer<(typeof codecs)[K]>
+/** Same schemas, typed per kind: the compiler proves the pairing, no assertion needed. */
+const codecByKind: { readonly [K in HistoricalArtifactKind]: z.ZodType<ArtifactValue<K>> } = codecs
 export type HistoricalArtifact<K extends HistoricalArtifactKind> = Readonly<{ kind: K; schemaVersion: 1; value: ArtifactValue<K> }>
 export type GlobalCellDefinitionV1 = z.infer<typeof cellDefinition>
 export type AcceptedEvidenceCustodyV1 = ArtifactValue<'AcceptedEvidenceCustodyV1'>
@@ -138,7 +140,7 @@ export function readHistoricalArtifact<K extends HistoricalArtifactKind>(expecte
     if (!Object.hasOwn(codecs, expectedKind) || provenanceCanonical(input) === null) return refused('schema_incompatible')
     const row = ownRecord(input, ['kind', 'schemaVersion', 'value'])
     if (!row || row.kind !== expectedKind || row.schemaVersion !== 1) return refused('schema_incompatible')
-    const parsed = parse(codecs[expectedKind] as z.ZodType<ArtifactValue<K>>, row.value)
+    const parsed = parse(codecByKind[expectedKind], row.value)
     return parsed.ok ? historical({ kind: expectedKind, schemaVersion: 1 as const, value: parsed.value }) : parsed
   } catch { return refused('schema_incompatible') }
 }

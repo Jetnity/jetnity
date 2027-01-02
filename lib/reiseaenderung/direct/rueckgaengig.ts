@@ -15,7 +15,7 @@ export const RUECKNAHME_FRIST_MS = 120_000
 const anfrageSchema = z.object({
   vorher: reiseSchema,
   nachher: reiseSchema,
-  seed: z.string().uuid(),
+  seed: z.string().guid(),
   nurPruefen: z.boolean().optional(),
 }).strict()
 

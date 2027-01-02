@@ -3,6 +3,7 @@
 // Untrusted Trip-Kontext. Browser-/LLM-Evidence wird verworfen.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { flugRouteItinerarySchema } from '@/lib/route/schema'
 import { SEASONAL_GRENZEN, seasonalLandescode } from '@/lib/seasonal/domain'
