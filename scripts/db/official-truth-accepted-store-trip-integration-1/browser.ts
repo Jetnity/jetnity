@@ -5,7 +5,7 @@ import type { TestContext } from 'node:test'
 import { createHash } from 'node:crypto'
 import { createServer,type IncomingMessage,type ServerResponse } from 'node:http'
 import { existsSync,readFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { execFileSync,fork } from 'node:child_process'
 import { chromium,type Request as PlaywrightRequest,type Response as PlaywrightResponse } from 'playwright'
 import { startLocalProofCluster,assertLocalProofEnvironment } from '../official-truth-integrated-pilot-1/local-cluster'
 import { nativeSql,installNativeSchema,quote } from './native-schema'
@@ -46,7 +46,31 @@ type ReadAttemptObservation={
   capture:(BrowserCaptureMetadata&{sha256:string})|null;observerDrain:BrowserCaptureOwnership|null;
 }
 
+// Both sequences share the original test's 240 s deadline. Each needs its own
+// DB, runtime, browser and process.env. Wait for both cleanups even on failure.
 export async function mountedAcceptedStoreProof(t:TestContext){
+  const races=new Promise<void>((resolve,reject)=>{
+    const child=fork('scripts/db/official-truth-accepted-store-trip-integration-1/browser-races.ts',[],{
+      execArgv:['--import','./scripts/server-only-test-register.mjs','--import','tsx'],
+    })
+    let completed=false
+    child.on('message',message=>{
+      if(message==='races-drained')completed=true
+      else if(typeof message==='string')t.diagnostic(message)
+    })
+    child.on('error',reject)
+    child.once('close',(code,signal)=>{
+      if(code===0&&completed)resolve()
+      else reject(Error('native_browser_races_incomplete: '+(signal??code)))
+    })
+  })
+  const outcomes=await Promise.allSettled([races,runMountedSequence(t,'travellers')])
+  const errors=outcomes.flatMap(outcome=>outcome.status==='rejected'?[outcome.reason]:[])
+  if(errors.length)throw new AggregateError(errors,'Native browser lifecycle failed')
+}
+
+export async function runMountedSequence(t:Pick<TestContext,'diagnostic'>,sequence:'travellers'|'races'){
+  const started=performance.now()
   assert.equal(process.versions.node.split('.')[0],'22');assertLocalProofEnvironment()
   for(const [name,version] of [['react','19.2.8'],['react-dom','19.2.8'],['playwright','1.55.1']])
     assert.equal(JSON.parse(readFileSync(`node_modules/${name}/package.json`,'utf8')).version,version)
@@ -421,71 +445,73 @@ export async function mountedAcceptedStoreProof(t:TestContext){
     assert(await page.getByText('SYNTHETIC LOCAL TEST ONLY',{exact:false}).count()>0)
     assert.equal(state.sourceStarts,sourceStarts);proofs.push(stage)
 
-    stage='real traveller buttons synchronously invalidate without persistence'
-    const selectedCard=page.locator('[data-preparation-traveller="synthetic-traveller"]')
-    const otherCard=page.locator('[data-preparation-traveller="synthetic-other"]')
-    const saveCard=async(card:typeof selectedCard)=>{
-      const beforeWrites=travellerWrites
-      const saved=page.waitForResponse(response=>new URL(response.url()).pathname==='/fixture/traveller'&&response.request().method()==='POST')
-      await card.getByRole('button',{name:'Angaben speichern',exact:true}).click()
-      assert.equal((await saved).status(),200)
-      await page.waitForFunction(ref=>document.querySelector(`[data-preparation-traveller="${ref}"]`)?.getAttribute('data-traveller-phase')==='consistent',
-        await card.getAttribute('data-preparation-traveller'))
-      assert.equal(travellerWrites,beforeWrites+1)
-      assert.equal(await page.locator('[data-native-workspace]').getAttribute('data-draft-blocked'),'false')
+    if(sequence==='travellers'){
+      stage='real traveller buttons synchronously invalidate without persistence'
+      const selectedCard=page.locator('[data-preparation-traveller="synthetic-traveller"]')
+      const otherCard=page.locator('[data-preparation-traveller="synthetic-other"]')
+      const saveCard=async(card:typeof selectedCard)=>{
+        const beforeWrites=travellerWrites
+        const saved=page.waitForResponse(response=>new URL(response.url()).pathname==='/fixture/traveller'&&response.request().method()==='POST')
+        await card.getByRole('button',{name:'Angaben speichern',exact:true}).click()
+        assert.equal((await saved).status(),200)
+        await page.waitForFunction(ref=>document.querySelector(`[data-preparation-traveller="${ref}"]`)?.getAttribute('data-traveller-phase')==='consistent',
+          await card.getAttribute('data-preparation-traveller'))
+        assert.equal(travellerWrites,beforeWrites+1)
+        assert.equal(await page.locator('[data-native-workspace]').getAttribute('data-draft-blocked'),'false')
+      }
+      await selectedCard.locator('summary').click();assert.equal(await positives.count(),1);assert.equal(travellerWrites,0)
+      const passportRow=selectedCard.locator('fieldset > div').filter({has:page.locator('option[value="passport"]:checked')})
+      assert.equal(await passportRow.count(),1)
+      await passportRow.getByRole('button',{name:'Dokument entfernen',exact:true}).click();await none()
+      assert.equal(travellerWrites,0);assert.equal(await page.locator('[data-native-read-controls]').count(),0)
+      assert.equal(await selectedCard.getByRole('combobox',{name:'Dokument 1',exact:true}).inputValue(),'national_id');proofs.push(stage)
+
+      stage='retained unsaved draft blocks newer confirmed Trip and genuine fresh native result'
+      await confirm();assert.equal(travellerWrites,0);await none()
+      assert.equal(await page.locator('[data-native-workspace]').getAttribute('data-draft-blocked'),'true')
+      assert.equal(await page.locator('[data-native-read-controls]').count(),0)
+      const retainedResultCount=results.length
+      // Test-only direct invocation of the ACTUAL hook proves the same render
+      // guard even if fresh real native bytes become available behind the absent
+      // user control. No positive result/evaluator is supplied to the component.
+      assert.equal(await page.evaluate(()=>window.acceptedStoreFixture!.read()),true)
+      assert(results.length>retainedResultCount);assert.equal(results.at(-1)?.status,'current')
+      await redraw();await none();assert.equal(await page.locator('[data-native-read-controls]').count(),0)
+      assert.equal(await selectedCard.getByRole('combobox',{name:'Dokument 1',exact:true}).inputValue(),'national_id');proofs.push(stage)
+
+      stage='actual reload editing save and matching native re-read recover'
+      await selectedCard.getByRole('button',{name:'Neu laden',exact:true}).click();await none()
+      const nationalRow=selectedCard.locator('fieldset > div').filter({has:page.locator('option[value="national_id"]:checked')})
+      await nationalRow.getByLabel('Ablaufdatum, falls bekannt',{exact:true}).fill('2032-12-31')
+      await none();await saveCard(selectedCard);await read();proofs.push(stage)
+
+      stage='actual document and citizenship add remove preserve save recovery'
+      let writes=travellerWrites
+      await selectedCard.getByRole('button',{name:'Weiteres Dokument',exact:true}).click();await none()
+      assert.equal(travellerWrites,writes);assert.equal(await page.locator('[data-native-read-controls]').count(),0)
+      await saveCard(selectedCard);await read()
+      writes=travellerWrites
+      await otherCard.locator('summary').click();assert.equal(await positives.count(),1)
+      await otherCard.getByRole('button',{name:'Entfernen',exact:true}).last().click();await none()
+      assert.equal(travellerWrites,writes);await saveCard(otherCard);await read()
+      writes=travellerWrites
+      await selectedCard.getByRole('button',{name:'Weitere Staatsbürgerschaft',exact:true}).click();await none()
+      assert.equal(travellerWrites,writes)
+      await selectedCard.getByRole('button',{name:'Entfernen',exact:true}).last().click();await none()
+      assert.equal(travellerWrites,writes);await saveCard(selectedCard);await read();proofs.push(stage)
+
+      stage='local edit and confirmed fresh read independent of pilot invalid latch'
+      await page.getByRole('button',{name:'Local edit',exact:true}).click();await none()
+      assert(await page.getByRole('button',{name:'Gespeicherte Einreiseprüfung erneut prüfen',exact:true}).isDisabled())
+      await confirm();const refreshed=await read();assert(refreshed.revision>first.revision);assert.equal(refreshed.sourceCheckedAt,first.sourceCheckedAt)
+      assert.equal(await page.locator('[data-proof-pilot-positive]').getAttribute('data-proof-pilot-positive'),'0');proofs.push(stage)
+
+      stage='loss of availability and context cannot revive old positive'
+      const before=storeRequests;await page.evaluate(()=>window.acceptedStoreFixture!.available(false));await none()
+      await page.evaluate(()=>window.acceptedStoreFixture!.available(true));await redraw();await none();assert.equal(storeRequests,before)
+      await read();await page.evaluate(value=>window.acceptedStoreFixture!.replaceTrip({...value,endDate:'2026-11-26'}),trip);await none()
+      await page.evaluate(value=>window.acceptedStoreFixture!.replaceTrip(value),trip);await redraw();await none();await read();proofs.push(stage)
     }
-    await selectedCard.locator('summary').click();assert.equal(await positives.count(),1);assert.equal(travellerWrites,0)
-    const passportRow=selectedCard.locator('fieldset > div').filter({has:page.locator('option[value="passport"]:checked')})
-    assert.equal(await passportRow.count(),1)
-    await passportRow.getByRole('button',{name:'Dokument entfernen',exact:true}).click();await none()
-    assert.equal(travellerWrites,0);assert.equal(await page.locator('[data-native-read-controls]').count(),0)
-    assert.equal(await selectedCard.getByRole('combobox',{name:'Dokument 1',exact:true}).inputValue(),'national_id');proofs.push(stage)
-
-    stage='retained unsaved draft blocks newer confirmed Trip and genuine fresh native result'
-    await confirm();assert.equal(travellerWrites,0);await none()
-    assert.equal(await page.locator('[data-native-workspace]').getAttribute('data-draft-blocked'),'true')
-    assert.equal(await page.locator('[data-native-read-controls]').count(),0)
-    const retainedResultCount=results.length
-    // Test-only direct invocation of the ACTUAL hook proves the same render
-    // guard even if fresh real native bytes become available behind the absent
-    // user control. No positive result/evaluator is supplied to the component.
-    assert.equal(await page.evaluate(()=>window.acceptedStoreFixture!.read()),true)
-    assert(results.length>retainedResultCount);assert.equal(results.at(-1)?.status,'current')
-    await redraw();await none();assert.equal(await page.locator('[data-native-read-controls]').count(),0)
-    assert.equal(await selectedCard.getByRole('combobox',{name:'Dokument 1',exact:true}).inputValue(),'national_id');proofs.push(stage)
-
-    stage='actual reload editing save and matching native re-read recover'
-    await selectedCard.getByRole('button',{name:'Neu laden',exact:true}).click();await none()
-    const nationalRow=selectedCard.locator('fieldset > div').filter({has:page.locator('option[value="national_id"]:checked')})
-    await nationalRow.getByLabel('Ablaufdatum, falls bekannt',{exact:true}).fill('2032-12-31')
-    await none();await saveCard(selectedCard);await read();proofs.push(stage)
-
-    stage='actual document and citizenship add remove preserve save recovery'
-    let writes=travellerWrites
-    await selectedCard.getByRole('button',{name:'Weiteres Dokument',exact:true}).click();await none()
-    assert.equal(travellerWrites,writes);assert.equal(await page.locator('[data-native-read-controls]').count(),0)
-    await saveCard(selectedCard);await read()
-    writes=travellerWrites
-    await otherCard.locator('summary').click();assert.equal(await positives.count(),1)
-    await otherCard.getByRole('button',{name:'Entfernen',exact:true}).last().click();await none()
-    assert.equal(travellerWrites,writes);await saveCard(otherCard);await read()
-    writes=travellerWrites
-    await selectedCard.getByRole('button',{name:'Weitere Staatsbürgerschaft',exact:true}).click();await none()
-    assert.equal(travellerWrites,writes)
-    await selectedCard.getByRole('button',{name:'Entfernen',exact:true}).last().click();await none()
-    assert.equal(travellerWrites,writes);await saveCard(selectedCard);await read();proofs.push(stage)
-
-    stage='local edit and confirmed fresh read independent of pilot invalid latch'
-    await page.getByRole('button',{name:'Local edit',exact:true}).click();await none()
-    assert(await page.getByRole('button',{name:'Gespeicherte Einreiseprüfung erneut prüfen',exact:true}).isDisabled())
-    await confirm();const refreshed=await read();assert(refreshed.revision>first.revision);assert.equal(refreshed.sourceCheckedAt,first.sourceCheckedAt)
-    assert.equal(await page.locator('[data-proof-pilot-positive]').getAttribute('data-proof-pilot-positive'),'0');proofs.push(stage)
-
-    stage='loss of availability and context cannot revive old positive'
-    const before=storeRequests;await page.evaluate(()=>window.acceptedStoreFixture!.available(false));await none()
-    await page.evaluate(()=>window.acceptedStoreFixture!.available(true));await redraw();await none();assert.equal(storeRequests,before)
-    await read();await page.evaluate(value=>window.acceptedStoreFixture!.replaceTrip({...value,endDate:'2026-11-26'}),trip);await none()
-    await page.evaluate(value=>window.acceptedStoreFixture!.replaceTrip(value),trip);await redraw();await none();await read();proofs.push(stage)
 
     // Transport-only hold AFTER receiving the genuine fresh native HTTP body.
     // It deliberately permits late delivery after abort to prove generation
@@ -515,41 +541,43 @@ export async function mountedAcceptedStoreProof(t:TestContext){
     const newer=await read();await release();await redraw();assert.equal(await positives.count(),1)
     assert.equal(await page.locator('[data-native-workspace]').getAttribute('data-store-status'),'current');assert.equal(newer.revision,trip.revision);proofs.push(stage)
 
-    stage='irreversible wall-clock expiry and regression in current and pending attempts'
-    for(const offset of [120_000,-60_000]){
-      await page.evaluate(value=>{const state=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport;Date.now=()=>state.realNow()+value;window.acceptedStoreFixture!.redraw()},offset)
-      await none()
-      await page.evaluate(()=>{Date.now=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport.realNow;window.acceptedStoreFixture!.redraw()})
-      await none();await read()
+    if(sequence==='races'){
+      stage='irreversible wall-clock expiry and regression in current and pending attempts'
+      for(const offset of [120_000,-60_000]){
+        await page.evaluate(value=>{const state=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport;Date.now=()=>state.realNow()+value;window.acceptedStoreFixture!.redraw()},offset)
+        await none()
+        await page.evaluate(()=>{Date.now=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport.realNow;window.acceptedStoreFixture!.redraw()})
+        await none();await read()
+      }
+      await hold();await page.evaluate(()=>{const state=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport;Date.now=()=>state.realNow()-60_000;window.acceptedStoreFixture!.redraw()})
+      await none();await release();await page.evaluate(()=>{Date.now=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport.realNow;window.acceptedStoreFixture!.redraw()});await none();proofs.push(stage)
+
+      stage='pending hidden/pagehide resume suppresses late native reply and never auto-retries'
+      await read();await hold();const visibilityRequests=storeRequests
+      await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new PageTransitionEvent('pagehide'))})
+      await none();await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new PageTransitionEvent('pageshow'))})
+      await release();await redraw();await none();assert.equal(storeRequests,visibilityRequests);proofs.push(stage)
+
+      stage='latest lane owns pending results and failure without positive fallback'
+      await read();pilotPending=true
+      await page.getByRole('button',{name:'Existing pilot intent',exact:true}).click();await none()
+      await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='checking')
+      await read();assert.equal(await positives.count(),1)
+      pilotPending=false;for(const done of pendingPilots)done();await redraw();assert.equal(await positives.count(),1)
+      await page.getByRole('button',{name:'Existing pilot intent',exact:true}).click();await none()
+      await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='unavailable');await none()
+      // Reciprocal pending race: the held bytes are a genuine native CURRENT
+      // reply, but a later pilot intent owns the display before their delivery.
+      await read();await hold();pilotPending=true
+      await page.getByRole('button',{name:'Existing pilot intent',exact:true}).click();await none()
+      await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='checking')
+      await release();await redraw();await none()
+      pilotPending=false;for(const done of pendingPilots)done()
+      await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='unavailable');await redraw();await none()
+      await read();storeFailure=true
+      await page.getByRole('button',{name:'Gespeicherte Einreiseprüfung erneut prüfen',exact:true}).click()
+      await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-store-status')==='unavailable');await none();storeFailure=false;proofs.push(stage)
     }
-    await hold();await page.evaluate(()=>{const state=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport;Date.now=()=>state.realNow()-60_000;window.acceptedStoreFixture!.redraw()})
-    await none();await release();await page.evaluate(()=>{Date.now=(window as unknown as {acceptedTransport:{realNow:()=>number}}).acceptedTransport.realNow;window.acceptedStoreFixture!.redraw()});await none();proofs.push(stage)
-
-    stage='pending hidden/pagehide resume suppresses late native reply and never auto-retries'
-    await read();await hold();const visibilityRequests=storeRequests
-    await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new PageTransitionEvent('pagehide'))})
-    await none();await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new PageTransitionEvent('pageshow'))})
-    await release();await redraw();await none();assert.equal(storeRequests,visibilityRequests);proofs.push(stage)
-
-    stage='latest lane owns pending results and failure without positive fallback'
-    await read();pilotPending=true
-    await page.getByRole('button',{name:'Existing pilot intent',exact:true}).click();await none()
-    await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='checking')
-    await read();assert.equal(await positives.count(),1)
-    pilotPending=false;for(const done of pendingPilots)done();await redraw();assert.equal(await positives.count(),1)
-    await page.getByRole('button',{name:'Existing pilot intent',exact:true}).click();await none()
-    await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='unavailable');await none()
-    // Reciprocal pending race: the held bytes are a genuine native CURRENT
-    // reply, but a later pilot intent owns the display before their delivery.
-    await read();await hold();pilotPending=true
-    await page.getByRole('button',{name:'Existing pilot intent',exact:true}).click();await none()
-    await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='checking')
-    await release();await redraw();await none()
-    pilotPending=false;for(const done of pendingPilots)done()
-    await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-pilot-status')==='unavailable');await redraw();await none()
-    await read();storeFailure=true
-    await page.getByRole('button',{name:'Gespeicherte Einreiseprüfung erneut prüfen',exact:true}).click()
-    await page.waitForFunction(()=>document.querySelector('[data-native-workspace]')?.getAttribute('data-store-status')==='unavailable');await none();storeFailure=false;proofs.push(stage)
 
     stage='original monotonic deadline survives rerenders and expires'
     const expiring=await read(),received=performance.now();await redraw();await redraw()
@@ -562,14 +590,21 @@ export async function mountedAcceptedStoreProof(t:TestContext){
     })
     assert.equal(observerOwnership.pending,0);assert.equal(observerOwnership.started,observerOwnership.settled)
     assert.equal(observerOwnership.retainedBytes,0);assert.equal(observerOwnership.observerErrors,0)
-    t.diagnostic(JSON.stringify({proof:'actual-native-mounted-workspace',node:process.versions.node,react:'19.2.8',playwright:'1.55.1',browser:browser.version(),binaryVersion,
+    // Both mounts exercise a confirmed edit, out-of-order delivery and real
+    // expiry. Count every real response, including the held and direct reads.
+    const current=sequence==='travellers'?12:14
+    assert.equal(results.filter(value=>value.status==='current').length,current)
+    assert.equal(storeRequests,current+(sequence==='races'?1:0))
+    assert.equal(travellerWrites,sequence==='travellers'?4:0)
+    assert.equal(pilotRequests,sequence==='races'?3:0)
+    t.diagnostic(JSON.stringify({proof:'actual-native-mounted-workspace',sequence,elapsedMs:Math.round(performance.now()-started),node:process.versions.node,react:'19.2.8',playwright:'1.55.1',browser:browser.version(),binaryVersion,
       actualModules:['components/trips/useAcceptedStoreTrip.ts','components/trips/useOfficialTruthPilot.ts','components/trips/Reisevorbereitung.tsx'],
       bundleSha256:bundle.sha256,bundleModules:bundle.modules,repoModules:bundle.files.length,documentCharset,proofs,
       storeRequests,pilotRequests,travellerWrites,observerOwnership,nativeCurrentResults:results.filter(value=>value.status==='current').length,sourceFetchesDuringReads:0,
       sourceCheckedAt:expiring.sourceCheckedAt,readAt:expiring.readAt,expiresAt:expiring.expiresAt,deadlineFromRequestStartMs:expiring.deadlineFromRequestStartMs,
       boundary:'Closed native DB + actual hook/lane/presentation mount. Existing pilot is negative transport only; no full hosted Next/managed Auth/origin claim.'}))
     await context.close()
-  } catch(error){t.diagnostic(JSON.stringify({failedBrowserStage:stage,proofs,storeRequests,pilotRequests,errors,outbound,lastNativeStatus:results.at(-1)?.status,
+  } catch(error){t.diagnostic(JSON.stringify({failedBrowserStage:stage,sequence,proofs,storeRequests,pilotRequests,errors,outbound,lastNativeStatus:results.at(-1)?.status,
     lastClientObservation,lastReadObservation,lastRpcOutcomes:protocol?.evidence.slice(-8)}));throw error}
   finally {
     for(const done of pendingPilots)done();if(browser)await browser.close()
