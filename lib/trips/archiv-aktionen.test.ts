@@ -16,7 +16,7 @@ describe('AP-4 Archiv-Schreibweg bleibt owner-RLS und fail-closed', () => {
     assert.match(aktion, /'use server'/)
     assert.match(aktion, /reiseArchivLebenszyklus/)
     assert.match(aktion, /z\.object\(/)
-    assert.match(aktion, /z\.string\(\)\.uuid\(\)/)
+    assert.match(aktion, /z\.string\(\)\.guid\(\)/)
     assert.match(aktion, /z\.enum\(\['archivieren', 'wiederherstellen'\]\)/)
     assert.match(aktion, /await konto\(\)/)
     assert.match(aktion, /NICHT_ANGEMELDET/)
