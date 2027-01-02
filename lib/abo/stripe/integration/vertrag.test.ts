@@ -25,12 +25,12 @@ const fetchVorher = globalThis.fetch
 let netz = 0
 
 const GESCHUETZT = {
-  'lib/abo/abo-stand.ts': '437f7d3a0017950f00d3967d4cff3a6b3939347d9460647b1e861e43814348a6',
+  'lib/abo/abo-stand.ts': '2c2f2bcc19c5f37dc8979a92aed7798ae6038c0cf412cb96e60a3e1c18172104',
   'lib/abo/ki-anfrage.ts': '392dbe59e1f4fd14d62597da8202952388792c31b4e4d1f9a221e190251b2759',
   'lib/abo/ki-anbindung.test.ts': '47dee681cf40c562e211ff363b7bd0333f542fc4cdb04f1039d29d761a90ab51',
   'lib/abo/ki-kontingent-native.test.ts': 'f30c75274de4bbb1bebb140648e15db3d9075052fdaa5878b7abd85e23aa3b67',
   'lib/abo/stripe/adapter.ts': '2f0deb3de99371e8f6cbb6e319df95c50c0256d89463e0f4e4d7df8d01332667',
-  'lib/abo/stripe/adapter.test.ts': '309e831685b8fc9a5f73705dfdf0474f77f6d8d603fde8f7f4d909d07ca46035',
+  'lib/abo/stripe/adapter.test.ts': '8a38e7cdda7f15045b183d0bc55603b8599282f7ffa53cded28dcc1a1c19e216',
   'lib/abo/stripe/checkout.ts': '6f423e52c761c512b5ee0896c83cca1fae5f80e0ecf5941d4c57d5c313053643',
   'lib/abo/stripe/checkout.test.ts': 'c17c64a69a1e3e33a40f6a7a6491d2ef3403f118d1a14321366e529cd9fa50eb',
   'lib/abo/stripe/fixtures.ts': 'cc51cb2c182cecef16b212941508d069496548b3d7979c284d0959effdbf7297',
@@ -46,8 +46,8 @@ const GESCHUETZT = {
   'lib/abo/stripe/persistenz/zustand.ts': '86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a',
   'lib/modell/kontingent.ts': 'aad3e3505312afb9bd5467dc863927293d9b6b27ab8e60de16b840ff4b3ef870',
   'scripts/db/abo-ki-kontingent-1/install.sql': '04ac799b69953fd9e4af48ebad23f234ace85643dfc4d75b43e9814ac601a056',
-  'package.json': 'e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c',
-  'package-lock.json': '67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c',
+  'package.json': 'b8d67a08018e1eae4ff7f3dcaff315e76795b0c536b599e1c12902e83ce24d67',
+  'package-lock.json': 'b97b59eae32e1b3e1d02bab8764846380c789a13a531dccb3d6127afc1e47956',
   '.env.example': 'd71260aa879b1879abcd2f2fbda1caced731720109e706609093c411eae22bd5',
   'docs/STRIPE_VORBEREITUNG_SLICE_1_2026-12-25.md': '882f1a5efef49db998dc6dd7973b2f4fceaa69fc20e5d81f2f9492444cd9df59',
   'docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md': '397f768c494f12a02275ce429f9b8753acd5bbb0476c12e88a98ab6a61199c14',

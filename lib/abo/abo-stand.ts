@@ -8,6 +8,7 @@
 // Übersetzung der Stripe-Zustände: docs/ABOSYSTEM_SLICE_1_2026-12-24.md.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 
 /** Dieselben Werte wie die Prüfbedingung in `scripts/db/abo-ki-kontingent-1/install.sql`. */
 export const ABO_STATUS = ['aktiv', 'gekuendigt', 'zahlung_offen', 'beendet', 'unklar'] as const

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 import { sha256Hex } from '@/lib/readiness/digest'
 import type { Trip } from '@/types/trips'
 

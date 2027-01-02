@@ -5,9 +5,11 @@ import {
   INTERESSEN_EINGABE_MAXIMUM,
   ROUTE_LEGS_MAXIMUM,
   ROUTE_SEGMENTE_MAXIMUM,
+  flugsegmenteBegrenzen,
+  reisegraphBegrenzen,
   rohEingabeBegrenzen,
 } from '@/lib/trips/input-resource-bounds'
-import { GRENZEN, neueReiseSchema, reiseNutzlastSchema } from '@/lib/trips/schema'
+import { flugRouteManuellSchema, GRENZEN, neueReiseSchema, reiseNutzlastSchema, reiseSchema } from '@/lib/trips/schema'
 import { TRIP_INTERESTS } from '@/types/trips'
 
 function sparse(laenge: number, beimLesen: () => void): unknown[] {
@@ -185,5 +187,53 @@ describe('Create-/Import-Grenzen vor dem ersten Zod-Lauf', () => {
     })
     assert.equal(ansprueche.ok, false)
     assert.equal(anspruchGelesen, false)
+  })
+})
+
+describe('Manuelle Flugroute und Reise aus dem Browser vor dem ersten Zod-Lauf', () => {
+  test('fünf oder 100000 Segmente fallen mit der Schema-Meldung durch, ohne ein Segment zu lesen', () => {
+    for (const laenge of [5, 100_000]) {
+      let gelesen = false
+      const grenze = flugsegmenteBegrenzen({ segments: sparse(laenge, () => { gelesen = true }) })
+      assert.deepEqual(grenze, { ok: false, meldung: 'Höchstens vier Flugsegmente sind möglich.' })
+      assert.equal(gelesen, false)
+    }
+    const schema = flugRouteManuellSchema.safeParse({ segments: Array.from({ length: 5 }, () => null) })
+    assert.equal(schema.error?.issues[0]?.message, 'Höchstens vier Flugsegmente sind möglich.')
+  })
+
+  test('vier Segmente, fehlende und falsche Werte überlässt die Prüfung dem Schema', () => {
+    for (const wert of [null, undefined, 'x', {}, { segments: null }, { segments: 'x' }, { segments: [1, 2, 3, 4] }]) {
+      assert.deepEqual(flugsegmenteBegrenzen(wert), { ok: true })
+      assert.equal(flugRouteManuellSchema.safeParse(wert).success, false)
+    }
+  })
+
+  test('jede Sammlung der Reise wird vor ihren Einträgen begrenzt', () => {
+    for (const [feld, laenge] of [
+      ['stages', GRENZEN.etappenJeReise + 1],
+      ['days', GRENZEN.reisetageJeReise + 1],
+      ['ohneTag', GRENZEN.punkteJeReise + 1],
+      ['interests', INTERESSEN_EINGABE_MAXIMUM + 1],
+    ] as const) {
+      let gelesen = false
+      assert.equal(reisegraphBegrenzen({ [feld]: sparse(laenge, () => { gelesen = true }) }).ok, false, feld)
+      assert.equal(gelesen, false, feld)
+    }
+  })
+
+  test('die Summe aller Planpunkte gilt wie im Schema, auch über Tage verteilt', () => {
+    let gelesen = false
+    const items = () => sparse(500, () => { gelesen = true })
+    assert.equal(reisegraphBegrenzen({ days: [{ items: items() }], ohneTag: items() }).ok, true)
+    assert.equal(reisegraphBegrenzen({ days: [{ items: items() }, { items: [1] }], ohneTag: items() }).ok, false)
+    assert.equal(gelesen, false)
+  })
+
+  test('falsche Behälter beurteilt weiterhin das Schema', () => {
+    for (const wert of [null, 'x', [], { days: 'x' }, { days: [null, { items: 'x' }] }]) {
+      assert.deepEqual(reisegraphBegrenzen(wert), { ok: true })
+      assert.equal(reiseSchema.safeParse(wert).success, false)
+    }
   })
 })

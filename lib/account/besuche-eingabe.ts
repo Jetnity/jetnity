@@ -11,6 +11,7 @@
 // Frei von Next und Supabase, damit die Regeln ohne Laufzeit prüfbar sind.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { istKatalogLand } from '@/lib/country/katalog'
 
@@ -56,8 +57,8 @@ const zielSchema = z.object({
 })
 
 const besuchAnlageSchema = zielSchema.merge(zeitSchema)
-const besuchAenderungSchema = besuchAnlageSchema.extend({ id: z.string().uuid() })
-const besuchLoeschungSchema = z.object({ id: z.string().uuid() })
+const besuchAenderungSchema = besuchAnlageSchema.extend({ id: z.string().guid() })
+const besuchLoeschungSchema = z.object({ id: z.string().guid() })
 
 export type Eingabeergebnis<Wert> = { ok: true; wert: Wert } | { ok: false; meldung: string }
 

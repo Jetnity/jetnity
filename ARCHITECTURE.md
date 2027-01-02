@@ -369,6 +369,7 @@ Die V2-Produktschicht liegt in der Route-Gruppe `app/(public)`:
 | --- | --- | --- |
 | Domänenmodell | `types/trips.ts` | eine Reise, wie die Anwendung sie kennt – gleich für Gast und Konto |
 | Validierung | `lib/trips/schema.ts` | Zod-Schemas für jede Eingabe und für die Nutzlast an die Datenbank |
+| Zod-Vertrag | `lib/validierung/` | hält Textlängen (UTF-16) und Standardmeldungen über Zod-Versionen gleich und verhindert Code aus Zeichenketten (ADR-0290) |
 | Abbildung | `lib/trips/abbildung.ts` | zwischen Datenbankzeile (`snake_case`) und Domänenmodell (`camelCase`) |
 | Gastspeicher | `lib/trips/gastspeicher.ts` | die eine Gastreise im `localStorage`, Schlüssel `jetnity:reise:v3`; jeder Schreibvorgang wird zurückgelesen, ein Fehlschlag wirft (ADR-0046) |
 | Lesen im Konto | `lib/trips/daten.ts` | `server-only`, Anon-Key, kein `eq('user_id', …)` – RLS filtert |

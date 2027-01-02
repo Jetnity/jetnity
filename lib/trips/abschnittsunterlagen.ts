@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 import type { Trip, TripItem } from '@/types/trips'
 
 /**

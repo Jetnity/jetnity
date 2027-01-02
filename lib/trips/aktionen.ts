@@ -51,7 +51,7 @@ import {
 } from '@/lib/trips/flugnummer-segment'
 import type { Json } from '@/types/supabase'
 import { createKontoTage, createZieleGraph } from '@/lib/trips/create-stages'
-import { rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
+import { flugsegmenteBegrenzen, rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
 import {
   NICHT_ANGEMELDET,
   konto,
@@ -224,7 +224,7 @@ async function planSchreiben(art: 'anlegen' | 'bearbeiten', eingabe: unknown): P
     const { supabase, benutzerId } = await konto()
     if (!benutzerId) return { ok: false, meldung: NICHT_ANGEMELDET }
     const punkt = await accountPlanSchreiben(supabase, benutzerId, art, eingabe)
-    const tripId = z.object({ tripId: z.string().uuid() }).parse(eingabe).tripId
+    const tripId = z.object({ tripId: z.string().guid() }).parse(eingabe).tripId
     const gelesen = await reiseLaden(tripId)
     const graph = gelesen.zeilen?.[0]
     const readback = graph && allePlanpunkte(graph).find(item => item.id === punkt.id)
@@ -242,8 +242,8 @@ async function planSchreiben(art: 'anlegen' | 'bearbeiten', eingabe: unknown): P
 }
 
 const kennungenSchema = z.object({
-  tripId: z.string().uuid(),
-  itemId: z.string().uuid(),
+  tripId: z.string().guid(),
+  itemId: z.string().guid(),
 })
 
 const buchungsstatusSchema = kennungenSchema.extend({
@@ -254,6 +254,8 @@ const flugRouteManuellNutzlastSchema = flugRouteManuellSchema.extend(kennungenSc
 
 /** Enger Manual-only-Route-Schreibweg; RLS bleibt die Ownership-Grenze. */
 export async function flugRouteManuellSetzen(eingabe: unknown, flugnummernvertrag?: Flugnummernvertrag): Promise<Aktionsergebnis<null>> {
+  const grenze = flugsegmenteBegrenzen(eingabe)
+  if (!grenze.ok) return { ok: false, meldung: grenze.meldung }
   const geprueft = flugRouteManuellNutzlastSchema.safeParse(eingabe)
   if (!geprueft.success) return { ok: false, meldung: ersteMeldung(geprueft.error) }
   const fehlertext = 'Die Flugroute konnte nicht gespeichert werden. Bitte prüfe deine Angaben oder versuche es erneut.'
@@ -432,7 +434,7 @@ export async function planpunktBuchungsstatusSetzen(eingabe: unknown): Promise<A
  * seine Reise hat keine Bedeutung.
  */
 export async function reiseLoeschen(eingabe: unknown): Promise<Aktionsergebnis<null>> {
-  const geprueft = z.string().uuid().safeParse(eingabe)
+  const geprueft = z.string().guid().safeParse(eingabe)
   if (!geprueft.success) return { ok: false, meldung: 'Diese Reise ist unbekannt.' }
 
   const { supabase, benutzerId } = await konto()

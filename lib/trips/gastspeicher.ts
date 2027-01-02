@@ -86,7 +86,7 @@ import { buchungsstatusAnwenden } from '@/lib/trips/buchung'
 import { leereMobilitaet } from '@/lib/trips/mobilitaet-felder'
 import { dayStageAssignmentModeAbleiten } from '@/lib/trips/day-stage-assignment'
 import { createZieleGraph } from '@/lib/trips/create-stages'
-import { rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
+import { flugsegmenteBegrenzen, rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
 import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import { ZEITRAUM_ZU_LANG, reisetageBauen, zeitraumIstZuLang } from '@/lib/trips/tage'
 import { tageEtappenZuordnen } from '@/lib/trips/zuordnung'
@@ -1333,6 +1333,8 @@ export function gastFlugRouteManuellSetzen(
   zeitzonenvertrag?: Endpunktzeitzonenvertrag,
   flugnummernvertrag?: Flugnummernvertrag,
 ): Trip {
+  const grenze = flugsegmenteBegrenzen({ segments })
+  if (!grenze.ok) throw new Error(grenze.meldung)
   const geprueft = flugRouteManuellSchema.safeParse({ segments })
   if (!geprueft.success) throw new Error(ersteMeldung(geprueft.error))
   const treffer = [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]

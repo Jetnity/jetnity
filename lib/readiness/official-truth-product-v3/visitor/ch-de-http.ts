@@ -1,5 +1,6 @@
 // Public display transport only. This decoder creates no source or method proof.
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 import { providerOpsBegrenztLesen, providerOpsContentLengthUeberschritten,
   providerOpsInhaltstypOk, providerOpsKoerperLesen } from '@/lib/provider-ops/anfrage'
 import type { V3VisitorInput } from '../contract'

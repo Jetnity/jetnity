@@ -2,6 +2,7 @@
 import 'server-only'
 import { Buffer } from 'node:buffer'
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 import { sha256Hex } from './digest'
 import {
   decodeProvenanceBytes, historicalValuesEqual, ownRecord, pinsEqual, provenanceCanonical,

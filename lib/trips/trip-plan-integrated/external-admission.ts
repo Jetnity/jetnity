@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { istAdresse } from '@/lib/trips/schema'
 import type { ExternalKind, ExternalResult } from './external'
 
 const finite = z.number().finite()
@@ -7,7 +8,7 @@ const schema = z.object({
   version:z.literal('plan-context/v1'), kind:z.enum(['weather','hours','routing','reservation']),
   subject:z.string().min(1).max(200), location:z.string().min(1).max(200), precision:z.enum(['region','venue','directed_endpoints']),
   occurrence:z.string().min(1).max(200), region:z.string().min(1).max(80),
-  source:z.string().min(1).max(200), sourceRef:z.string().url().startsWith('https://').max(2048),
+  source:z.string().min(1).max(200), sourceRef:z.string().refine(istAdresse,'Invalid url').startsWith('https://').max(2048),
   observedAt:finite, retrievedAt:finite, validFrom:finite, validUntil:finite,
   units:z.enum(['C_mm_mps','venue_interval','minutes','confirmation']),
   status:z.enum(['ok','empty','unavailable','error']), exceptionsComplete:z.boolean(),

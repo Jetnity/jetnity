@@ -61,9 +61,9 @@ const wurzel = join(hier, '../..')
 // #1196: one reviewed literal PINS row, never permission for a runtime import.
 const COMPOSED_REGULATORY_METADATA_PIN = {
   path: 'scripts/db/official-truth-v3-composed-dev-1/native.ts',
-  bytes: 105567,
-  blob: 'ea7803ceb4d38adcde1629666a6aaaf0ca27452c',
-  sha256: '863f1f9e74ff6c46b2c221941b16a634459020682f728c18848525d63a2d929a',
+  bytes: 105780,
+  blob: '902214debaa71d6b9e946174524c644babee848b',
+  sha256: '68762691d858d9155a57f6413c3de8d7bef6382462d250cdb0d3605b48adc1ea',
   contextStart: 16785,
   contextEnd: 17009,
   tokenStart: 16816,
@@ -124,9 +124,9 @@ test('COMPOSED regulierungs-anwendbarkeit pin metadata rejects changed sources a
 // HRS: one reviewed literal PINS row, never permission for a runtime import.
 const HRS_REGULATORY_METADATA_PIN = {
   path: 'scripts/db/official-truth-v3-hosted-result-store-1/native.ts',
-  bytes: 265703,
-  blob: '13de187bbf5f2cb94982a8f832740007de60acc0',
-  sha256: '8763f63f85607c719a09999eaddae58461458298f638dc88904868b7aab79301',
+  bytes: 265916,
+  blob: '64452b59c9e572559aeb2ee20b3c120d2c2343a8',
+  sha256: '72488a5c11fe44ef3488c0391bcb643ac88868e20e36aa893b2fbea6eef41a56',
   contextStart: 42013,
   contextEnd: 42237,
   tokenStart: 42044,

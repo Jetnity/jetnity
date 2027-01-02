@@ -31,6 +31,7 @@ import { reiseMitKanonischenOrten } from '@/lib/places/kanon'
 import { reiseOrteKanonisieren } from '@/lib/places/lesen'
 import { NICHT_ANGEMELDET, konto, type Aktionsergebnis } from '@/lib/trips/anlegen'
 import { reiseLaden } from '@/lib/trips/daten'
+import { reisegraphBegrenzen } from '@/lib/trips/input-resource-bounds'
 import { ersteMeldung, reiseSchema } from '@/lib/trips/schema'
 import { tageEtappenZuordnen } from '@/lib/trips/zuordnung'
 import type { Reisegraph } from '@/types/trips'
@@ -48,17 +49,17 @@ function gastKennung(prefix: string): string {
 }
 
 const erzeugenKontoSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   text: z.string(),
 })
 
 const erzeugenGastSchema = z.object({
-  reise: z.unknown(),
+  reise: z.unknown().optional(),
   text: z.string(),
 })
 
 const uebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   mutationId: z.string().min(1).max(64),
   basisRevision: z.number().int().min(1),
   aenderung: reiseaenderungSchema,
@@ -136,8 +137,9 @@ export async function aenderungErzeugenGast(eingabe: unknown): Promise<Aenderung
     return { ok: false, klasse: 'eingabe', meldung: 'Diese Reise ist unbekannt.' }
   }
 
-  const reise = reiseSchema.safeParse(geprueft.data.reise)
-  if (!reise.success) {
+  const grenze = reisegraphBegrenzen(geprueft.data.reise)
+  const reise = grenze.ok ? reiseSchema.safeParse(geprueft.data.reise) : null
+  if (!reise?.success) {
     return { ok: false, klasse: 'eingabe', meldung: 'Diese Reise ist auf diesem Gerät nicht mehr gültig.' }
   }
 
@@ -147,8 +149,9 @@ export async function aenderungErzeugenGast(eingabe: unknown): Promise<Aenderung
 
 /** Löst Modellorte einer geänderten Reise. Konto und Gast teilen dieselbe Regel. */
 export async function aenderungOrteAufloesen(eingabe: unknown) {
-  const reise = reiseSchema.safeParse(eingabe)
-  if (!reise.success) {
+  const grenze = reisegraphBegrenzen(eingabe)
+  const reise = grenze.ok ? reiseSchema.safeParse(eingabe) : null
+  if (!reise?.success) {
     return { ok: false as const, meldung: 'Diese Reise ist nicht mehr gültig.' }
   }
   return reiseOrteKanonisieren(tageEtappenZuordnen(reise.data))
@@ -233,7 +236,7 @@ export async function aenderungUebernehmen(eingabe: unknown): Promise<Aktionserg
 
 /** Model-free preview from the owner-visible authoritative trip. */
 export async function manuelleAenderungVorschau(roh: unknown) {
-  const parsed = z.object({ tripId: z.string().uuid(), basisRevision: z.number().int().min(1), seed: z.string().uuid(), eingabe: manuellSchema }).strict().safeParse(roh)
+  const parsed = z.object({ tripId: z.string().guid(), basisRevision: z.number().int().min(1), seed: z.string().guid(), eingabe: manuellSchema }).strict().safeParse(roh)
   if (!parsed.success) return { ok: false as const, meldung: 'Bitte die Eingaben prüfen.', feld: 'form' }
   const { benutzerId } = await konto()
   if (!benutzerId) return { ok: false as const, meldung: NICHT_ANGEMELDET, feld: 'form' }
@@ -250,7 +253,7 @@ export async function manuelleAenderungUebernehmen(roh: unknown): Promise<Speich
   return manuellSpeichern(roh, {
     quelle: 'account',
     lesen: async id => {
-      if (!z.string().uuid().safeParse(id).success) return null
+      if (!z.string().guid().safeParse(id).success) return null
       const read = await reiseLaden(id)
       if (read.problem) throw new Error('read unavailable')
       return read.zeilen[0] ?? null
@@ -276,7 +279,7 @@ export async function manuelleAenderungRueckgaengig(roh: unknown): Promise<Speic
   return rueckgaengigSpeichern(roh, {
     quelle: 'account',
     lesen: async tripId => {
-      if (!z.string().uuid().safeParse(tripId).success) return null
+      if (!z.string().guid().safeParse(tripId).success) return null
       const read = await reiseLaden(tripId)
       if (read.problem) throw new Error('account trip read unavailable')
       return read.zeilen[0] ?? null

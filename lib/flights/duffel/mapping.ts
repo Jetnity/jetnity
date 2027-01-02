@@ -11,6 +11,7 @@ import {
   type FlugSegment,
   type FlugTeilstrecke,
 } from '@/lib/flights/domain'
+import { DUFFEL_ANTWORT_GRENZEN } from '@/lib/flights/duffel/konfiguration'
 import { airportTimezoneIdentifierLesen } from '@/lib/flights/airport-timezone'
 import {
   duffelAngebotSchema,
@@ -229,7 +230,7 @@ export function duffelAntwortMappen(roh: unknown): {
     }
   }
   const satz = roh as { data?: { offers?: unknown } }
-  if (!Array.isArray(satz.data?.offers)) {
+  if (!Array.isArray(satz.data?.offers) || satz.data.offers.length > DUFFEL_ANTWORT_GRENZEN.angebote) {
     return {
       options: [],
       partial: false,

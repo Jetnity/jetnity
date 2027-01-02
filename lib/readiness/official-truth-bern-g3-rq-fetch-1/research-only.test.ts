@@ -219,8 +219,8 @@ const BERN_LIVE_ENTRY_TOKEN = 'retrieveOfficialTruthBernOneShotResearchOnly'
 const AA_BERN_METADATA_PIN = {
   path: 'lib/readiness/official-truth-aa-revision-probe-1.test.ts',
   bytes: 63059,
-  blob: '6378294cea2065b1cf4b86f1019a69af3ea6cc15',
-  sha256: '6ea949b1744dc5c5d674a9e15085c3df108b6035afe2cb5418df6165ff664ea7',
+  blob: '90f64b14096f0af5d8580f3fb96e62f56c7edd7f',
+  sha256: 'dc70505e60bd81ff50f600721eecf6e97c917752f3bdebf0037ab0d6fe9407f5',
   contextStart: 35420,
   contextEnd: 36111,
   tokenStart: 36047,

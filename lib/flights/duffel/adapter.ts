@@ -89,39 +89,45 @@ export function duffelAdapter(
         `${DUFFEL_API_BASIS}${DUFFEL_PFADE.suche}` +
         `?return_offers=true&supplier_timeout=${DUFFEL_LIEFERANT_TIMEOUT_MS}`
 
-      let antwort: { ok: boolean; status: number; json: () => Promise<unknown> }
+      let roh: unknown
+      // Das Zeitlimit gilt, bis die Antwort ganz gelesen ist, nicht nur bis zu den Kopfzeilen.
       try {
-        antwort = await http.post(url, {
-          headers: {
-            authorization: `Bearer ${token}`,
-            'duffel-version': DUFFEL_VERSION,
-            accept: 'application/json',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify(anfrageKoerper(anfrage)),
-          signal: steuer.signal,
-        })
-      } catch (fehler) {
-        if (fehler instanceof Error && fehler.name === 'AbortError') {
-          throw new FlugProviderFehler('timeout', 'Die Flugsuche hat zu lange gedauert.')
+        let antwort: { ok: boolean; status: number; json: () => Promise<unknown> }
+        try {
+          antwort = await http.post(url, {
+            headers: {
+              authorization: `Bearer ${token}`,
+              'duffel-version': DUFFEL_VERSION,
+              accept: 'application/json',
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify(anfrageKoerper(anfrage)),
+            signal: steuer.signal,
+          })
+        } catch (fehler) {
+          if (fehler instanceof Error && fehler.name === 'AbortError') {
+            throw new FlugProviderFehler('timeout', 'Die Flugsuche hat zu lange gedauert.')
+          }
+          throw new FlugProviderFehler('error', 'Die Flugsuche ist fehlgeschlagen.')
         }
-        throw new FlugProviderFehler('error', 'Die Flugsuche ist fehlgeschlagen.')
+
+        if (antwort.status === 401 || antwort.status === 403) {
+          throw new FlugProviderFehler('unavailable', 'Der Fluganbieter hat die Suche abgelehnt.')
+        }
+        if (!antwort.ok) {
+          throw new FlugProviderFehler('error', 'Der Fluganbieter hat die Suche nicht beantwortet.')
+        }
+
+        try {
+          roh = await antwort.json()
+        } catch {
+          if (steuer.signal.aborted) {
+            throw new FlugProviderFehler('timeout', 'Die Flugsuche hat zu lange gedauert.')
+          }
+          throw new FlugProviderFehler('invalid', 'Der Fluganbieter hat keine lesbare Antwort geliefert.')
+        }
       } finally {
         clearTimeout(timer)
-      }
-
-      if (antwort.status === 401 || antwort.status === 403) {
-        throw new FlugProviderFehler('unavailable', 'Der Fluganbieter hat die Suche abgelehnt.')
-      }
-      if (!antwort.ok) {
-        throw new FlugProviderFehler('error', 'Der Fluganbieter hat die Suche nicht beantwortet.')
-      }
-
-      let roh: unknown
-      try {
-        roh = await antwort.json()
-      } catch {
-        throw new FlugProviderFehler('invalid', 'Der Fluganbieter hat keine lesbare Antwort geliefert.')
       }
 
       // Observation-Zeit des erfolgreich gelesenen Snapshots. Nicht aus dem Payload.

@@ -14,3 +14,12 @@ export const DUFFEL_PFADE = {
 
 /** Lieferanten-Wartezeit unter unserem eigenen 12-s-Timeout. */
 export const DUFFEL_LIEFERANT_TIMEOUT_MS = 10_000
+
+/**
+ * Grenzen für die Antwort, auch sie gilt als nicht vertrauenswürdig. Gewählt mit
+ * Abstand, nicht an echten Antworten gemessen: Gezeigt werden höchstens 20 Angebote.
+ */
+export const DUFFEL_ANTWORT_GRENZEN = {
+  maxBytes: 16 * 1024 * 1024,
+  angebote: 5_000,
+} as const

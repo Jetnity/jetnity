@@ -34,20 +34,21 @@ export const AA_REVISION_PROBE_V1_POLICY = Object.freeze({
   // This policy's own blob/tree is externally bound by Root exact-head review.
   sourceInventory: Object.freeze([
     Object.freeze({ path: 'lib/readiness/official-truth-server-owned-retrieval.ts', bytes: 29654, sha256: '5a602682055c4f0d5a15b54524a3156a20223cc36dfcef71a953bccf84874d10' }),
-    Object.freeze({ path: 'lib/readiness/official-truth-aa-revision-probe-1.test.ts', bytes: 63059, sha256: '6ea949b1744dc5c5d674a9e15085c3df108b6035afe2cb5418df6165ff664ea7' }),
+    Object.freeze({ path: 'lib/readiness/official-truth-aa-revision-probe-1.test.ts', bytes: 63059, sha256: 'dc70505e60bd81ff50f600721eecf6e97c917752f3bdebf0037ab0d6fe9407f5' }),
     Object.freeze({ path: 'lib/readiness/official-truth-bounded-response-body.ts', bytes: 1278, sha256: '186ad6dd5ebcf03cd25586775fefe17d652863cb04a2ba72a7be64c7ee4ca0a2' }),
     Object.freeze({ path: 'lib/readiness/official-truth-source-fingerprint-v2.ts', bytes: 5156, sha256: 'd8c0ddd287b0cffc4e9f0a88528ecce5c02052afdc0ab59fbb67449276388eac' }),
     Object.freeze({ path: 'lib/readiness/digest.ts', bytes: 3013, sha256: 'e63201d45a39f68624b1e1f9e7568b696f8a65d1ada07f16e64a2be69dcec190' }),
     Object.freeze({ path: 'lib/readiness/official-truth-ch-de-aa-s1-visa-row-research-server.ts', bytes: 6702, sha256: '059cd29e8695bf29c5296a1bfeb122fd491caff14c701c81ef2dc0bbdd6bf00e' }),
-    // BG1 query-cost CI successor plus Next.js 16.5.2 package identity.
+    // BG1 query-cost CI successor plus the npm security update on Next.js 16.5.2.
+    // package.json and package-lock.json: zod 4.6.7 on top of that npm security step.
     // Historical Phase-0 / throughput workflow identity remains 53746 bytes,
     // SHA-256 c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d.
     // Historical verify timeout successor 30→45 remains 53746 bytes,
     // SHA-256 e4d5b0d435ae324f9d960dfc0068655bfa991b9e97258fbf0564feee1039f840.
     // Current inventory pin is the finite Hosted V3 PG17 timeout successor 30→45.
     Object.freeze({ path: '.github/workflows/ci.yml', bytes: 53746, sha256: '3980d4c113f47f59af27085b41348529a7a5ddbd41037ea2adf16ef0685841ce' }),
-    Object.freeze({ path: 'package.json', bytes: 6717, sha256: 'e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c' }),
-    Object.freeze({ path: 'package-lock.json', bytes: 331621, sha256: '67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c' }),
+    Object.freeze({ path: 'package.json', bytes: 6714, sha256: 'b8d67a08018e1eae4ff7f3dcaff315e76795b0c536b599e1c12902e83ce24d67' }),
+    Object.freeze({ path: 'package-lock.json', bytes: 317306, sha256: 'b97b59eae32e1b3e1d02bab8764846380c789a13a531dccb3d6127afc1e47956' }),
     Object.freeze({ path: 'scripts/server-only-test-register.mjs', bytes: 508, sha256: 'd565c9029d993a8a778cd530acebae5707034223bcb18f55dc9a306941b10d32' }),
     Object.freeze({ path: 'scripts/db/official-truth-accepted-store-trip-integration-1/native-loader.ts', bytes: 6502, sha256: '6f6e1138dcffa7122007622d7cccb4a42edbc90b7146dfb23ed4d32dc8866b94' }),
     Object.freeze({ path: 'lib/readiness/official-truth-accepted-store-trip-integration-1/producer-server.ts', bytes: 9176, sha256: '74a83b4b62711da43f4f6efdf94e4dd162bfcad5c06af253af3300dd59a27572' }),

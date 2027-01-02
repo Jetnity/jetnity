@@ -4,6 +4,7 @@
 // Der Browser ist untrusted input. Frei von Next und Supabase.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { RENTAL_SUCHE_GRENZEN } from '@/lib/rental-cars/domain'
 import { TRANSMISSIONS, VEHICLE_CLASSES } from '@/types/trips'
@@ -261,6 +262,6 @@ export function rentalCarOptionLesen(wert: unknown): GepruefteRentalCarOption | 
  * kommen serverseitig aus Nachweis und Reise, nicht aus dem Browser.
  */
 export const rentalCarKontoUebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   optionId: z.string().trim().min(1).max(200),
 })

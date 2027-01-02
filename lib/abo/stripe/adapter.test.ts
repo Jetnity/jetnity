@@ -22,7 +22,7 @@ after(() => {
 })
 
 const GESCHUETZT = {
-  'lib/abo/abo-stand.ts': '437f7d3a0017950f00d3967d4cff3a6b3939347d9460647b1e861e43814348a6',
+  'lib/abo/abo-stand.ts': '2c2f2bcc19c5f37dc8979a92aed7798ae6038c0cf412cb96e60a3e1c18172104',
   'lib/abo/ki-anfrage.ts': '392dbe59e1f4fd14d62597da8202952388792c31b4e4d1f9a221e190251b2759',
   'lib/abo/ki-anbindung.test.ts': '47dee681cf40c562e211ff363b7bd0333f542fc4cdb04f1039d29d761a90ab51',
   'lib/abo/ki-kontingent-native.test.ts': 'f30c75274de4bbb1bebb140648e15db3d9075052fdaa5878b7abd85e23aa3b67',

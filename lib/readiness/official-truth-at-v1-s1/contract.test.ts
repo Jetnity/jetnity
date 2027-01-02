@@ -56,8 +56,8 @@ const PROTECTED_BLOBS = Object.freeze({
   'lib/readiness/official-truth-at-method-v1/at-production-selection.ts': '7e2871a0133950577d80afca77eea15fe2ca5395',
   'lib/readiness/official-truth-at-method-v1/at-dev-selection.ts': '68e0a208bd9fe8eed42697ca8f43dec922398e3e',
   'app/(public)/einreise/page.tsx': '9172ed1cbcd93783c058c94c179cf55ed2cf02e1',
-  'package.json': 'e90bafaf7f7e99ba241527bde40584973c0467c9',
-  'package-lock.json': 'aee8e1ab7f71f5f9cc8f52530df41ee1583a7637',
+  'package.json': '456aeaa68d8f6a54a3941f61d5804a5de2b0252e',
+  'package-lock.json': '47357cadfe403e0abdcb3f5ef85d4697e6f3a2e6',
   '.github/workflows/ci.yml': 'dedd9922cfdc0f42955f82a2ecc43adae9d21591',
   'docs/ACTIVE_WORK_STATUS.md': '90bb112f8006faf5285d51b9fcfeb2183556beb8',
 })

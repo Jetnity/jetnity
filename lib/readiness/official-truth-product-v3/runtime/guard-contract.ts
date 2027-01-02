@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import '@/lib/validierung/zod-grundlage'
 
 export const DEV_GUARD_PATH = '/api/internal/readiness/ch-de-owner-guard'
 export const DEV_GUARD_STORAGE = 'jetnity.dev.guard.operation.v1'

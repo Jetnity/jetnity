@@ -4,6 +4,7 @@
 // Der Browser ist untrusted input. Frei von Next und Supabase.
 
 import { z } from 'zod'
+import '@/lib/validierung/zod-meldungen'
 
 import { MOBILITY_SUCHE_GRENZEN } from '@/lib/mobility/domain'
 import { MOBILITY_SUCHE_MODI, WORKSPACE_MOBILITY_MODES } from '@/lib/trips/eigene-autofahrt'
@@ -224,6 +225,6 @@ export function mobilityOptionLesen(wert: unknown): GepruefteMobilityOption | nu
  * kommen serverseitig aus Nachweis und Reise, nicht aus dem Browser.
  */
 export const mobilityKontoUebernahmeSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   optionId: z.string().trim().min(1).max(200),
 })

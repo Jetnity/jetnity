@@ -437,7 +437,8 @@ test('T07/T08: finite runtime closure reuses V1; no service, secret, acceptance 
       if (spec === 'zod') {
         // Existing locked schema dependency at this one pure detail validator.
         // The cold-import test above exercises it with every network trap armed.
-        assert.equal(path, 'lib/readiness/official-truth-product-v3/customer-information/details.ts')
+        // Zod 4: its base module imports nothing but zod; UTF-16 limits, no eval.
+        assert.ok(['lib/readiness/official-truth-product-v3/customer-information/details.ts', 'lib/validierung/zod-grundlage.ts'].includes(path), path)
         schemaImports.add(path)
         continue
       }
@@ -447,7 +448,7 @@ test('T07/T08: finite runtime closure reuses V1; no service, secret, acceptance 
   }
   const namespace = 'lib/readiness/official-truth-source-discovery-v1/search-bridge-1/'
   visit(`${namespace}coordinator.ts`)
-  assert.deepEqual([...schemaImports], ['lib/readiness/official-truth-product-v3/customer-information/details.ts'])
+  assert.deepEqual([...schemaImports], ['lib/readiness/official-truth-product-v3/customer-information/details.ts', 'lib/validierung/zod-grundlage.ts'])
   assert.ok(seen.has('lib/readiness/official-truth-source-discovery-v1/coordinator.ts'))
   assert.ok(seen.has('lib/readiness/official-truth-content-identity.ts'))
   assert.ok(seen.has('lib/readiness/official-truth-discovered-url-candidates.ts'))

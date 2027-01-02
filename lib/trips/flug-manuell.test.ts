@@ -258,6 +258,16 @@ describe('Guest: narrow persisted route update', () => {
   })
 })
 
+test('zu viele Segmente: abgelehnt vor Schema, Anmeldung und Datenbank, ohne ein Segment zu lesen', async () => {
+  let gelesen = false
+  const viele: unknown[] = []
+  Object.defineProperty(viele, '0', { configurable: true, get() { gelesen = true; return null } })
+  viele.length = 100_000
+  const konto = kontoTest()
+  assert.deepEqual(await konto.setzen({ ...eingabe, segments: viele }), { ok: false, meldung: 'Höchstens vier Flugsegmente sind möglich.' })
+  assert.equal(gelesen, false); assert.equal(konto.authCalls(), 0); assert.deepEqual(konto.operations, [])
+})
+
 test('route facts after account save; unchanged ambiguity remains fail-closed', async () => {
   const item = flug(); assert.equal(routeFactsFuerPunkt(item).quelle, 'none')
   const a = kontoTest(); await a.setzen(eingabe)

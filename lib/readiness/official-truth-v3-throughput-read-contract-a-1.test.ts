@@ -1355,6 +1355,9 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     run('initdb', ['-D', data, '--no-locale', '--encoding=UTF8', '--auth-local=trust', '--auth-host=reject', '--username', 'postgres', '--no-sync'])
     writeFileSync(join(data, 'postgresql.auto.conf'), [
       "listen_addresses = ''",
+      // pg_get_constraintdef renders the V2 timestamptz in the session zone.
+      // Reproduce the UTC catalog used for the immutable preflight digest.
+      "timezone = 'UTC'",
       `unix_socket_directories = '${socket.replaceAll("'", "''")}'`,
       'unix_socket_permissions = 0700',
       'port = 5432',
@@ -1383,6 +1386,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       const result = file(path)
       assert.equal(result.status, 0, result.stderr)
     }
+    assert.equal(ok('SHOW TimeZone'), 'UTC')
     apply('roles.sql', `
       CREATE EXTENSION IF NOT EXISTS pgcrypto;
       CREATE ROLE anon NOLOGIN;

@@ -78,7 +78,7 @@ describe('Die Server Action schreibt nichts', () => {
 
   test('lädt die Reise serverseitig und nimmt keine Reise vom Client an', () => {
     assert.equal(aktionen.includes('reiseLaden('), true)
-    assert.equal(aktionen.includes('tripId: z.string().uuid()'), true)
+    assert.equal(aktionen.includes('tripId: z.string().guid()'), true)
     assert.equal(aktionen.includes('reiseSchema'), false)
   })
 
