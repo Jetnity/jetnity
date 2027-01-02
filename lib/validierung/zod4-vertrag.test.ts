@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { z } from 'zod'
 
+import { duffelAngebotSchema } from '@/lib/flights/duffel/antwort'
 import { offerSchema } from '@/lib/providers/discovercars/search/contract'
 import { travellerEingabeSchema } from '@/lib/readiness/schema'
 import { gastFlugRouteManuellSetzen } from '@/lib/trips/gastspeicher'
@@ -76,6 +77,21 @@ describe('GHSA-mrhx-c7xc-m3w5: Mengengrenzen greifen vor den Elementen', () => {
     const geprueft = reiseSchema.safeParse({ ...reise(), ohneTag: Array.from({ length: 100_000 }, () => null) })
     assert.equal(geprueft.success, false)
     assert.ok(geprueft.error!.issues.length < 5)
+  })
+
+  test('Flugangebote: Reisende und Gepäck sind begrenzt, 100 Einträge bleiben gültig', () => {
+    const angebotMit = (passengers: unknown) => ({
+      id: 'angebot-1', total_amount: '100.00', total_currency: 'CHF',
+      slices: [{ duration: 'PT2H', segments: [{
+        origin: 'ZRH', destination: 'LHR', departing_at: '2026-11-01T05:10:00', arriving_at: '2026-11-01T06:05:00',
+        marketing_carrier: { iata_code: 'BA' }, marketing_carrier_flight_number: '715', passengers,
+      }] }],
+    })
+    const liste = (laenge: number, wert: unknown) => Array.from({ length: laenge }, () => wert)
+    assert.equal(duffelAngebotSchema.safeParse(angebotMit(liste(100, { baggages: liste(100, { quantity: 1 }) }))).success, true)
+    for (const zuViele of [liste(100_000, null), [{ baggages: liste(100_000, null) }]]) {
+      assert.equal(duffelAngebotSchema.safeParse(angebotMit(zuViele)).error?.issues.length, 1)
+    }
   })
 
   test('der Gastweg der manuellen Flugroute lehnt Übermengen vor der Reise ab', () => {

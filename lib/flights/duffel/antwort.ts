@@ -32,6 +32,13 @@ const airline = z.object({
   name: z.string().trim().min(1).max(80).optional(),
 })
 
+/**
+ * Obergrenze für Reisende und Gepäckstücke je Abschnitt. Eine Suche hat höchstens
+ * 9 Erwachsene plus Kinder; 100 verwirft kein echtes Angebot. Ohne Grenze sammelt
+ * Zod auch nach GHSA-mrhx-c7xc-m3w5 eine Meldung je fehlerhaftem Eintrag.
+ */
+const LISTE_MAXIMUM = 100
+
 const gepack = z.object({
   type: z.string().optional(),
   quantity: z.number().int().min(0).max(9).optional(),
@@ -52,9 +59,10 @@ const duffelSegmentSchema = z.object({
     .array(
       z.object({
         cabin_class: z.string().optional(),
-        baggages: z.array(gepack).optional(),
+        baggages: z.array(gepack).max(LISTE_MAXIMUM).optional(),
       }),
     )
+    .max(LISTE_MAXIMUM)
     .optional(),
 })
 
