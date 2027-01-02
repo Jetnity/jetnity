@@ -47,7 +47,7 @@ export const AA_REVISION_PROBE_V1_POLICY = Object.freeze({
     // Current inventory pin is the finite Hosted V3 PG17 timeout successor 30→45.
     Object.freeze({ path: '.github/workflows/ci.yml', bytes: 53746, sha256: '3980d4c113f47f59af27085b41348529a7a5ddbd41037ea2adf16ef0685841ce' }),
     Object.freeze({ path: 'package.json', bytes: 6716, sha256: 'b3c513a6a1a1d4463b22f463d0e899418167928f1a95569d19104528fa5eb814' }),
-    Object.freeze({ path: 'package-lock.json', bytes: 317314, sha256: 'c065c1a7ffb73e90f924b4e788b660b7cb7ce453814f0d90c434806648975e5c' }),
+    Object.freeze({ path: 'package-lock.json', bytes: 317312, sha256: '09d3451b4087625d716cbbc10310da4963d43f4d90c9253ed3dac2293664cff0' }),
     Object.freeze({ path: 'scripts/server-only-test-register.mjs', bytes: 508, sha256: 'd565c9029d993a8a778cd530acebae5707034223bcb18f55dc9a306941b10d32' }),
     Object.freeze({ path: 'scripts/db/official-truth-accepted-store-trip-integration-1/native-loader.ts', bytes: 6502, sha256: '6f6e1138dcffa7122007622d7cccb4a42edbc90b7146dfb23ed4d32dc8866b94' }),
     Object.freeze({ path: 'lib/readiness/official-truth-accepted-store-trip-integration-1/producer-server.ts', bytes: 9176, sha256: '74a83b4b62711da43f4f6efdf94e4dd162bfcad5c06af253af3300dd59a27572' }),

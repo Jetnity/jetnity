@@ -381,6 +381,12 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
       reviewed: { bytes: 317314, sha256: 'c065c1a7ffb73e90f924b4e788b660b7cb7ce453814f0d90c434806648975e5c' } },
   ] as const
   assert.deepEqual(npmSecurityPackages.map(row => row.path), ['package.json', 'package-lock.json'])
+  const reducedSecurityLock = {
+    path: 'package-lock.json',
+    previousReviewed: npmSecurityPackages[1].reviewed,
+    reviewed: { bytes: 317312, sha256: '09d3451b4087625d716cbbc10310da4963d43f4d90c9253ed3dac2293664cff0' },
+  } as const
+  let reviewedReducedLockRows = 0
   let reviewedNpmSecurityRows = 0
   let reviewedNext1652Rows = 0
   let reviewedHostedPg17TimeoutCiRows = 0
@@ -549,7 +555,14 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
         npmSecurityChanged.previousReviewed, row.path)
       reviewedNpmSecurityRows++
     }
-    const expected = npmSecurityChanged?.reviewed ?? previousNpmSecurity
+    const previousReducedLock = npmSecurityChanged?.reviewed ?? previousNpmSecurity
+    const lockChanged = row.path === reducedSecurityLock.path
+    if (lockChanged) {
+      assert.deepEqual({ bytes: previousReducedLock.bytes, sha256: previousReducedLock.sha256 },
+        reducedSecurityLock.previousReviewed, row.path)
+      reviewedReducedLockRows++
+    }
+    const expected = lockChanged ? reducedSecurityLock.reviewed : previousReducedLock
     const bytes = readFileSync(row.path)
     const text = bytes.toString('utf8')
     assert.deepEqual(Buffer.from(text, 'utf8'), bytes, row.path)
@@ -577,4 +590,5 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   assert.equal(reviewedHostedPg17TimeoutCiRows, 1)
   assert.equal(reviewedNext1652Rows, 2)
   assert.equal(reviewedNpmSecurityRows, 2)
+  assert.equal(reviewedReducedLockRows, 1)
 })
